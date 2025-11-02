@@ -34,13 +34,10 @@ class LoginOrganizadorService {
         }
         // 5. Generar JWT
         const token = this.generarToken(organizador);
-        // 6. Actualizar fecha de última actualización (opcional)
-        organizador.fecha_actualizacion = new Date();
-        await organizador.save();
         // 7. Preparar respuesta sin contraseña
         return {
             message: 'Login exitoso',
-            token,
+            success: true,
             organizador: {
                 id: organizador._id.toString(),
                 clave_organizacion: organizador.clave_organizacion,
@@ -49,7 +46,11 @@ class LoginOrganizadorService {
                 apellido_p: organizador.datos_personales.apellido_p,
                 apellido_m: organizador.datos_personales.apellido_m,
                 nombre_organizacion: organizador.datos_organizacion.nombre_organizacion,
-                estado: organizador.estado
+                estado: organizador.estado,
+                jwt_token: token,
+                jwt_refresh_token: token,
+                user_rol: 'organizador',
+                avantar_url: organizador.datos_personales.icono_perfil
             }
         };
     }

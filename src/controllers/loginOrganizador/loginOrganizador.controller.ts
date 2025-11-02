@@ -9,7 +9,7 @@ export const loginOrganizadorController = async (req: Request, res: Response): P
       correo,
       contraseña
     });
-
+    console.log(resultado);
     res.status(200).json(resultado);
   } catch (error) {
     if (error instanceof Error) {
