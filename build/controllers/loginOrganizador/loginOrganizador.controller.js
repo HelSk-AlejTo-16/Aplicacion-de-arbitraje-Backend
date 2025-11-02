@@ -12,6 +12,7 @@ const loginOrganizadorController = async (req, res) => {
             correo,
             contraseña
         });
+        console.log(resultado);
         res.status(200).json(resultado);
     }
     catch (error) {
