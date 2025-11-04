@@ -23,3 +23,39 @@ export type CrearOrganizadorInput = Omit<
   };
 
 };
+
+export type ActualizarOrganizadorInput = {
+  datos_personales?: {
+    correo?: string;
+    contraseña?: string; // Si se envía, se encriptará nuevamente
+    nombre?: string;
+    apellido_p?: string;
+    apellido_m?: string;
+    fecha_nacimiento?: string;
+    ine?: string;
+    sexo?: 'H' | 'M';
+    icono_perfil?: string;
+    lugar_residencia?: {
+      cp?: string;
+      calle?: string;
+      colonia?: string;
+      municipio?: string;
+      estado?: string;
+      pais?: string;
+    };
+  };
+  datos_organizacion?: {
+    nombre_organizacion?: string;
+    fecha_creacion_organizacion?: string;
+  };
+  contacto?: {
+    telefono_principal?: string;
+    telefono_emergencia?: string;
+  };
+  configuracion?: {
+    notificaciones_email?: boolean;
+    tema_oscuro?: boolean;
+    idioma?: string;
+  };
+  estado?: 'activo' | 'inactivo' | 'suspendido';
+};
