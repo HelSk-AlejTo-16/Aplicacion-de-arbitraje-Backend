@@ -27,7 +27,7 @@ class Server {
     }
     routes() {
         this.app.use('/api/password-recovery', PasswordRecovery_routes_1.default);
-        this.app.use('/api/auth', Organizador_routes_1.default);
+        this.app.use('/api/organizadores', Organizador_routes_1.default);
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
     }
     async start() {

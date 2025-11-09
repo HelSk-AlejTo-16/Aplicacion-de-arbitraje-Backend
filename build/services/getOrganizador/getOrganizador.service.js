@@ -31,7 +31,7 @@ class GetOrganizadorService {
                 .lean(),
             Organizador_1.default.countDocuments(filtros)
         ]);
-        const totalPaginas = Math.ceil(total / limite);
+        const totalPaginas = Math.max(1, Math.ceil(total / limite));
         return {
             organizadores,
             total,

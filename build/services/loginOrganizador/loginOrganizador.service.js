@@ -50,7 +50,7 @@ class LoginOrganizadorService {
                 jwt_token: token,
                 jwt_refresh_token: token,
                 user_rol: 'organizador',
-                avantar_url: organizador.datos_personales.icono_perfil
+                avatar_url: organizador.datos_personales.icono_perfil
             }
         };
     }

@@ -95,7 +95,7 @@ const organizadorSchema = new Schema<IOrganizador>({
   },
     icono_perfil: {
       type:String,
-      required:true
+      required:false
     },
     lugar_residencia: {
       cp: {

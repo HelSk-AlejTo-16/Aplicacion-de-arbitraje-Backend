@@ -7,8 +7,8 @@ import{ obtenerTodos,
   obtenerPorClaveOrganizacion,
   obtenerPorIdOClave,
   obtenerEstadisticas,
-  obtenerPorCURP,        // ← Nuevo
-  obtenerPorCorreo,      // ← Nuevo
+  obtenerPorCURP,        
+  obtenerPorCorreo,      
   obtenerPorNombreOrganizacionExacto  } from  "../../controllers/getOrganizador/getOrganizador.controller";
 class RegisterOrganizadorRoutes{
     public router: Router = Router();
@@ -17,9 +17,11 @@ class RegisterOrganizadorRoutes{
     }
 
     config():void{
+
         this.router.post('/registerOrganizador', registrarOrganizador);
         this.router.put('/:id',actualizarOrganizador);
         //elminar (soft delete)
+
         this.router.delete('/:id/desactivar', desactivarCuenta);
 
         //reactivar
@@ -30,6 +32,9 @@ class RegisterOrganizadorRoutes{
 
         //eliminar permanentemente (hard delete) - uso interno, no expuesto en rutas públicas
         this.router.delete('/:id/eliminar-permanentemente', eliminarPermanentemente);
+
+        //agregar el hard delete en tiempos.
+
 
         //Rutas Get
         this.router.get('/', obtenerTodos);
