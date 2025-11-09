@@ -87,7 +87,7 @@ const organizadorSchema = new mongoose_1.Schema({
         },
         icono_perfil: {
             type: String,
-            required: true
+            required: false
         },
         lugar_residencia: {
             cp: {

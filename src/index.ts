@@ -28,7 +28,7 @@ class Server {
 
     routes(): void {
         this.app.use('/api/password-recovery', passwordRecoveryRoutes);
-        this.app.use('/api/auth',registerOrganizadorRoutes);
+        this.app.use('/api/organizadores',registerOrganizadorRoutes);
         this.app.use('/api/auth', loginOrganizadorRoutes);
         
     }

@@ -21,6 +21,7 @@ class RegisterOrganizadorRoutes {
         this.router.get('/:id/estado-eliminacion', eliminateOrganizador_controller_1.obtenerEstadoEliminacion);
         //eliminar permanentemente (hard delete) - uso interno, no expuesto en rutas públicas
         this.router.delete('/:id/eliminar-permanentemente', eliminateOrganizador_controller_1.eliminarPermanentemente);
+        //agregar el hard delete en tiempos.
         //Rutas Get
         this.router.get('/', getOrganizador_controller_1.obtenerTodos);
         this.router.get('/:id', getOrganizador_controller_1.obtenerPorId);

@@ -22,7 +22,7 @@ interface LoginResponse {
     user_rol: string;
     jwt_token: string;
     jwt_refresh_token: string;
-    avantar_url?: string;
+    avatar_url?: string;
   };
 }
 
@@ -89,7 +89,7 @@ class LoginOrganizadorService {
         jwt_token: token,
         jwt_refresh_token: token,
         user_rol: 'organizador',
-        avantar_url: organizador.datos_personales.icono_perfil
+        avatar_url: organizador.datos_personales.icono_perfil
       }
     };
   }

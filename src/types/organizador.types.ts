@@ -50,7 +50,7 @@ export type ActualizarOrganizadorInput = {
   };
   contacto?: {
     telefono_principal?: string;
-    telefono_emergencia?: string;
+   
   };
   configuracion?: {
     notificaciones_email?: boolean;
