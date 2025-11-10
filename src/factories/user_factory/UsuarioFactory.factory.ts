@@ -28,7 +28,7 @@ export class UsuarioFactory {
 
     return {
       tipo: usuario.tipo,
-      id_organizador: usuario.id_organizador,
+      clave_organizacion: usuario.clave_organizacion,
       datos_personales: usuario.datos_personales,
       datos_especificos: usuario.getDatosEspecificos(),
       estado: usuario.estado,

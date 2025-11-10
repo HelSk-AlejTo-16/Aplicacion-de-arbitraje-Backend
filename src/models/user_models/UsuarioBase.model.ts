@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 
 export abstract class UsuarioBase {
   tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
-  id_organizador: Types.ObjectId;
+  clave_organizacion: string; // ✅ Debe ser string, no ObjectId
   datos_personales: {
     nombre: string;
     apellido_p: string;
@@ -31,7 +31,10 @@ export abstract class UsuarioBase {
 
   constructor(datos: any) {
     this.tipo = this.constructor.name.toLowerCase() as any;
-    this.id_organizador = new Types.ObjectId(datos.id_organizador);
+    
+    // ✅ CORRECCIÓN: clave_organizacion debe ser string
+    this.clave_organizacion = datos.clave_organizacion || 'ORG001';
+    
     this.datos_personales = this.mapearDatosPersonales(datos);
     this.estado = datos.estado || 'activo';
     this.fecha_creacion = new Date();

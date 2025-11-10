@@ -3,7 +3,7 @@ import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IUsuario extends Document {
   tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
-  id_organizador: Types.ObjectId;
+  clave_organizacion: string;
   datos_personales: {
     nombre: string;
     apellido_p: string;
@@ -38,8 +38,8 @@ const usuarioSchema = new Schema<IUsuario>({
     enum: ['organizador', 'participante', 'entrenador', 'arbitro'],
     required: true
   },
-  id_organizador: {
-    type: Schema.Types.ObjectId,
+  clave_organizacion: {
+    type: String,
     ref: 'Organizador',
     required: true
   },
@@ -65,7 +65,7 @@ const usuarioSchema = new Schema<IUsuario>({
     }
   },
   datos_especificos: {
-    type: Schema.Types.Mixed, // Tipo Mixed para almacenar cualquier estructura
+    type: Schema.Types.Mixed, 
     required: true
   },
   estado: {
@@ -84,7 +84,7 @@ const usuarioSchema = new Schema<IUsuario>({
   fecha_eliminacion: Date
 }, {
   timestamps: true,
-  collection: 'usuarios' // ¡TODOS en la MISMA colección!
+  collection: 'usuarios' 
 });
 
 export default mongoose.model<IUsuario>('Usuario', usuarioSchema);

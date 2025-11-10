@@ -2,7 +2,6 @@
 import { UsuarioBase } from '../UsuarioBase.model';
 
 export class Organizador extends UsuarioBase {
-  clave_organizacion: string;
   datos_organizacion: {
     nombre_organizacion: string;
     fecha_creacion_organizacion: Date;

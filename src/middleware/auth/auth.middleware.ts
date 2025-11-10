@@ -1,15 +1,18 @@
+// middleware/auth.middleware.ts
 import { Request, Response, NextFunction } from 'express';
-import loginOrganizadorService from '../../services/loginOrganizador/loginOrganizador.service';
+import loginService from '../../services/loginService/login_user.service';
 
-// Extender el tipo Request para incluir organizador
+// Extender el tipo Request para incluir usuario unificado
 declare global {
   namespace Express {
     interface Request {
-      organizador?: {
-        organizadorId: string;
-        correo: string;
+      usuario?: {
+        usuarioId: string;
+        tipo: string;
+        correo?: string;
         clave_organizacion: string;
-        nombre_organizacion: string;
+        // Datos específicos según el tipo
+        datos_especificos?: any;
       };
     }
   }
@@ -25,32 +28,149 @@ export const verificarTokenMiddleware = async (
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'Token no proporcionado' });
+      res.status(401).json({ 
+        success: false,
+        error: 'Token de autenticación no proporcionado' 
+      });
       return;
     }
 
     const token = authHeader.split(' ')[1];
 
     // 2. Verificar y decodificar token
-    const decoded = loginOrganizadorService.verificarToken(token);
+    const decoded = loginService.verificarToken(token);
 
-    // 3. Verificar que el organizador siga activo (opcional pero recomendado)
-    const organizadorActivo = await loginOrganizadorService.verificarOrganizadorActivo(decoded.correo);
+    // 3. Verificar que el usuario siga activo y obtener datos actualizados
+    const usuario = await loginService.obtenerUsuarioPorId(decoded.usuarioId);
     
-    if (!organizadorActivo) {
-      res.status(401).json({ error: 'La cuenta ya no está activa' });
+    if (!usuario) {
+      res.status(401).json({ 
+        success: false,
+        error: 'Usuario no encontrado' 
+      });
+      return;
+    }
+
+    if (usuario.estado !== 'activo') {
+      res.status(401).json({ 
+        success: false,
+        error: `La cuenta está ${usuario.estado}. Contacta al administrador` 
+      });
       return;
     }
 
     // 4. Agregar datos al request
-    req.organizador = decoded;
+    req.usuario = {
+      usuarioId: decoded.usuarioId,
+      tipo: decoded.tipo,
+      correo: decoded.correo,
+      clave_organizacion: decoded.clave_organizacion,
+      datos_especificos: usuario.datos_especificos
+    };
 
     next();
   } catch (error) {
     if (error instanceof Error) {
-      res.status(401).json({ error: error.message });
+      res.status(401).json({ 
+        success: false,
+        error: error.message 
+      });
     } else {
-      res.status(401).json({ error: 'Token inválido' });
+      res.status(401).json({ 
+        success: false,
+        error: 'Token inválido' 
+      });
     }
   }
 };
+
+/**
+ * Middleware para verificar tipos específicos de usuario
+ */
+export const requireTipoUsuario = (tiposPermitidos: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.usuario) {
+      res.status(401).json({ 
+        success: false,
+        error: 'Usuario no autenticado' 
+      });
+      return;
+    }
+
+    if (!tiposPermitidos.includes(req.usuario.tipo)) {
+      res.status(403).json({ 
+        success: false,
+        error: `Acceso denegado. Se requiere uno de los siguientes tipos: ${tiposPermitidos.join(', ')}` 
+      });
+      return;
+    }
+
+    next();
+  };
+};
+
+/**
+ * Middleware para verificar si el usuario pertenece a una organización específica
+ */
+export const requireMismaOrganizacion = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.usuario) {
+    res.status(401).json({ 
+      success: false,
+      error: 'Usuario no autenticado' 
+    });
+    return;
+  }
+
+  // Si la ruta tiene un parámetro de organizador, verificar que coincida
+  const organizadorIdParam = req.params.organizadorId || req.params.clave_organizacion;
+  
+  if (organizadorIdParam && organizadorIdParam !== req.usuario.clave_organizacion) {
+    res.status(403).json({ 
+      success: false,
+      error: 'Acceso denegado. No perteneces a esta organización' 
+    });
+    return;
+  }
+
+  next();
+};
+
+/**
+ * Middleware para verificar permisos de administrador/organizador
+ */
+export const requireOrganizador = [
+  verificarTokenMiddleware,
+  requireTipoUsuario(['organizador'])
+];
+
+/**
+ * Middleware para verificar permisos de participantes
+ */
+export const requireParticipante = [
+  verificarTokenMiddleware,
+  requireTipoUsuario(['participante'])
+];
+
+/**
+ * Middleware para verificar permisos de entrenadores
+ */
+export const requireEntrenador = [
+  verificarTokenMiddleware,
+  requireTipoUsuario(['entrenador'])
+];
+
+/**
+ * Middleware para verificar permisos de árbitros
+ */
+export const requireArbitro = [
+  verificarTokenMiddleware,
+  requireTipoUsuario(['arbitro'])
+];
+
+/**
+ * Middleware para múltiples tipos de usuario
+ */
+export const requireCualquieraDe = (tipos: string[]) => [
+  verificarTokenMiddleware,
+  requireTipoUsuario(tipos)
+];
