@@ -41,7 +41,7 @@ const passwordResetTokenSchema = new mongoose_1.Schema({
         required: true,
         refPath: 'usuario_rol'
     },
-    usuario_rol: {
+    usuario_tipo: {
         type: String,
         required: true,
         enum: ['organizador', 'arbitro', 'entrenador']

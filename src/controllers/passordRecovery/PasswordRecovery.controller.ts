@@ -2,7 +2,6 @@
 import { Request, Response } from 'express';
 import PasswordRecoveryService from '../../services/passwordRecovery/PasswordRecovery.service';
 import RestorePasswordService from '../../services/passwordRecovery/RestorePassword.service';
-import Organizador, { IOrganizador } from '../../models/BD/Organizador';
 
 export class PasswordRecoveryController {
     async solicitarRecuperacion(req: Request, res: Response) {
@@ -16,18 +15,8 @@ export class PasswordRecoveryController {
                 });
             }
 
-            const usuario = await Organizador.findOne({
-                'datos_personales.correo': correo.toLowerCase(),
-                estado: 'activo'
-            });
-            var typeUser;
-            if (usuario) {
-                typeUser = "organizador";
-            } else {
-                typeUser = "arbitro";
-            }
-
-            const result = await PasswordRecoveryService.solicitarRecuperacion(correo, typeUser);
+            // Ya no necesitamos determinar el tipo de usuario, el servicio unificado lo maneja
+            const result = await PasswordRecoveryService.solicitarRecuperacion(correo);
 
             res.json(result);
 
@@ -53,9 +42,7 @@ export class PasswordRecoveryController {
 
             const result = await PasswordRecoveryService.validarToken(token);
 
-            res.json(
-                result
-            );
+            res.json(result);
 
         } catch (error) {
             console.error('Error en validarToken controller:', error);
@@ -103,9 +90,9 @@ export class PasswordRecoveryController {
     async cambiarContraseña(req: Request, res: Response) {
         try {
             const { contraseñaActual, nuevaContraseña } = req.body;
-            const organizadorId = (req as any).user?.id;
+            const usuarioId = (req as any).usuario?.usuarioId; // Cambiado de user.id a usuario.usuarioId
 
-            if (!organizadorId) {
+            if (!usuarioId) {
                 return res.status(401).json({
                     success: false,
                     message: 'No autorizado'
@@ -120,7 +107,7 @@ export class PasswordRecoveryController {
             }
 
             const result = await RestorePasswordService.cambiarContraseña(
-                organizadorId,
+                usuarioId,
                 contraseñaActual,
                 nuevaContraseña
             );
