@@ -276,4 +276,4 @@
 //     return 'X';
 //   }
 // }
-// export default new RegisterOrganizadorService();
+// export default new RegisterOrganizadorService()
