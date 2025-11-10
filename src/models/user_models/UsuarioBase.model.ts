@@ -1,0 +1,62 @@
+// models/UsuarioBase.ts
+import { Types } from 'mongoose';
+
+export abstract class UsuarioBase {
+  tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
+  clave_organizacion: string; // ✅ Debe ser string, no ObjectId
+  datos_personales: {
+    nombre: string;
+    apellido_p: string;
+    apellido_m: string;
+    fecha_nacimiento: Date;
+    curp: string;
+    correo?: string;
+    contraseña?: string;
+    telefono?: string;
+    sexo?: 'M' | 'F' | 'H';
+    foto?: string;
+    lugar_nacimiento?: string;
+    lugar_residencia?: {
+      cp?: string;
+      calle?: string;
+      colonia?: string;
+      municipio: string;
+      estado: string;
+      pais: string;
+    };
+  };
+  estado: 'activo' | 'inactivo' | 'suspendido';
+  fecha_creacion: Date;
+  fecha_actualizacion: Date;
+
+  constructor(datos: any) {
+    this.tipo = this.constructor.name.toLowerCase() as any;
+    
+    // ✅ CORRECCIÓN: clave_organizacion debe ser string
+    this.clave_organizacion = datos.clave_organizacion || 'ORG001';
+    
+    this.datos_personales = this.mapearDatosPersonales(datos);
+    this.estado = datos.estado || 'activo';
+    this.fecha_creacion = new Date();
+    this.fecha_actualizacion = new Date();
+  }
+
+  protected mapearDatosPersonales(datos: any) {
+    return {
+      nombre: datos.datos_personales?.nombre || datos.nombre,
+      apellido_p: datos.datos_personales?.apellido_p || datos.apellido_p,
+      apellido_m: datos.datos_personales?.apellido_m || datos.apellido_m,
+      fecha_nacimiento: datos.datos_personales?.fecha_nacimiento || datos.fecha_nacimiento,
+      curp: datos.datos_personales?.curp || datos.curp,
+      correo: datos.datos_personales?.correo || datos.correo,
+      contraseña: datos.datos_personales?.contraseña || datos.contraseña,
+      telefono: datos.datos_personales?.telefono || datos.telefono,
+      sexo: datos.datos_personales?.sexo || datos.sexo,
+      foto: datos.datos_personales?.foto || datos.foto_participante,
+      lugar_nacimiento: datos.datos_personales?.lugar_nacimiento || datos.lugar_nacimiento,
+      lugar_residencia: datos.datos_personales?.lugar_residencia || datos.lugar_residencia
+    };
+  }
+
+  abstract getDatosEspecificos(): any;
+}

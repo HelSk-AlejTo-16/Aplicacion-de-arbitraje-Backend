@@ -6,7 +6,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PasswordRecoveryController = void 0;
 const PasswordRecovery_service_1 = __importDefault(require("../../services/passwordRecovery/PasswordRecovery.service"));
 const RestorePassword_service_1 = __importDefault(require("../../services/passwordRecovery/RestorePassword.service"));
-const Organizador_1 = __importDefault(require("../../models/BD/Organizador"));
 class PasswordRecoveryController {
     async solicitarRecuperacion(req, res) {
         try {
@@ -17,18 +16,8 @@ class PasswordRecoveryController {
                     message: 'El correo es requerido'
                 });
             }
-            const usuario = await Organizador_1.default.findOne({
-                'datos_personales.correo': correo.toLowerCase(),
-                estado: 'activo'
-            });
-            var typeUser;
-            if (usuario) {
-                typeUser = "organizador";
-            }
-            else {
-                typeUser = "arbitro";
-            }
-            const result = await PasswordRecovery_service_1.default.solicitarRecuperacion(correo, typeUser);
+            // Ya no necesitamos determinar el tipo de usuario, el servicio unificado lo maneja
+            const result = await PasswordRecovery_service_1.default.solicitarRecuperacion(correo);
             res.json(result);
         }
         catch (error) {
@@ -88,8 +77,8 @@ class PasswordRecoveryController {
     async cambiarContraseña(req, res) {
         try {
             const { contraseñaActual, nuevaContraseña } = req.body;
-            const organizadorId = req.user?.id;
-            if (!organizadorId) {
+            const usuarioId = req.usuario?.usuarioId; // Cambiado de user.id a usuario.usuarioId
+            if (!usuarioId) {
                 return res.status(401).json({
                     success: false,
                     message: 'No autorizado'
@@ -101,7 +90,7 @@ class PasswordRecoveryController {
                     message: 'Contraseña actual y nueva contraseña son requeridas'
                 });
             }
-            const result = await RestorePassword_service_1.default.cambiarContraseña(organizadorId, contraseñaActual, nuevaContraseña);
+            const result = await RestorePassword_service_1.default.cambiarContraseña(usuarioId, contraseñaActual, nuevaContraseña);
             res.json(result);
         }
         catch (error) {

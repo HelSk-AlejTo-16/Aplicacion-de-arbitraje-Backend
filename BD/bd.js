@@ -776,3 +776,49 @@ db.sanciones = [
     fecha_actualizacion: "2024-03-02T11:30:00Z"
   }
 ];
+
+
+
+db.usuarios.insertOne({
+  "tipo": "organizador",
+  "clave_organizacion": "507f1f77bcf86cd799439011",
+  "datos_personales": {
+    "nombre": "Juan",
+    "apellido_p": "Pérez",
+    "apellido_m": "Gómez",
+    "fecha_nacimiento": ISODate("1980-01-01T00:00:00Z"),
+    "curp": "PEGJ800101HDFRRN01",
+    "correo": "organizador@liga.com",
+    "contraseña": "$2b$10$8V9cY7X5q5Q5e5Q5e5Q5eO5e5Q5e5Q5e5Q5e5Q5e5Q5e5Q5e5Q5e",
+    "telefono": "5512345678",
+    "sexo": "H",
+    "lugar_residencia": {
+      "cp": "03100",
+      "calle": "Av. Insurgentes",
+      "colonia": "Nápoles",
+      "municipio": "Benito Juárez",
+      "estado": "Ciudad de México",
+      "pais": "México"
+    }
+  },
+  "datos_especificos": {
+    "clave_organizacion": "ORG001",
+    "datos_organizacion": {
+      "nombre_organizacion": "Liga Local FC",
+      "fecha_creacion_organizacion": ISODate("2020-01-01T00:00:00Z")
+    },
+    "contacto": {
+      "telefono_principal": "5512345678",
+      "telefono_emergencia": "5512345679"
+    },
+    "configuracion": {
+      "notificaciones_email": true,
+      "tema_oscuro": false,
+      "idioma": "es"
+    },
+    "ine": "INE123456789"
+  },
+  "estado": "activo",
+  "fecha_creacion": ISODate("2024-01-15T10:00:00Z"),
+  "fecha_actualizacion": ISODate("2024-01-15T10:00:00Z")
+})

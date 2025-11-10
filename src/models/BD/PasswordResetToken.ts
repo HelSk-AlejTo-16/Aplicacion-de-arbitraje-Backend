@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IPasswordResetToken extends Document {
   usuario_id: mongoose.Types.ObjectId;
-  usuario_rol: 'organizador' | 'arbitro' | 'entrenador';
+  usuario_tipo: 'organizador' | 'arbitro' | 'entrenador';
   token: string;
   expires_at: Date;
   used: boolean;
@@ -16,7 +16,7 @@ const passwordResetTokenSchema = new Schema<IPasswordResetToken>({
     required: true,
     refPath: 'usuario_rol'
   },
-  usuario_rol: {
+  usuario_tipo: {
     type: String,
     required: true,
     enum: ['organizador', 'arbitro', 'entrenador']

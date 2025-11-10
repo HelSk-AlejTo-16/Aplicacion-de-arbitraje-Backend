@@ -6,8 +6,10 @@ import morgan from 'morgan';
 import cors from 'cors';
 import { connectDB } from './config/database';
 import passwordRecoveryRoutes from './routes/passordRecovery/PasswordRecovery.routes'
-import registerOrganizadorRoutes  from './routes/OrganizadorRoute/Organizador.routes';
+// import registerOrganizadorRoutes from './routes/old_organizador/OrganizadorRoute/Organizador.routes';
 import loginOrganizadorRoutes from './routes/loginOrganizador/loginOrganizador.routes';
+import UsuarioRoutes from './routes/usuario/usuario_estandar/usuario.routes';
+import OrganizadorRoutes from './routes/usuario/organizador/organizador.routes';
 class Server {
     public app: Application;
 
@@ -28,9 +30,11 @@ class Server {
 
     routes(): void {
         this.app.use('/api/password-recovery', passwordRecoveryRoutes);
-        this.app.use('/api/organizadores',registerOrganizadorRoutes);
+        // this.app.use('/api/organizadores', registerOrganizadorRoutes);
         this.app.use('/api/auth', loginOrganizadorRoutes);
-        
+        this.app.use('/api', UsuarioRoutes);
+        this.app.use('/api', OrganizadorRoutes);
+
     }
 
     async start(): Promise<void> {

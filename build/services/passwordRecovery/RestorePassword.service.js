@@ -4,10 +4,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RestorePasswordService = void 0;
-// services/PasswordRecoveryService.ts
+// services/RestorePasswordService.ts
 const bcrypt_1 = __importDefault(require("bcrypt"));
-const Organizador_1 = __importDefault(require("../../models/BD/Organizador"));
-const Arbitro_1 = __importDefault(require("../../models/BD/Arbitro"));
+const Usuario_model_1 = __importDefault(require("../../models/BD/Usuario.model"));
 const PasswordResetToken_1 = __importDefault(require("../../models/BD/PasswordResetToken"));
 const Email_service_1 = require("./Email.service");
 const PasswordRecovery_service_1 = require("./PasswordRecovery.service");
@@ -21,28 +20,36 @@ class RestorePasswordService {
      */
     async restablecerContraseña(token, nuevaContraseña) {
         try {
+            console.log('Restableciendo contraseña para token:', token);
             // Validar token
             const tokenValidation = await this.passwordRecoveryService.validarToken(token);
-            if (!tokenValidation.valid || !tokenValidation.usuario_rol || !tokenValidation.usuario_id) {
+            if (!tokenValidation.valid || !tokenValidation.usuario_tipo || !tokenValidation.usuario_id) {
                 return {
                     success: false,
                     message: tokenValidation.message
                 };
             }
+            // VERIFICACION: Asegurar que no sea participante
+            if (tokenValidation.usuario_tipo === 'participante') {
+                console.log('Intento de restablecer contraseña de participante bloqueado');
+                return {
+                    success: false,
+                    message: 'Operacion no permitida.'
+                };
+            }
             // Hashear nueva contraseña
             const saltRounds = 12;
             const hashedPassword = await bcrypt_1.default.hash(nuevaContraseña, saltRounds);
-            if (tokenValidation.usuario_rol === "organizador") {
-                await Organizador_1.default.findByIdAndUpdate(tokenValidation.usuario_id, {
-                    'datos_personales.contraseña': hashedPassword,
-                    fecha_actualizacion: new Date()
-                });
-            }
-            else if (tokenValidation.usuario_rol === "arbitro") {
-                await Arbitro_1.default.findByIdAndUpdate(tokenValidation.usuario_id, {
-                    contraseña: hashedPassword,
-                    fecha_actualizacion: new Date()
-                });
+            // Actualizar contraseña en el sistema unificado
+            const usuarioActualizado = await Usuario_model_1.default.findByIdAndUpdate(tokenValidation.usuario_id, {
+                'datos_personales.contraseña': hashedPassword,
+                fecha_actualizacion: new Date()
+            }, { new: true });
+            if (!usuarioActualizado) {
+                return {
+                    success: false,
+                    message: 'Error al actualizar la contraseña'
+                };
             }
             // Marcar token como utilizado
             await PasswordResetToken_1.default.findOneAndUpdate({ token }, { used: true });
@@ -50,6 +57,7 @@ class RestorePasswordService {
             if (tokenValidation.email) {
                 await this.emailService.enviarCorreoConfirmacionCambio(tokenValidation.email);
             }
+            console.log('Contraseña restablecida exitosamente para:', tokenValidation.email);
             return {
                 success: true,
                 message: 'Contraseña restablecida exitosamente'
@@ -63,17 +71,33 @@ class RestorePasswordService {
     /**
      * Cambiar contraseña (cuando el usuario está loggeado)
      */
-    async cambiarContraseña(organizadorId, contraseñaActual, nuevaContraseña) {
+    async cambiarContraseña(usuarioId, contraseñaActual, nuevaContraseña) {
         try {
-            const organizador = await Organizador_1.default.findById(organizadorId);
-            if (!organizador) {
+            console.log('Cambiando contraseña para usuario:', usuarioId);
+            // Buscar usuario en el sistema unificado
+            const usuario = await Usuario_model_1.default.findById(usuarioId);
+            if (!usuario) {
                 return {
                     success: false,
-                    message: 'Organizador no encontrado'
+                    message: 'Usuario no encontrado'
+                };
+            }
+            // VERIFICACION: No permitir a participantes
+            if (usuario.tipo === 'participante') {
+                return {
+                    success: false,
+                    message: 'Operacion no permitida para este tipo de usuario'
+                };
+            }
+            // Verificar que el usuario tenga contraseña configurada
+            if (!usuario.datos_personales.contraseña) {
+                return {
+                    success: false,
+                    message: 'El usuario no tiene contraseña configurada'
                 };
             }
             // Verificar contraseña actual
-            const isCurrentPasswordValid = await bcrypt_1.default.compare(contraseñaActual, organizador.datos_personales.contraseña);
+            const isCurrentPasswordValid = await bcrypt_1.default.compare(contraseñaActual, usuario.datos_personales.contraseña);
             if (!isCurrentPasswordValid) {
                 return {
                     success: false,
@@ -83,11 +107,12 @@ class RestorePasswordService {
             // Hashear nueva contraseña
             const saltRounds = 12;
             const hashedPassword = await bcrypt_1.default.hash(nuevaContraseña, saltRounds);
-            // Actualizar contraseña
-            await Organizador_1.default.findByIdAndUpdate(organizadorId, {
+            // Actualizar contraseña en el sistema unificado
+            await Usuario_model_1.default.findByIdAndUpdate(usuarioId, {
                 'datos_personales.contraseña': hashedPassword,
                 fecha_actualizacion: new Date()
             });
+            console.log('Contraseña cambiada exitosamente para usuario:', usuarioId);
             return {
                 success: true,
                 message: 'Contraseña actualizada exitosamente'

@@ -10,8 +10,10 @@ const morgan_1 = __importDefault(require("morgan"));
 const cors_1 = __importDefault(require("cors"));
 const database_1 = require("./config/database");
 const PasswordRecovery_routes_1 = __importDefault(require("./routes/passordRecovery/PasswordRecovery.routes"));
-const Organizador_routes_1 = __importDefault(require("./routes/OrganizadorRoute/Organizador.routes"));
+// import registerOrganizadorRoutes from './routes/old_organizador/OrganizadorRoute/Organizador.routes';
 const loginOrganizador_routes_1 = __importDefault(require("./routes/loginOrganizador/loginOrganizador.routes"));
+const usuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/usuario.routes"));
+const organizador_routes_1 = __importDefault(require("./routes/usuario/organizador/organizador.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -27,8 +29,10 @@ class Server {
     }
     routes() {
         this.app.use('/api/password-recovery', PasswordRecovery_routes_1.default);
-        this.app.use('/api/organizadores', Organizador_routes_1.default);
+        // this.app.use('/api/organizadores', registerOrganizadorRoutes);
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
+        this.app.use('/api', usuario_routes_1.default);
+        this.app.use('/api', organizador_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();
