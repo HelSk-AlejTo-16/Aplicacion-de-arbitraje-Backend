@@ -31,7 +31,7 @@ class PutOrganizadorService {
      * Actualiza un organizador existente
      */
     async actualizarOrganizador(identificador, datos) {
-        // 1. Validar datos de actualización
+        // 1. Validar datos usando el OrganizadorValidator
         const validacion = OrganizadorValidator_1.default.validarActualizacionOrganizador(datos);
         if (!validacion.valido) {
             throw new Error(validacion.errores?.join(', '));

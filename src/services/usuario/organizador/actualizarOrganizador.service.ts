@@ -32,7 +32,7 @@ class PutOrganizadorService {
     identificador: string,
     datos: any
   ): Promise<IUsuario | null> {
-    // 1. Validar datos de actualización
+    // 1. Validar datos usando el OrganizadorValidator
     const validacion = OrganizadorValidator.validarActualizacionOrganizador(datos);
     if (!validacion.valido) {
       throw new Error(validacion.errores?.join(', '));
