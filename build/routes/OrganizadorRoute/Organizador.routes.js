@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const registerOrganizadorController_1 = require("../../controllers/registerOrganizador/registerOrganizadorController");
 const putOrganizador_controller_1 = require("../../controllers/putOrganizador/putOrganizador.controller");
-const eliminateOrganizador_controller_1 = require("../../controllers/eliminateOrganizador/eliminateOrganizador.controller");
+const eliminateOrganizador_controller_1 = require("../../../controllers/old_organizador/eliminateOrganizador/eliminateOrganizador.controller");
 const getOrganizador_controller_1 = require("../../controllers/getOrganizador/getOrganizador.controller");
 class RegisterOrganizadorRoutes {
     constructor() {

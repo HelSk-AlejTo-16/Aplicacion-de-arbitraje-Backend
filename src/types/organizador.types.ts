@@ -1,4 +1,4 @@
-import { IOrganizador } from '../../src/models/BD/Organizador';
+import { IOrganizador } from '../models/BD/old_bd/Organizador';
 
 /**
  * Tipo para crear un organizador (datos del body del request)

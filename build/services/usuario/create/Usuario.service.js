@@ -1,0 +1,178 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// services/usuario/UsuarioService.ts
+const bcrypt_1 = __importDefault(require("bcrypt"));
+const UsuarioFactory_factory_1 = require("../../../factories/user_factory/UsuarioFactory.factory");
+const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
+const UsuarioValidator_1 = __importDefault(require("../validators/UsuarioValidator"));
+const OrganizadorValidator_1 = __importDefault(require("../validators/OrganizadorValidator"));
+const ParticipanteValidator_1 = __importDefault(require("../validators/ParticipanteValidator"));
+const EntrenadorValidator_1 = __importDefault(require("../validators/EntrenadorValidator"));
+const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidator"));
+const IdentificadorGenerator_1 = __importDefault(require("./generators/IdentificadorGenerator"));
+class UsuarioService {
+    /**
+     * Método principal para crear cualquier tipo de usuario
+     */
+    async crearUsuario(input) {
+        const { tipo, datos } = input;
+        // 1. Validaciones comunes
+        await this.validarDatosComunes(datos);
+        // 2. Validaciones específicas
+        this.validarDatosEspecificos(tipo, datos);
+        // 3. Generar identificador
+        var identificador;
+        if (datos.clave_organizacion == null) {
+            identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
+        }
+        else {
+            identificador = datos.clave_organizacion;
+        }
+        // 4. Preparar datos
+        const datosPreparados = await this.prepararDatos(tipo, datos, identificador);
+        // 5. Crear y guardar usuario
+        return await this.guardarUsuario(tipo, datosPreparados);
+    }
+    /**
+     * Validaciones comunes a todos los usuarios
+     */
+    async validarDatosComunes(datos) {
+        const { datos_personales } = datos;
+        // Validar datos personales
+        const validacionPersonales = UsuarioValidator_1.default.validarDatosPersonales(datos_personales);
+        if (!validacionPersonales.valido) {
+            throw new Error(validacionPersonales.errores?.join(', '));
+        }
+        // Verificar existencia
+        await this.verificarExistencia(datos_personales.correo, datos_personales.curp);
+    }
+    /**
+     * Validaciones específicas por tipo
+     */
+    validarDatosEspecificos(tipo, datos) {
+        let validacion;
+        switch (tipo) {
+            case 'organizador':
+                validacion = OrganizadorValidator_1.default.validarDatosOrganizador(datos);
+                break;
+            case 'participante':
+                validacion = ParticipanteValidator_1.default.validarDatosParticipante(datos);
+                break;
+            case 'entrenador':
+                validacion = EntrenadorValidator_1.default.validarDatosEntrenador(datos);
+                break;
+            case 'arbitro':
+                validacion = ArbitroValidator_1.default.validarDatosArbitro(datos);
+                break;
+            default:
+                throw new Error(`Tipo de usuario no válido: ${tipo}`);
+        }
+        if (!validacion.valido) {
+            throw new Error(validacion.errores?.join(', '));
+        }
+    }
+    /**
+     * Preparar datos para el factory
+     */
+    async prepararDatos(tipo, datos, identificador) {
+        const contraseñaEncriptada = datos.datos_personales.contraseña
+            ? await this.encriptarContraseña(datos.datos_personales.contraseña)
+            : undefined;
+        return {
+            clave_organizacion: identificador,
+            datos_personales: {
+                ...datos.datos_personales,
+                contraseña: contraseñaEncriptada,
+                fecha_nacimiento: new Date(datos.datos_personales.fecha_nacimiento),
+                ...(datos.datos_personales.lugar_residencia && {
+                    lugar_residencia: datos.datos_personales.lugar_residencia
+                })
+            },
+            ...this.obtenerDatosEspecificos(tipo, datos),
+            estado: 'activo'
+        };
+    }
+    /**
+     * Obtener datos específicos según el tipo
+     */
+    obtenerDatosEspecificos(tipo, datos) {
+        const mapeos = {
+            organizador: {
+                datos_organizacion: datos.datos_organizacion,
+                contacto: datos.contacto,
+                configuracion: datos.configuracion,
+                ine: datos.datos_personales.ine
+            },
+            participante: {
+                documentos: datos.documentos,
+                datos_tutor: datos.datos_tutor,
+                categoria: datos.categoria
+            },
+            entrenador: {
+                certificaciones: datos.certificaciones,
+                equipos_asignados: datos.equipos_asignados || []
+            },
+            arbitro: {
+                numero_licencia: datos.numero_licencia,
+                contacto: datos.contacto || {},
+                estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
+                disponible: datos.disponible !== undefined ? datos.disponible : true
+            }
+        };
+        return mapeos[tipo];
+    }
+    /**
+     * Guardar usuario en la base de datos
+     */
+    async guardarUsuario(tipo, datosPreparados) {
+        const usuarioData = UsuarioFactory_factory_1.UsuarioFactory.crearUsuario(tipo, datosPreparados);
+        const nuevoUsuario = new Usuario_model_1.default(usuarioData);
+        return await nuevoUsuario.save();
+    }
+    /**
+     * Métodos auxiliares
+     */
+    getEstadisticasArbitroDefault() {
+        return {
+            partidos_arbitrados: 0,
+            valoracion_promedio: 0,
+            años_experiencia: 0
+        };
+    }
+    async encriptarContraseña(contraseña) {
+        const saltRounds = 12;
+        return await bcrypt_1.default.hash(contraseña, saltRounds);
+    }
+    async verificarExistencia(correo, curp) {
+        if (!correo && !curp)
+            return;
+        const condiciones = [];
+        if (correo)
+            condiciones.push({ 'datos_personales.correo': correo });
+        if (curp)
+            condiciones.push({ 'datos_personales.curp': curp });
+        const usuarioExistente = await Usuario_model_1.default.findOne({
+            $or: condiciones
+        });
+        if (usuarioExistente) {
+            if (usuarioExistente.datos_personales.correo === correo) {
+                throw new Error('Ya existe un usuario con ese correo');
+            }
+            if (usuarioExistente.datos_personales.curp === curp) {
+                throw new Error('Ya existe un usuario con ese CURP');
+            }
+        }
+    }
+    /**
+     * Obtener usuario sin contraseña
+     */
+    obtenerUsuarioSinContraseña(usuario) {
+        const user = usuario.toObject();
+        delete user.datos_personales.contraseña;
+        return user;
+    }
+}
+exports.default = new UsuarioService();
