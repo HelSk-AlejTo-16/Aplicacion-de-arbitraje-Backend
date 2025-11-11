@@ -25,6 +25,12 @@ export abstract class UsuarioBase {
       pais: string;
     };
   };
+  configuracion: {
+    notificaciones_email: boolean;
+    tema_oscuro: boolean;
+    idioma: string;
+  };
+
   estado: 'activo' | 'inactivo' | 'suspendido';
   fecha_creacion: Date;
   fecha_actualizacion: Date;
@@ -34,6 +40,7 @@ export abstract class UsuarioBase {
     this.clave_organizacion = datos.clave_organizacion;
     this.id_usuario = datos.id_usuario;
     this.datos_personales = this.mapearDatosPersonales(datos);
+    this.configuracion = this.mapearConfiguracion(datos.configuracion);
     this.estado = datos.estado || 'activo';
     this.fecha_creacion = new Date();
     this.fecha_actualizacion = new Date();
@@ -55,6 +62,27 @@ export abstract class UsuarioBase {
       lugar_residencia: datos.datos_personales?.lugar_residencia || datos.lugar_residencia
     };
   }
+
+  protected mapearConfiguracion(configuracion: any) {
+    return {
+      notificaciones_email: configuracion?.notificaciones_email ?? true,
+      tema_oscuro: configuracion?.tema_oscuro ?? false,
+      idioma: configuracion?.idioma ?? 'es'
+    };
+  }
+
+  protected generarEstadisticasDefault() {
+    const ahora = new Date();
+    return {
+      fecha_registro: ahora,
+      ultimo_acceso: undefined,
+      total_sesiones: 0,
+      actividad_reciente: false,
+      reputacion: 0
+    };
+  }
+
+  // Métodos para actualizar estadísticas
 
   abstract getDatosEspecificos(): any;
 }

@@ -117,7 +117,6 @@ class UsuarioService {
         const mapeos: { [key in TipoUsuario]: any } = {
             organizador: {
                 datos_organizacion: datos.datos_organizacion,
-                contacto: datos.contacto,
                 configuracion: datos.configuracion,
                 ine: datos.datos_personales.ine
             },
@@ -132,7 +131,6 @@ class UsuarioService {
             },
             arbitro: {
                 numero_licencia: datos.numero_licencia,
-                contacto: datos.contacto || {},
                 estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
                 disponible: datos.disponible !== undefined ? datos.disponible : true
             }

@@ -26,7 +26,12 @@ export interface IUsuario extends Document {
       pais: string;
     };
   };
-  datos_especificos: any; // Aquí se guardan los datos específicos de cada tipo
+  configuracion: {
+    notificaciones_email: boolean;
+    tema_oscuro: boolean;
+    idioma: string;
+  };
+  datos_especificos: any; 
   estado: 'activo' | 'inactivo' | 'suspendido';
   fecha_creacion: Date;
   fecha_actualizacion: Date;
@@ -41,7 +46,6 @@ const usuarioSchema = new Schema<IUsuario>({
   },
   clave_organizacion: {
     type: String,
-    ref: 'Organizador',
     required: true
   },
   id_usuario: {
@@ -68,6 +72,11 @@ const usuarioSchema = new Schema<IUsuario>({
       estado: { type: String, required: true },
       pais: { type: String, default: 'México' }
     }
+  },
+  configuracion: {
+    notificaciones_email: { type: Boolean, default: true },
+    tema_oscuro: { type: Boolean, default: false },
+    idioma: { type: String, default: 'es' }
   },
   datos_especificos: {
     type: Schema.Types.Mixed,
