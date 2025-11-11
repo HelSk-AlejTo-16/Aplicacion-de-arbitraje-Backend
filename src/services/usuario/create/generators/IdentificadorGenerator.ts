@@ -2,6 +2,7 @@
 import Usuario from '../../../../models/BD/Usuario.model';
 import ClaveOrganizadorGenerator from './ClaveOrganizadorGenerator';
 import { IdentificadorGenerator } from '../../types/UsuarioTypes';
+import ClaveArbitroGenerator from './ClaveArbitroGenerador';
 
 export class IdentificadorGeneratorService implements IdentificadorGenerator {
   async generar(tipo: string, datos: any): Promise<string> {
@@ -14,14 +15,19 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
           new Date(datos.datos_personales.fecha_nacimiento)
         );
       
-      case 'participante':
-        return await this.generarClaveParticipante();
+      case 'arbitro':
+        return await ClaveArbitroGenerator.generarCodigoArbitro(
+          datos.datos_personales.nombre,
+          datos.datos_personales.apellido_p,
+          datos.datos_personales.apellido_m,
+          new Date(datos.datos_personales.fecha_nacimiento)
+        );
       
       case 'entrenador':
         return await this.generarClaveEntrenador();
       
-      case 'arbitro':
-        return await this.generarClaveArbitro();
+      case 'participante':
+        return await this.generarClaveParticipante();
       
       default:
         throw new Error(`Tipo de usuario no soportado: ${tipo}`);
@@ -60,21 +66,6 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
     return `ENTR${contador.toString().padStart(6, '0')}`;
   }
 
-  private async generarClaveArbitro(): Promise<string> {
-    const ultimoArbitro = await Usuario.findOne({
-      tipo: 'arbitro'
-    }).sort({ 'datos_especificos.clave_arbitro': -1 });
-
-    let contador = 1;
-    if (ultimoArbitro?.datos_especificos?.clave_arbitro) {
-      const match = ultimoArbitro.datos_especificos.clave_arbitro.match(/ARB(\d+)/);
-      if (match) {
-        contador = parseInt(match[1]) + 1;
-      }
-    }
-
-    return `ARB${contador.toString().padStart(6, '0')}`;
-  }
 }
 
 export default new IdentificadorGeneratorService();
