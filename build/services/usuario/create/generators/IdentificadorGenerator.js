@@ -7,17 +7,18 @@ exports.IdentificadorGeneratorService = void 0;
 // services/usuario/generators/IdentificadorGenerator.ts
 const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.model"));
 const ClaveOrganizadorGenerator_1 = __importDefault(require("./ClaveOrganizadorGenerator"));
+const ClaveArbitroGenerador_1 = __importDefault(require("./ClaveArbitroGenerador"));
 class IdentificadorGeneratorService {
     async generar(tipo, datos) {
         switch (tipo) {
             case 'organizador':
                 return await ClaveOrganizadorGenerator_1.default.generar(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
-            case 'participante':
-                return await this.generarClaveParticipante();
+            case 'arbitro':
+                return await ClaveArbitroGenerador_1.default.generarCodigoArbitro(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             case 'entrenador':
                 return await this.generarClaveEntrenador();
-            case 'arbitro':
-                return await this.generarClaveArbitro();
+            case 'participante':
+                return await this.generarClaveParticipante();
             default:
                 throw new Error(`Tipo de usuario no soportado: ${tipo}`);
         }
@@ -47,19 +48,6 @@ class IdentificadorGeneratorService {
             }
         }
         return `ENTR${contador.toString().padStart(6, '0')}`;
-    }
-    async generarClaveArbitro() {
-        const ultimoArbitro = await Usuario_model_1.default.findOne({
-            tipo: 'arbitro'
-        }).sort({ 'datos_especificos.clave_arbitro': -1 });
-        let contador = 1;
-        if (ultimoArbitro?.datos_especificos?.clave_arbitro) {
-            const match = ultimoArbitro.datos_especificos.clave_arbitro.match(/ARB(\d+)/);
-            if (match) {
-                contador = parseInt(match[1]) + 1;
-            }
-        }
-        return `ARB${contador.toString().padStart(6, '0')}`;
     }
 }
 exports.IdentificadorGeneratorService = IdentificadorGeneratorService;

@@ -46,6 +46,10 @@ const usuarioSchema = new mongoose_1.Schema({
         ref: 'Organizador',
         required: true
     },
+    id_usuario: {
+        type: String,
+        required: true
+    },
     datos_personales: {
         nombre: { type: String, required: true },
         apellido_p: { type: String, required: true },

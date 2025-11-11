@@ -24,15 +24,16 @@ class UsuarioService {
         // 2. Validaciones específicas
         this.validarDatosEspecificos(tipo, datos);
         // 3. Generar identificador
-        var identificador;
+        var identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
+        var clave_organizacion;
         if (datos.clave_organizacion == null) {
-            identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
+            clave_organizacion = identificador;
         }
         else {
-            identificador = datos.clave_organizacion;
+            clave_organizacion = datos.clave_organizacion;
         }
         // 4. Preparar datos
-        const datosPreparados = await this.prepararDatos(tipo, datos, identificador);
+        const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
         // 5. Crear y guardar usuario
         return await this.guardarUsuario(tipo, datosPreparados);
     }
@@ -77,12 +78,13 @@ class UsuarioService {
     /**
      * Preparar datos para el factory
      */
-    async prepararDatos(tipo, datos, identificador) {
+    async prepararDatos(tipo, datos, clave_organizacion, identificador) {
         const contraseñaEncriptada = datos.datos_personales.contraseña
             ? await this.encriptarContraseña(datos.datos_personales.contraseña)
             : undefined;
         return {
-            clave_organizacion: identificador,
+            clave_organizacion: clave_organizacion,
+            id_usuario: identificador,
             datos_personales: {
                 ...datos.datos_personales,
                 contraseña: contraseñaEncriptada,
@@ -128,7 +130,9 @@ class UsuarioService {
      * Guardar usuario en la base de datos
      */
     async guardarUsuario(tipo, datosPreparados) {
+        console.log(datosPreparados);
         const usuarioData = UsuarioFactory_factory_1.UsuarioFactory.crearUsuario(tipo, datosPreparados);
+        console.log(usuarioData);
         const nuevoUsuario = new Usuario_model_1.default(usuarioData);
         return await nuevoUsuario.save();
     }
