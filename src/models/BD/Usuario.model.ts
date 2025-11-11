@@ -4,6 +4,7 @@ import mongoose, { Document, Schema, Types } from 'mongoose';
 export interface IUsuario extends Document {
   tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
   clave_organizacion: string;
+  id_usuario: string;
   datos_personales: {
     nombre: string;
     apellido_p: string;
@@ -43,6 +44,10 @@ const usuarioSchema = new Schema<IUsuario>({
     ref: 'Organizador',
     required: true
   },
+  id_usuario: {
+    type: String,
+    required: true
+  },
   datos_personales: {
     nombre: { type: String, required: true },
     apellido_p: { type: String, required: true },
@@ -65,7 +70,7 @@ const usuarioSchema = new Schema<IUsuario>({
     }
   },
   datos_especificos: {
-    type: Schema.Types.Mixed, 
+    type: Schema.Types.Mixed,
     required: true
   },
   estado: {
@@ -84,7 +89,7 @@ const usuarioSchema = new Schema<IUsuario>({
   fecha_eliminacion: Date
 }, {
   timestamps: true,
-  collection: 'usuarios' 
+  collection: 'usuarios'
 });
 
 export default mongoose.model<IUsuario>('Usuario', usuarioSchema);

@@ -1,11 +1,12 @@
 "use strict";
+// models/UsuarioBase.ts
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsuarioBase = void 0;
 class UsuarioBase {
     constructor(datos) {
         this.tipo = this.constructor.name.toLowerCase();
-        // ✅ CORRECCIÓN: clave_organizacion debe ser string
-        this.clave_organizacion = datos.clave_organizacion || 'ORG001';
+        this.clave_organizacion = datos.clave_organizacion;
+        this.id_usuario = datos.id_usuario;
         this.datos_personales = this.mapearDatosPersonales(datos);
         this.estado = datos.estado || 'activo';
         this.fecha_creacion = new Date();
