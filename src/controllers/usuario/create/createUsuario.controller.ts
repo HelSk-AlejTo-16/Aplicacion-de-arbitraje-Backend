@@ -1,6 +1,6 @@
 // controllers/usuarioController.ts
 import { Request, Response } from "express";
-import UsuarioService from "../../../services/usuario/create/Usuario.service";
+import UsuarioService from "../../../services/usuario/create/createUsuario.service";
 
 export const registrarUsuario = async (req: Request, res: Response): Promise<void> => {
   try {

@@ -1,10 +1,10 @@
 // routes/organizador.routes.ts
 import { Router } from 'express';
-import { actualizarOrganizador } from '../../../controllers/usuario/Organizador/actualizarOrganizador.controller';
+import { actualizarOrganizador } from '../../../controllers/usuario/organizador/actualizarOrganizador.controller';
 import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middleware';
 import {
     registrarOrganizador,
-} from '../../../controllers/usuario/Usuario_estandar/usuario.controller';
+} from '../../../controllers/usuario/create/createUsuario.controller';
 
 class OrganizadorRoutes {
     public router: Router = Router();
