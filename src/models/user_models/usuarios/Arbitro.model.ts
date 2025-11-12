@@ -2,9 +2,6 @@
 import { UsuarioBase } from '../UsuarioBase.model';
 
 export class Arbitro extends UsuarioBase {
-  
-  
-
   estadisticas: {
     partidos_arbitrados: number;
     valoracion_promedio: number;

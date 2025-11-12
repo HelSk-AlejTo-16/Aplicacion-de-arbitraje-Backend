@@ -6,7 +6,7 @@ import {
   registrarParticipante,
   registrarEntrenador,
   registrarArbitro
-} from '../../../controllers/usuario/Usuario_estandar/usuario.controller';
+} from '../../../controllers/usuario/create/createUsuario.controller';
 
 class UsuarioRoutes {
     public router: Router = Router();

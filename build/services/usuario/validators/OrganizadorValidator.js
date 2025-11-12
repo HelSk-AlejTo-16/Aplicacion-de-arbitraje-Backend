@@ -12,7 +12,7 @@ class OrganizadorValidator {
         if (!datos_organizacion?.nombre_organizacion) {
             errores.push('El nombre de la organización es requerido');
         }
-        if (!contacto?.telefono_principal) {
+        if (!datos_personales?.telefono) {
             errores.push('El teléfono principal es requerido');
         }
         if (!datos_personales?.sexo) {
@@ -121,22 +121,6 @@ class OrganizadorValidator {
             errores: errores.length > 0 ? errores : undefined
         };
     }
-    validarContactoOrganizador(contacto) {
-        const errores = [];
-        if (!contacto?.telefono_principal) {
-            errores.push('El teléfono principal es requerido');
-        }
-        if (contacto.telefono_principal && !this.validarTelefono(contacto.telefono_principal)) {
-            errores.push('El formato del teléfono principal no es válido');
-        }
-        if (contacto.telefono_emergencia && !this.validarTelefono(contacto.telefono_emergencia)) {
-            errores.push('El formato del teléfono de emergencia no es válido');
-        }
-        return {
-            valido: errores.length === 0,
-            errores: errores.length > 0 ? errores : undefined
-        };
-    }
     validarDatosOrganizacion(datos_organizacion) {
         const errores = [];
         if (!datos_organizacion?.nombre_organizacion) {
@@ -198,12 +182,6 @@ class OrganizadorValidator {
             const validacionOrganizacion = this.validarDatosOrganizacion(datos.datos_organizacion);
             if (!validacionOrganizacion.valido && validacionOrganizacion.errores) {
                 errores.push(...validacionOrganizacion.errores);
-            }
-        }
-        if (datos.contacto) {
-            const validacionContacto = this.validarContactoOrganizador(datos.contacto);
-            if (!validacionContacto.valido && validacionContacto.errores) {
-                errores.push(...validacionContacto.errores);
             }
         }
         if (datos.configuracion) {

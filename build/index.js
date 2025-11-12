@@ -12,8 +12,11 @@ const database_1 = require("./config/database");
 const PasswordRecovery_routes_1 = __importDefault(require("./routes/passordRecovery/PasswordRecovery.routes"));
 // import registerOrganizadorRoutes from './routes/old_organizador/OrganizadorRoute/Organizador.routes';
 const loginOrganizador_routes_1 = __importDefault(require("./routes/loginOrganizador/loginOrganizador.routes"));
-const usuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/usuario.routes"));
+const createUsuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/createUsuario.routes"));
 const organizador_routes_1 = __importDefault(require("./routes/usuario/organizador/organizador.routes"));
+const eliminarUsuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/eliminarUsuario.routes"));
+const getOrganizador_routes_1 = __importDefault(require("./routes/usuario/organizador/getOrganizador.routes"));
+const getArbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/getArbitro.routes"));
 const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbitro.routes"));
 class Server {
     constructor() {
@@ -32,8 +35,11 @@ class Server {
         this.app.use('/api/password-recovery', PasswordRecovery_routes_1.default);
         // this.app.use('/api/organizadores', registerOrganizadorRoutes);
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
-        this.app.use('/api', usuario_routes_1.default);
+        this.app.use('/api', createUsuario_routes_1.default);
         this.app.use('/api', organizador_routes_1.default);
+        this.app.use('/api/usuarios', eliminarUsuario_routes_1.default);
+        this.app.use('/api/usuarios/organizadores', getOrganizador_routes_1.default);
+        this.app.use('/api/usuarios/arbitros', getArbitro_routes_1.default);
         this.app.use('/api', arbitro_routes_1.default);
     }
     async start() {

@@ -8,8 +8,8 @@ const UsuarioValidator_1 = __importDefault(require("./UsuarioValidator"));
 class ArbitroValidator {
     validarDatosArbitro(datos) {
         const errores = [];
-        const { contacto, datos_personales } = datos;
-        if (!contacto.telefono_principal) {
+        const { datos_personales } = datos;
+        if (!datos_personales.telefono) {
             errores.push('El teléfono principal es requerido');
         }
         if (!datos.documento_arbitro) {
@@ -121,22 +121,6 @@ class ArbitroValidator {
             errores: errores.length > 0 ? errores : undefined
         };
     }
-    validarContactoArbitro(contacto) {
-        const errores = [];
-        if (!contacto?.telefono_principal) {
-            errores.push('El teléfono principal es requerido');
-        }
-        if (contacto.telefono_principal && !this.validarTelefono(contacto.telefono_principal)) {
-            errores.push('El formato del teléfono principal no es válido');
-        }
-        if (contacto.telefono_emergencia && !this.validarTelefono(contacto.telefono_emergencia)) {
-            errores.push('El formato del teléfono de emergencia no es válido');
-        }
-        return {
-            valido: errores.length === 0,
-            errores: errores.length > 0 ? errores : undefined
-        };
-    }
     validarestadisticas(estadisticas) {
         const errores = [];
         if (!estadisticas?.partidos_arbitrados) {
@@ -201,12 +185,6 @@ class ArbitroValidator {
             const validacionOrganizacion = this.validarDatosArbitro(datos.datos_organizacion);
             if (!validacionOrganizacion.valido && validacionOrganizacion.errores) {
                 errores.push(...validacionOrganizacion.errores);
-            }
-        }
-        if (datos.contacto) {
-            const validacionContacto = this.validarContactoArbitro(datos.contacto);
-            if (!validacionContacto.valido && validacionContacto.errores) {
-                errores.push(...validacionContacto.errores);
             }
         }
         if (datos.configuracion) {

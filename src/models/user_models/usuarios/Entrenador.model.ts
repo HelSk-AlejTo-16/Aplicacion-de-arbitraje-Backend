@@ -14,13 +14,13 @@ export class Entrenador extends UsuarioBase {
   constructor(datos: any) {
     super(datos);
     this.certificaciones = datos.certificaciones;
-    this.equipos_asignados = datos.equipos_asignados || [];
+   this.equipos_asignados = datos.equipos_asignados || [];
   }
 
   getDatosEspecificos() {
     return {
       certificaciones: this.certificaciones,
-      equipos_asignados: this.equipos_asignados
+      equipos_asignados: this.equipos_asignados,
     };
   }
 }

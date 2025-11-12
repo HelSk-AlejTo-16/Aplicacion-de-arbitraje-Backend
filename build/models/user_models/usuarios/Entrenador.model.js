@@ -12,7 +12,7 @@ class Entrenador extends UsuarioBase_model_1.UsuarioBase {
     getDatosEspecificos() {
         return {
             certificaciones: this.certificaciones,
-            equipos_asignados: this.equipos_asignados
+            equipos_asignados: this.equipos_asignados,
         };
     }
 }

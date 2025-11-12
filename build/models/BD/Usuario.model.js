@@ -43,7 +43,6 @@ const usuarioSchema = new mongoose_1.Schema({
     },
     clave_organizacion: {
         type: String,
-        ref: 'Organizador',
         required: true
     },
     id_usuario: {
@@ -70,6 +69,11 @@ const usuarioSchema = new mongoose_1.Schema({
             estado: { type: String, required: true },
             pais: { type: String, default: 'México' }
         }
+    },
+    configuracion: {
+        notificaciones_email: { type: Boolean, default: true },
+        tema_oscuro: { type: Boolean, default: false },
+        idioma: { type: String, default: 'es' }
     },
     datos_especificos: {
         type: mongoose_1.Schema.Types.Mixed,
