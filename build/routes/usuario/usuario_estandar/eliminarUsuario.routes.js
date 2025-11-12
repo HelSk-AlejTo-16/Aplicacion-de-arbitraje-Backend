@@ -9,15 +9,15 @@ class EliminarUsuarioRoutes {
     }
     config() {
         // Ruta para desactivar cuenta (soft delete)
-        this.router.patch('/usuarios/desactivar/:id', usuarioDelete_controller_1.desactivarCuenta);
+        this.router.get('/desactivar/:id', usuarioDelete_controller_1.desactivarCuenta);
         // Ruta para reactivar cuenta
-        this.router.patch('/usuarios/reactivar/:id', usuarioDelete_controller_1.reactivarCuenta);
+        this.router.get('/reactivar/:id', usuarioDelete_controller_1.reactivarCuenta);
         // Ruta para eliminar permanentemente (hard delete)
-        this.router.delete('/usuarios/eliminar-permanentemente/:id', usuarioDelete_controller_1.eliminarPermanentemente);
+        this.router.delete('/eliminar-permanentemente/:id', usuarioDelete_controller_1.eliminarPermanentemente);
         // Ruta para obtener estado de eliminación
-        this.router.get('/usuarios/estado-eliminacion/:id', usuarioDelete_controller_1.obtenerEstadoEliminacion);
+        this.router.get('/estado-eliminacion/:id', usuarioDelete_controller_1.obtenerEstadoEliminacion);
         // Ruta para obtener estadísticas (admin)
-        this.router.get('/usuarios/estadisticas-eliminacion', usuarioDelete_controller_1.obtenerEstadisticasEliminacion);
+        this.router.get('/estadisticas-eliminacion', usuarioDelete_controller_1.obtenerEstadisticasEliminacion);
     }
 }
 const eliminarUsuarioRoutes = new EliminarUsuarioRoutes();

@@ -39,7 +39,7 @@ class Server {
         this.app.use('/api/auth', loginOrganizadorRoutes);
         this.app.use('/api', UsuarioRoutes);
         this.app.use('/api', OrganizadorRoutes);
-        this.app.use('/api', eliminarUsuarioRoutes)
+        this.app.use('/api/usuarios', eliminarUsuarioRoutes)
         this.app.use('/api/usuarios/organizadores', getOrganizadorRoutes);
         this.app.use('/api/usuarios/arbitros', getArbitroRoutes)
         this.app.use('/api', ArbitroRoutes);

@@ -5,9 +5,9 @@ import UsuarioValidator from './UsuarioValidator';
 export class ArbitroValidator {
   validarDatosArbitro(datos: any): ValidacionResult {
     const errores: string[] = [];
- const {contacto, datos_personales} = datos;
+ const {datos_personales} = datos;
 
-    if (!contacto.telefono_principal) {
+    if (!datos_personales.telefono) {
 
       errores.push('El teléfono principal es requerido');
     }
@@ -161,26 +161,6 @@ export class ArbitroValidator {
       };
     }
   
-    validarContactoArbitro(contacto: any): ValidacionResult {
-      const errores: string[] = [];
-  
-      if (!contacto?.telefono_principal) {
-        errores.push('El teléfono principal es requerido');
-      }
-  
-      if (contacto.telefono_principal && !this.validarTelefono(contacto.telefono_principal)) {
-        errores.push('El formato del teléfono principal no es válido');
-      }
-  
-      if (contacto.telefono_emergencia && !this.validarTelefono(contacto.telefono_emergencia)) {
-        errores.push('El formato del teléfono de emergencia no es válido');
-      }
-  
-      return {
-        valido: errores.length === 0,
-        errores: errores.length > 0 ? errores : undefined
-      };
-    }
   
     validarestadisticas(estadisticas: any): ValidacionResult {
       const errores: string[] = [];
@@ -263,13 +243,6 @@ export class ArbitroValidator {
         const validacionOrganizacion = this.validarDatosArbitro(datos.datos_organizacion);
         if (!validacionOrganizacion.valido && validacionOrganizacion.errores) {
           errores.push(...validacionOrganizacion.errores);
-        }
-      }
-  
-      if (datos.contacto) {
-        const validacionContacto = this.validarContactoArbitro(datos.contacto);
-        if (!validacionContacto.valido && validacionContacto.errores) {
-          errores.push(...validacionContacto.errores);
         }
       }
   

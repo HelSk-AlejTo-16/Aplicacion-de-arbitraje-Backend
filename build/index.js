@@ -37,7 +37,7 @@ class Server {
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
         this.app.use('/api', createUsuario_routes_1.default);
         this.app.use('/api', organizador_routes_1.default);
-        this.app.use('/api', eliminarUsuario_routes_1.default);
+        this.app.use('/api/usuarios', eliminarUsuario_routes_1.default);
         this.app.use('/api/usuarios/organizadores', getOrganizador_routes_1.default);
         this.app.use('/api/usuarios/arbitros', getArbitro_routes_1.default);
         this.app.use('/api', arbitro_routes_1.default);

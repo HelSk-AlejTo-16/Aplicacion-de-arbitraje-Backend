@@ -27,7 +27,6 @@ class EliminarUsuarioService {
       $or: [
         { 'datos_personales.correo': identificador },
         { id_usuario: identificador },
-        { clave_organizacion: identificador }
       ]
     };
 
@@ -69,10 +68,8 @@ class EliminarUsuarioService {
   async reactivarCuenta(identificador: string): Promise<IUsuario | null> {
     const usuario = await Usuario.findOne({
       $or: [
-        { _id: identificador },
         { 'datos_personales.correo': identificador },
         { id_usuario: identificador },
-        { clave_organizacion: identificador }
       ]
     });
 
@@ -115,10 +112,8 @@ class EliminarUsuarioService {
   }> {
     const usuario = await Usuario.findOne({
       $or: [
-        { _id: identificador },
         { 'datos_personales.correo': identificador },
         { id_usuario: identificador },
-        { clave_organizacion: identificador }
       ]
     });
 

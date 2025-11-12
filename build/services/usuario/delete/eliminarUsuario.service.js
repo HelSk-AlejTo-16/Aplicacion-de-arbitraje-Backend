@@ -18,7 +18,6 @@ class EliminarUsuarioService {
             $or: [
                 { 'datos_personales.correo': identificador },
                 { id_usuario: identificador },
-                { clave_organizacion: identificador }
             ]
         };
         if (esObjectIdValido) {
@@ -51,10 +50,8 @@ class EliminarUsuarioService {
     async reactivarCuenta(identificador) {
         const usuario = await Usuario_model_1.default.findOne({
             $or: [
-                { _id: identificador },
                 { 'datos_personales.correo': identificador },
                 { id_usuario: identificador },
-                { clave_organizacion: identificador }
             ]
         });
         if (!usuario) {
@@ -85,10 +82,8 @@ class EliminarUsuarioService {
     async eliminarPermanentemente(identificador) {
         const usuario = await Usuario_model_1.default.findOne({
             $or: [
-                { _id: identificador },
                 { 'datos_personales.correo': identificador },
                 { id_usuario: identificador },
-                { clave_organizacion: identificador }
             ]
         });
         if (!usuario) {
