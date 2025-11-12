@@ -121,6 +121,7 @@ class UsuarioService {
                 numero_licencia: datos.numero_licencia,
                 contacto: datos.contacto || {},
                 estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
+                documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
                 disponible: datos.disponible !== undefined ? datos.disponible : true
             }
         };
