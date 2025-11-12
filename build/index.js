@@ -14,6 +14,7 @@ const PasswordRecovery_routes_1 = __importDefault(require("./routes/passordRecov
 const loginOrganizador_routes_1 = __importDefault(require("./routes/loginOrganizador/loginOrganizador.routes"));
 const usuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/usuario.routes"));
 const organizador_routes_1 = __importDefault(require("./routes/usuario/organizador/organizador.routes"));
+const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbitro.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -33,6 +34,7 @@ class Server {
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
         this.app.use('/api', usuario_routes_1.default);
         this.app.use('/api', organizador_routes_1.default);
+        this.app.use('/api', arbitro_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();

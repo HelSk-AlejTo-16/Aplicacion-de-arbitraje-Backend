@@ -10,6 +10,7 @@ import passwordRecoveryRoutes from './routes/passordRecovery/PasswordRecovery.ro
 import loginOrganizadorRoutes from './routes/loginOrganizador/loginOrganizador.routes';
 import UsuarioRoutes from './routes/usuario/usuario_estandar/usuario.routes';
 import OrganizadorRoutes from './routes/usuario/organizador/organizador.routes';
+import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
 class Server {
     public app: Application;
 
@@ -34,6 +35,7 @@ class Server {
         this.app.use('/api/auth', loginOrganizadorRoutes);
         this.app.use('/api', UsuarioRoutes);
         this.app.use('/api', OrganizadorRoutes);
+        this.app.use('/api', ArbitroRoutes);
 
     }
 
