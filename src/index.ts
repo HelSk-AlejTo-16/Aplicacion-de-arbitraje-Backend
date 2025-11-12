@@ -14,6 +14,7 @@ import eliminarUsuarioRoutes from './routes/usuario/usuario_estandar/eliminarUsu
 import getOrganizadorRoutes from './routes/usuario/organizador/getOrganizador.routes';
 import getArbitroRoutes from './routes/usuario/arbitro/getArbitro.routes';
 
+import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
 class Server {
     public app: Application;
 
@@ -41,6 +42,7 @@ class Server {
         this.app.use('/api', eliminarUsuarioRoutes)
         this.app.use('/api/usuarios/organizadores', getOrganizadorRoutes);
         this.app.use('/api/usuarios/arbitros', getArbitroRoutes)
+        this.app.use('/api', ArbitroRoutes);
 
     }
 

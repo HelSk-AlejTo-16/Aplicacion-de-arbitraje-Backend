@@ -5,19 +5,38 @@ import UsuarioValidator from './UsuarioValidator';
 export class ArbitroValidator {
   validarDatosArbitro(datos: any): ValidacionResult {
     const errores: string[] = [];
- const {contacto, estadisticas, datos_personales} = datos;
+ const {contacto, datos_personales} = datos;
 
+    if (!contacto.telefono_principal) {
+
+      errores.push('El teléfono principal es requerido');
+    }
     if (!datos.documento_arbitro){
       errores.push('El documento de árbitro es requerido');
     }
     if (!datos.numero_licencia) {
       errores.push('El número de licencia es requerido');
     }
+  if (datos_personales?.curp && datos_personales?.sexo) {
+      const validacionCURP = this.validarCURPCompleto(
+        datos_personales.curp,
+        datos_personales.nombre,
+        datos_personales.apellido_p,
+        datos_personales.apellido_m,
+        new Date(datos_personales.fecha_nacimiento),
+        datos_personales.sexo
+      );
 
+      if (!validacionCURP.valido && validacionCURP.errores) {
+        errores.push(`CURP inválido: ${validacionCURP.errores.join(', ')}`);
+      }
+    }
     return {
       valido: errores.length === 0,
       errores: errores.length > 0 ? errores : undefined
+
     };
+    
   }
    validarCURPCompleto(
     curp: string,
