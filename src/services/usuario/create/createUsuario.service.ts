@@ -27,11 +27,12 @@ class UsuarioService {
         var identificador = await IdentificadorGenerator.generar(tipo, datos);
 
         var clave_organizacion;
-        if (datos.clave_organizacion == null) {
+        if (datos.clave_organizacion == null || datos.clave_organizacion == "") {
             clave_organizacion = identificador;
         } else {
             clave_organizacion = datos.clave_organizacion;
         }
+        console.log(clave_organizacion + "Hola");
 
 
 
@@ -132,7 +133,7 @@ class UsuarioService {
             arbitro: {
                 numero_licencia: datos.numero_licencia,
                 estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
-               documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
+                documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
                 disponible: datos.disponible !== undefined ? datos.disponible : true
             }
         };
@@ -144,9 +145,7 @@ class UsuarioService {
      * Guardar usuario en la base de datos
      */
     private async guardarUsuario(tipo: TipoUsuario, datosPreparados: any): Promise<IUsuario> {
-        console.log(datosPreparados);
         const usuarioData = UsuarioFactory.crearUsuario(tipo, datosPreparados);
-        console.log(usuarioData);
         const nuevoUsuario = new Usuario(usuarioData);
         return await nuevoUsuario.save();
     }

@@ -8,8 +8,9 @@ const UsuarioValidator_1 = __importDefault(require("./UsuarioValidator"));
 class OrganizadorValidator {
     validarDatosOrganizador(datos) {
         const errores = [];
-        const { datos_organizacion, contacto, datos_personales } = datos;
-        if (!datos_organizacion?.nombre_organizacion) {
+        const { datos_especificos, contacto, datos_personales } = datos;
+        const datos_org = datos_especificos.datos_organizacion;
+        if (!datos_org?.nombre_organizacion) {
             errores.push('El nombre de la organización es requerido');
         }
         if (!datos_personales?.telefono) {

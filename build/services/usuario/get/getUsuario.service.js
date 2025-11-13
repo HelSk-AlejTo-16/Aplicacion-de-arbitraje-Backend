@@ -62,7 +62,7 @@ class GetUsuarioService {
      * Obtiene un usuario por ID con su clase específica
      */
     async obtenerPorId(id) {
-        const usuarioDoc = await Usuario_model_1.default.findById(id)
+        const usuarioDoc = await Usuario_model_1.default.findOne({ id_usuario: id })
             .select('-datos_personales.contraseña');
         if (!usuarioDoc) {
             throw new Error('Usuario no encontrado');

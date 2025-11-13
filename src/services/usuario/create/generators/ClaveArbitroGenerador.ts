@@ -1,61 +1,75 @@
 import Usuario from '../../../../models/BD/Usuario.model';
 
 export class ClaveArbitroGenerator {
+  private normalizarTexto(texto: string): string {
+    return texto
+      .toUpperCase()
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/Ñ/g, 'N')
+      .replace(/[^A-Z]/g, '');
+  }
+
   async generarCodigoArbitro(
     nombre: string,
     apellidoP: string,
     apellidoM: string,
     fechaNacimiento: Date
   ): Promise<string> {
-    const normalizarTexto = (texto: string): string => {
-      return texto
-        .toUpperCase()
-        .trim()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/Ñ/g, 'N')
-        .replace(/[^A-Z]/g, '');
-    };
 
-    const nombreLimpio = normalizarTexto(nombre);
+    const nombreLimpio = this.normalizarTexto(nombre);
     const codigoNombre = (nombreLimpio.substring(0, 3) + 'XXX').substring(0, 3);
 
-    const patronBase = `ARB-${codigoNombre}`;
-    const organizadoresExistentes = await Usuario.find({
-      tipo: 'arbitro',
-      'datos_especificos.clave_organizacion': new RegExp(`^${patronBase}\\d{3}-`)
-    }).sort({ 'datos_especificos.clave_organizacion': -1 });
-
-    let contador = 1;
-    if (organizadoresExistentes.length > 0) {
-      const ultimaClave = organizadoresExistentes[0].datos_especificos.clave_organizacion;
-      const match = ultimaClave.match(/ORG-[A-Z]{3}(\d{3})-/);
-      if (match) {
-        contador = parseInt(match[1]) + 1;
-      }
-    }
-
-    const contadorStr = contador.toString().padStart(3, '0');
-    const apellidoPLimpio = normalizarTexto(apellidoP);
-    const apellidoMLimpio = normalizarTexto(apellidoM);
+    const apellidoPLimpio = this.normalizarTexto(apellidoP);
+    const apellidoMLimpio = this.normalizarTexto(apellidoM);
     const codigoApellidos = (
-      apellidoPLimpio.substring(0, 2) + 
-      apellidoMLimpio.substring(0, 1) + 
+      apellidoPLimpio.substring(0, 2) +
+      apellidoMLimpio.substring(0, 1) +
       'XXX'
     ).substring(0, 3);
 
     const año = fechaNacimiento.getFullYear().toString().slice(-2);
-    const claveCompleta = `ARB-${codigoNombre}${contadorStr}-${codigoApellidos}${año}`;
 
-    const existeClave = await Usuario.findOne({ 
+    const patronBase = `ARB-${codigoNombre}`; 
+    
+    const regexBusqueda = new RegExp(`^${patronBase}(\\d{3})-`);
+
+    const usuariosExistentes = await Usuario.find({
       tipo: 'arbitro',
-      'datos_especificos.clave_organizacion': claveCompleta 
-    });
+      id_usuario: regexBusqueda 
+    }).sort({ id_usuario: -1 }); 
 
-    if (existeClave) {
-      const sufijo = Math.floor(Math.random() * 10);
-      return `${claveCompleta}${sufijo}`;
+    let contador = 1;
+    if (usuariosExistentes.length > 0) {
+      const ultimoId = usuariosExistentes[0].id_usuario;
+      
+      const match = ultimoId.match(regexBusqueda); 
+      
+      if (match && match[1]) {
+        contador = parseInt(match[1]) + 1; 
+      }
     }
+
+    let claveCompleta: string;
+    let existeClave: boolean;
+
+    do {
+      const contadorStr = contador.toString().padStart(3, '0');
+      claveCompleta = `${patronBase}${contadorStr}-${codigoApellidos}${año}`;
+
+      const existe = await Usuario.findOne({
+        tipo: 'arbitro',
+        id_usuario: claveCompleta 
+      });
+
+      existeClave = !!existe;
+
+      if (existeClave) {
+        contador++;
+      }
+
+    } while (existeClave);
 
     return claveCompleta;
   }

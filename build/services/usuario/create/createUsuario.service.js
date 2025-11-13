@@ -26,12 +26,13 @@ class UsuarioService {
         // 3. Generar identificador
         var identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
         var clave_organizacion;
-        if (datos.clave_organizacion == null) {
+        if (datos.clave_organizacion == null || datos.clave_organizacion == "") {
             clave_organizacion = identificador;
         }
         else {
             clave_organizacion = datos.clave_organizacion;
         }
+        console.log(clave_organizacion + "Hola");
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
         // 5. Crear y guardar usuario
@@ -129,9 +130,7 @@ class UsuarioService {
      * Guardar usuario en la base de datos
      */
     async guardarUsuario(tipo, datosPreparados) {
-        console.log(datosPreparados);
         const usuarioData = UsuarioFactory_factory_1.UsuarioFactory.crearUsuario(tipo, datosPreparados);
-        console.log(usuarioData);
         const nuevoUsuario = new Usuario_model_1.default(usuarioData);
         return await nuevoUsuario.save();
     }

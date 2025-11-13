@@ -79,7 +79,7 @@ class GetUsuarioService {
      * Obtiene un usuario por ID con su clase específica
      */
     async obtenerPorId(id: string): Promise<any> {
-        const usuarioDoc = await Usuario.findById(id)
+        const usuarioDoc = await Usuario.findOne({ id_usuario: id })
             .select('-datos_personales.contraseña');
 
         if (!usuarioDoc) {
@@ -88,7 +88,6 @@ class GetUsuarioService {
 
         return this.crearInstanciaUsuario(usuarioDoc);
     }
-
     /**
      * Obtiene usuario por clave con métodos específicos
      * @param clave - Clave de organización del usuario
@@ -136,7 +135,7 @@ class GetUsuarioService {
 
         return usuarios;
     }
-    
+
     /**
      * Obtiene usuario con métodos específicos según tipo
      */

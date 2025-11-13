@@ -25,7 +25,7 @@ class GetUsuarioController {
             const resultado = await getUsuario_service_1.default.obtenerTodos(tipo, Number(pagina), Number(limite), estado, busqueda);
             res.status(200).json({
                 success: true,
-                data: resultado
+                data: resultado.usuarios
             });
         }
         catch (error) {

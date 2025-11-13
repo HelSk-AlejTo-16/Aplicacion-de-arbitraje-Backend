@@ -1,13 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.obtenerPorCURP = exports.obtenerPorCorreo = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosArbitros = void 0;
-const ObtenerArbitro_service_1 = require("../../../services/usuario/arbitro/ObtenerArbitro.service");
+const obtenerArbitro_service_1 = require("../../../services/usuario/arbitro/obtenerArbitro.service");
 /**
 //  * Obtiene un organizador por ID
 //  */
 const obtenerTodosLosArbitros = async (req, res) => {
     try {
-        const arbitros = await ObtenerArbitro_service_1.GetArbitroService.obtenerTodosLosArbitros();
+        const arbitros = await obtenerArbitro_service_1.GetArbitroService.obtenerTodosLosArbitros();
         res.status(200).json({
             success: true,
             message: 'Árbitros obtenidos exitosamente',
@@ -27,7 +27,7 @@ exports.obtenerTodosLosArbitros = obtenerTodosLosArbitros;
 const obtenerPorId = async (req, res) => {
     try {
         const { id } = req.params;
-        const arbitro = await ObtenerArbitro_service_1.GetArbitroService.obtenerPorId(id);
+        const arbitro = await obtenerArbitro_service_1.GetArbitroService.obtenerPorId(id);
         res.status(200).json({
             success: true,
             message: 'Árbitro obtenido exitosamente',
@@ -72,7 +72,7 @@ const obtenerPorClaveOrganizacion = async (req, res) => {
             });
             return;
         }
-        const arbitro = await ObtenerArbitro_service_1.GetArbitroService.obtenerPorClaveOrganizacion(clave);
+        const arbitro = await obtenerArbitro_service_1.GetArbitroService.obtenerPorClaveOrganizacion(clave);
         res.status(200).json({
             success: true,
             message: 'Arbitro obtenido exitosamente',
@@ -108,7 +108,7 @@ const obtenerPorCorreo = async (req, res) => {
             });
             return;
         }
-        const arbitro = await ObtenerArbitro_service_1.GetArbitroService.obtenerPorCorreo(correo);
+        const arbitro = await obtenerArbitro_service_1.GetArbitroService.obtenerPorCorreo(correo);
         res.status(200).json({
             success: true,
             message: 'Arbitro obtenido exitosamente',
@@ -147,7 +147,7 @@ const obtenerPorCURP = async (req, res) => {
             });
             return;
         }
-        const arbitro = await ObtenerArbitro_service_1.GetArbitroService.obtenerPorCURP(curp);
+        const arbitro = await obtenerArbitro_service_1.GetArbitroService.obtenerPorCURP(curp);
         res.status(200).json({
             success: true,
             message: 'Organizador obtenido exitosamente',
