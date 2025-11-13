@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { actualizarArbitro } from '../../../controllers/usuario/Arbitro/actualizarArbitro.controller';
 import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middleware';
-import { registrarArbitro } from '../../../controllers/usuario/Usuario_estandar/usuario.controller';
+import { registrarArbitro } from '../../../controllers/usuario/create/createUsuario.controller';
 import {
 obtenerPorId,
 obtenerTodosLosArbitros,

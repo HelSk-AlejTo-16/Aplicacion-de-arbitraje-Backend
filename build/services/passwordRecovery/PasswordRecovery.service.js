@@ -32,13 +32,13 @@ class PasswordRecoveryService {
                 };
             }
             // BLOQUEO DE USUARIOS SIN CONTRASEÑA: Si no tiene contraseña, no permitir recuperacion
-            if (usuario && !usuario.datos_personales.contraseña) {
-                console.log('Usuario sin contraseña configurada:', correo);
-                return {
-                    success: true,
-                    message: 'Si el correo existe en nuestro sistema, recibiras un enlace para recuperar tu contraseña.'
-                };
-            }
+            // if (usuario && !usuario.datos_personales.contraseña) {
+            //   console.log('Usuario sin contraseña configurada:', correo);
+            //   return {
+            //     success: true,
+            //     message: 'Si el correo existe en nuestro sistema, recibiras un enlace para recuperar tu contraseña.'
+            //   };
+            // }
             console.log('Usuario encontrado para recuperacion:', usuario ? `${usuario.datos_personales.nombre} (${usuario.tipo})` : 'No encontrado');
             // Si no existe el usuario o es participante, devolver mensaje generico por seguridad
             if (!usuario) {
@@ -89,6 +89,7 @@ class PasswordRecoveryService {
                 used: false,
                 expires_at: { $gt: new Date() }
             });
+            console.log(resetToken);
             if (!resetToken) {
                 console.log('Token no valido o expirado:', token);
                 return {
@@ -117,14 +118,14 @@ class PasswordRecoveryService {
                 };
             }
             // VERIFICACION EXTRA: Asegurar que tenga contraseña configurada
-            if (!usuario.datos_personales.contraseña) {
-                console.log('Usuario sin contraseña configurada:', usuario.datos_personales.correo);
-                return {
-                    valid: false,
-                    message: 'El enlace de recuperacion es invalido o ha expirado.',
-                    success: false
-                };
-            }
+            // if (!usuario.datos_personales.contraseña) {
+            //   console.log('Usuario sin contraseña configurada:', usuario.datos_personales.correo);
+            //   return {
+            //     valid: false,
+            //     message: 'El enlace de recuperacion es invalido o ha expirado.',
+            //     success: false
+            //   };
+            // }
             const email = usuario.datos_personales.correo || '';
             if (!email) {
                 console.log('No se pudo obtener el email del usuario');

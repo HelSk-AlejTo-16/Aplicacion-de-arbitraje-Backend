@@ -7,7 +7,7 @@ exports.GetArbitroService = void 0;
 const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
 class GetArbitroService {
     static async obtenerPorId(id) {
-        const arbitro = await Usuario_model_1.default.findOne({ _id: id, tipo: 'arbitro' })
+        const arbitro = await Usuario_model_1.default.findOne({ id_usuario: id, tipo: 'arbitro' })
             .select('-datos_personales.contraseña').lean();
         if (!arbitro) {
             throw new Error('Árbitro no encontrado');

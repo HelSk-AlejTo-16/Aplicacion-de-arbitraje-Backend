@@ -5,16 +5,16 @@ import UsuarioValidator from './UsuarioValidator';
 export class ArbitroValidator {
   validarDatosArbitro(datos: any): ValidacionResult {
     const errores: string[] = [];
- const {datos_personales} = datos;
+ const {datos_personales, datos_especificos} = datos;
 
     if (!datos_personales.telefono) {
 
       errores.push('El teléfono principal es requerido');
     }
-    if (!datos.documento_arbitro){
+    if (!datos_especificos.documento_arbitro){
       errores.push('El documento de árbitro es requerido');
     }
-    if (!datos.numero_licencia) {
+    if (!datos_especificos.numero_licencia) {
       errores.push('El número de licencia es requerido');
     }
   if (datos_personales?.curp && datos_personales?.sexo) {

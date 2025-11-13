@@ -37,7 +37,7 @@ class GetUsuarioController {
 
       res.status(200).json({
         success: true,
-        data: resultado
+        data: resultado.usuarios
       });
     } catch (error: any) {
       res.status(500).json({

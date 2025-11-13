@@ -5,9 +5,10 @@ import UsuarioValidator from './UsuarioValidator';
 export class OrganizadorValidator {
   validarDatosOrganizador(datos: any): ValidacionResult {
     const errores: string[] = [];
-    const { datos_organizacion, contacto, datos_personales } = datos;
+    const { datos_especificos, contacto, datos_personales } = datos;
+    const datos_org = datos_especificos.datos_organizacion;
 
-    if (!datos_organizacion?.nombre_organizacion) {
+    if (!datos_org?.nombre_organizacion) {
       errores.push('El nombre de la organización es requerido');
     }
 
@@ -65,11 +66,11 @@ export class OrganizadorValidator {
 
     const primeraLetraApellidoP = this.obtenerPrimeraLetra(apellidoP);
     const primeraVocalApellidoP = this.obtenerPrimeraVocal(apellidoP);
-    
+
     if (curpApellidoP.charAt(0) !== primeraLetraApellidoP) {
       errores.push(`Primera letra apellido paterno: Esperado ${primeraLetraApellidoP}, En CURP: ${curpApellidoP.charAt(0)}`);
     }
-    
+
     if (curpApellidoP.charAt(1) !== primeraVocalApellidoP) {
       errores.push(`Primera vocal apellido paterno: Esperado ${primeraVocalApellidoP}, En CURP: ${curpApellidoP.charAt(1)}`);
     }
@@ -113,9 +114,9 @@ export class OrganizadorValidator {
     if (!lugar_residencia) {
       return { valido: false, errores: ['El lugar de residencia es obligatorio'] };
     }
-    
+
     const errores: string[] = [];
-    
+
     if (!lugar_residencia.calle?.trim()) {
       errores.push('La calle es obligatoria');
     }
@@ -128,7 +129,7 @@ export class OrganizadorValidator {
     if (!lugar_residencia.pais?.trim()) {
       errores.push('El país es obligatorio');
     }
-    
+
     return {
       valido: errores.length === 0,
       errores: errores.length > 0 ? errores : undefined
@@ -139,17 +140,17 @@ export class OrganizadorValidator {
     if (!lugar_residencia) {
       return { valido: true };
     }
-    
+
     const errores: string[] = [];
-    
+
     if (lugar_residencia.hasOwnProperty('municipio') && !lugar_residencia.municipio?.trim()) {
       errores.push('El municipio es obligatorio');
     }
-    
+
     if (lugar_residencia.hasOwnProperty('estado') && !lugar_residencia.estado?.trim()) {
       errores.push('El estado es obligatorio');
     }
-    
+
     if (lugar_residencia.hasOwnProperty('pais') && !lugar_residencia.pais?.trim()) {
       errores.push('El país es obligatorio');
     }
@@ -157,7 +158,7 @@ export class OrganizadorValidator {
     if (lugar_residencia.hasOwnProperty('calle') && !lugar_residencia.calle?.trim()) {
       errores.push('La calle es obligatoria');
     }
-    
+
     return {
       valido: errores.length === 0,
       errores: errores.length > 0 ? errores : undefined
@@ -272,15 +273,15 @@ export class OrganizadorValidator {
   private obtenerPrimeraVocal(texto: string): string {
     texto = texto.toUpperCase().trim();
     texto = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    
+
     const vocales = ['A', 'E', 'I', 'O', 'U'];
-    
+
     for (let i = 1; i < texto.length; i++) {
       if (vocales.includes(texto.charAt(i))) {
         return texto.charAt(i);
       }
     }
-    
+
     return 'X';
   }
 

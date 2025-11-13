@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
- import {GetArbitroService}  from '../../../services/usuario/arbitro/ObtenerArbitro.service';
+ import {GetArbitroService}  from '../../../services/usuario/arbitro/obtenerArbitro.service';
  
  
  /**

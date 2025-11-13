@@ -1,7 +1,7 @@
 import Usuario, { IUsuario } from '../../../models/BD/Usuario.model';
 export class GetArbitroService {
 static async obtenerPorId(id: string): Promise<any> {
-    const arbitro = await Usuario.findOne({ _id: id, tipo: 'arbitro' })
+    const arbitro = await Usuario.findOne({ id_usuario: id, tipo: 'arbitro' })
     .select('-datos_personales.contraseña').lean();
 
     if (!arbitro) {
