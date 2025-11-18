@@ -22,10 +22,6 @@ export interface IEquipo extends Document {
   id_entrenador: Types.ObjectId;
   nombre_equipo: string;
   logo_equipo?: string;
-  colores: {
-    principal: string;
-    secundario: string;
-  };
   datos_equipo: {
     fecha_creacion: Date;
     lugar_residencia: {
@@ -115,10 +111,6 @@ const equipoSchema = new Schema<IEquipo>({
     trim: true
   },
   logo_equipo: String,
-  colores: {
-    principal: String,
-    secundario: String
-  },
   datos_equipo: {
     fecha_creacion: {
       type: Date,
