@@ -95,10 +95,6 @@ const equipoSchema = new mongoose_1.Schema({
         trim: true
     },
     logo_equipo: String,
-    colores: {
-        principal: String,
-        secundario: String
-    },
     datos_equipo: {
         fecha_creacion: {
             type: Date,
