@@ -56,7 +56,7 @@ class LoginService {
                 message: 'Login exitoso',
                 success: true,
                 usuario: {
-                    id: this.obtenerIdComoString(usuario._id), // ✅ Método seguro
+                    id: usuario.id_usuario, // ✅ Método seguro
                     tipo: usuario.tipo,
                     correo: usuario.datos_personales.correo,
                     nombre: usuario.datos_personales.nombre,
