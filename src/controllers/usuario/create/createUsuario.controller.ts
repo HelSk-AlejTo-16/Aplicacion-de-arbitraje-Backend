@@ -5,7 +5,7 @@ import UsuarioService from "../../../services/usuario/create/createUsuario.servi
 export const registrarUsuario = async (req: Request, res: Response): Promise<void> => {
   try {
     const { tipo } = req.params;
-    const datos = req.body;
+   const datos = req.body.datos ? req.body.datos : req.body;
 
     // Validar tipo de usuario
     const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];

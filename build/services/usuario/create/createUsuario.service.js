@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const ContraseniaGenerador_1 = require("./generators/ContraseniaGenerador");
 // services/usuario/UsuarioService.ts
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const UsuarioFactory_factory_1 = require("../../../factories/user_factory/UsuarioFactory.factory");
@@ -13,6 +14,7 @@ const ParticipanteValidator_1 = __importDefault(require("../validators/Participa
 const EntrenadorValidator_1 = __importDefault(require("../validators/EntrenadorValidator"));
 const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidator"));
 const IdentificadorGenerator_1 = __importDefault(require("./generators/IdentificadorGenerator"));
+const Email_service_1 = __importDefault(require("../../passwordRecovery/Email.service"));
 class UsuarioService {
     /**
      * Método principal para crear cualquier tipo de usuario
@@ -33,10 +35,29 @@ class UsuarioService {
             clave_organizacion = datos.clave_organizacion;
         }
         console.log(clave_organizacion + "Hola");
+        //Generación de contraseña temporal
+        //Generación de la contraseña temporal en texto plano para mandarla por correo
+        const passwordTemporal = (0, ContraseniaGenerador_1.generarContraseniaTemporal)();
+        // Asignamos la contraseña plana a los datos para que prepararDatos la encripte
+        if (!datos.datos_personales)
+            datos.datos_personales = {};
+        datos.datos_personales.contraseña = passwordTemporal;
+        // ------------------------------------------------
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
         // 5. Crear y guardar usuario
-        return await this.guardarUsuario(tipo, datosPreparados);
+        const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
+        try {
+            await Email_service_1.default.enviarCorreoBienvenida(datos.datos_personales.correo, datos.datos_personales.nombre, passwordTemporal // Enviamos la plana
+            );
+            console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
+        }
+        catch (error) {
+            console.error('❌ Error enviando correo de bienvenida:', error);
+            // No lanzamos error para no revertir la creación del usuario, 
+            // pero idealmente deberías tener un sistema de reintento.
+        }
+        return usuarioGuardado;
     }
     /**
      * Validaciones comunes a todos los usuarios
@@ -93,6 +114,10 @@ class UsuarioService {
                 ...(datos.datos_personales.lugar_residencia && {
                     lugar_residencia: datos.datos_personales.lugar_residencia
                 })
+            },
+            configuracion_seguridad: {
+                debe_cambiar_contraseña: true,
+                ultima_actualizacion_pass: new Date()
             },
             ...this.obtenerDatosEspecificos(tipo, datos),
             estado: 'activo'

@@ -1,3 +1,4 @@
+import { generarContraseniaTemporal } from './generators/ContraseniaGenerador';
 // services/usuario/UsuarioService.ts
 import bcrypt from 'bcrypt';
 import { UsuarioFactory } from '../../../factories/user_factory/UsuarioFactory.factory';
@@ -9,6 +10,7 @@ import ParticipanteValidator from '../validators/ParticipanteValidator';
 import EntrenadorValidator from '../validators/EntrenadorValidator';
 import ArbitroValidator from '../validators/ArbitroValidator';
 import IdentificadorGenerator from './generators/IdentificadorGenerator';
+import EmailService from '../../passwordRecovery/Email.service';
 
 class UsuarioService {
     /**
@@ -35,12 +37,41 @@ class UsuarioService {
         console.log(clave_organizacion + "Hola");
 
 
+        //Generación de contraseña temporal
+
+        //Generación de la contraseña temporal en texto plano para mandarla por correo
+        const passwordTemporal = generarContraseniaTemporal();
+
+        
+// Asignamos la contraseña plana a los datos para que prepararDatos la encripte
+        if (!datos.datos_personales) datos.datos_personales = {};
+        datos.datos_personales.contraseña = passwordTemporal;
+        // ------------------------------------------------
+
 
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
 
         // 5. Crear y guardar usuario
-        return await this.guardarUsuario(tipo, datosPreparados);
+ 
+        const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
+        try {
+           await EmailService.enviarCorreoBienvenida(
+               datos.datos_personales.correo,
+                 datos.datos_personales.nombre,
+                 passwordTemporal // Enviamos la plana
+            );
+
+            
+           console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
+
+        } catch (error) {
+            console.error('❌ Error enviando correo de bienvenida:', error);
+            // No lanzamos error para no revertir la creación del usuario, 
+            // pero idealmente deberías tener un sistema de reintento.
+        }
+
+        return usuarioGuardado;
     }
 
     /**
@@ -105,6 +136,10 @@ class UsuarioService {
                 ...(datos.datos_personales.lugar_residencia && {
                     lugar_residencia: datos.datos_personales.lugar_residencia
                 })
+            },
+            configuracion_seguridad: {
+                debe_cambiar_contraseña: true, 
+                ultima_actualizacion_pass: new Date()
             },
             ...this.obtenerDatosEspecificos(tipo, datos),
             estado: 'activo'

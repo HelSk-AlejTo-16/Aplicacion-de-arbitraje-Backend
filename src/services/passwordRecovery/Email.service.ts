@@ -95,6 +95,69 @@ export class EmailService {
 
     await this.transporter.sendMail(mailOptions);
   }
+  async enviarCorreoBienvenida(
+    correo: string,
+    nombre: string,
+    passwordTemporal: string,
+  ): Promise<void> {
+    const mailOptions = {
+      from: process.env.SMTP_FROM || '"Biprode Soporte" <no-reply@bioprode.com',
+      to: correo,
+      subject: 'Bienvenido a Bioprode - Tu cuenta ha sido creada',
+      html: `
+      <div style="
+        font-family: 'Segoe UI', Arial, sans-serif;
+        max-width: 600px;
+        margin: 0 auto;
+        background-color: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      ">
+        <div style="background-color: #22c55e; padding: 20px; text-align: center;">
+          <h2 style="color: white; margin: 0;">¡Bienvenido a Bioprode!</h2>
+        </div>
+
+        <div style="padding: 25px;">
+          <p style="color: #374151; font-size: 16px;">Hola <strong>${nombre}</strong>,</p>
+
+          <p style="color: #4b5563; font-size: 15px; line-height: 1.6;">
+            Tu cuenta ha sido creada exitosamente. Para acceder por primera vez, hemos generado una contraseña temporal para ti.
+          </p>
+          
+          <p style="color: #4b5563; font-size: 15px; line-height: 1.6;">
+            Por seguridad, el sistema te pedirá cambiar esta contraseña en cuanto inicies sesión.
+          </p>
+
+          <div style="
+            background-color: #f97316;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 25px 0;
+          ">
+            ${passwordTemporal} </div>
+
+          <p style="color: #4b5563; font-size: 14px;">
+            Si tienes problemas para ingresar, contacta al administrador de tu organización.
+          </p>
+
+          <br>
+          <p style="color: #6b7280; font-size: 14px; text-align: center;">
+            Saludos,<br>
+            <strong>El equipo de Bioprode</strong>
+          </p>
+        </div>
+      </div>
+    `,
+    };
+    await this.transporter.sendMail(mailOptions);
+  }
 }
 
 export default new EmailService();

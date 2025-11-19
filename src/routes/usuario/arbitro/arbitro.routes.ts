@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { actualizarArbitro } from '../../../controllers/usuario/Arbitro/actualizarArbitro.controller';
 import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middleware';
 import { registrarArbitro } from '../../../controllers/usuario/create/createUsuario.controller';
+
 import {
 obtenerPorId,
 obtenerTodosLosArbitros,
@@ -26,7 +27,6 @@ class ArbitroRoutes {
 
         // Actualizar arbitro existente (por ID)
         this.router.put('/arbitros/:id', actualizarArbitro);
-        this.router.post('/arbitros/registrar', registrarArbitro);
 
 
         //Rutas Get

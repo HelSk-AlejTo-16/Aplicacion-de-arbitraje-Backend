@@ -68,7 +68,8 @@ class LoginService {
                     user_rol: usuario.tipo,
                     avatar_url: usuario.datos_personales.foto,
                     datos_especificos: this.filtrarDatosEspecificos(usuario),
-                    clave_organizacion: usuario.clave_organizacion
+                    clave_organizacion: usuario.clave_organizacion,
+                    debe_cambiar_contraseña: usuario.configuracion_seguridad?.debe_cambiar_contraseña || false,
                 }
             };
         }
