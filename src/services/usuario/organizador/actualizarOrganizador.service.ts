@@ -24,7 +24,7 @@ class PutOrganizadorService {
     datos: any
   ): Promise<IUsuario | null> {
     // 1. Validar datos (Asumimos que el Validator también fue actualizado)
-    const validacion = OrganizadorValidator.validarActualizacionOrganizador(datos);
+    const validacion = OrganizadorValidator.validarDatosOrganizador(datos);
     if (!validacion.valido) {
       throw new Error(validacion.errores?.join(', '));
     }

@@ -89,6 +89,10 @@ const equipoSchema = new mongoose_1.Schema({
         ref: 'Entrenador',
         required: true
     },
+    clave_organizacion: {
+        type: String,
+        required: false,
+    },
     nombre_equipo: {
         type: String,
         required: true,
@@ -107,8 +111,8 @@ const equipoSchema = new mongoose_1.Schema({
         },
         numero_licencia: {
             type: String,
-            required: true,
-            unique: true
+            required: false,
+            unique: false //Que es esto?
         }
     },
     jugadores: [jugadorEquipoSchema],

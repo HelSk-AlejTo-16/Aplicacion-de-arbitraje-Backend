@@ -20,6 +20,7 @@ interface INumeroOcupado {
 export interface IEquipo extends Document {
   id_organizador: Types.ObjectId;
   id_entrenador: Types.ObjectId;
+  clave_organizacion: string;
   nombre_equipo: string;
   logo_equipo?: string;
   datos_equipo: {
@@ -29,7 +30,7 @@ export interface IEquipo extends Document {
       municipio?: string;
       estado?: string;
     };
-    numero_licencia: string;
+    numero_licencia?: string;
   };
   jugadores: IJugadorEquipo[];
   numeros_camiseta: {
@@ -55,6 +56,7 @@ const jugadorEquipoSchema = new Schema<IJugadorEquipo>({
     ref: 'Participante',
     required: true
   },
+  
   fecha_inscripcion: {
     type: Date,
     default: Date.now
@@ -105,6 +107,10 @@ const equipoSchema = new Schema<IEquipo>({
     ref: 'Entrenador',
     required: true
   },
+  clave_organizacion:{
+    type: String,
+    required:false,
+  },
   nombre_equipo: {
     type: String,
     required: true,
@@ -123,8 +129,8 @@ const equipoSchema = new Schema<IEquipo>({
     },
     numero_licencia: {
       type: String,
-      required: true,
-      unique: true
+      required: false,
+      unique: false //Que es esto?
     }
   },
   jugadores: [jugadorEquipoSchema],
