@@ -30,6 +30,10 @@ export abstract class UsuarioBase {
     tema_oscuro: boolean;
     idioma: string;
   };
+  configuracion_seguridad: {
+    debe_cambiar_contraseña: boolean;
+    ultima_actualizacion_pass: Date;
+  };
 
   estado: 'activo' | 'inactivo' | 'suspendido';
   fecha_creacion: Date;
@@ -43,6 +47,7 @@ export abstract class UsuarioBase {
     this.configuracion = this.mapearConfiguracion(datos.configuracion);
     this.estado = datos.estado || 'activo';
     this.fecha_creacion = new Date();
+   this.configuracion_seguridad = this.mapearConfiguracionSeguridad(datos.configuracion_seguridad);
     this.fecha_actualizacion = new Date();
   }
 
@@ -62,7 +67,13 @@ export abstract class UsuarioBase {
       lugar_residencia: datos.datos_personales?.lugar_residencia || datos.lugar_residencia
     };
   }
-
+protected mapearConfiguracionSeguridad(configuracion: any) {
+    return {
+      // Si viene true (del servicio), se queda true. Si no viene, default false.
+      debe_cambiar_contraseña: configuracion?.debe_cambiar_contraseña ?? false,
+      ultima_actualizacion_pass: configuracion?.ultima_actualizacion_pass || new Date()
+    };
+  }
   protected mapearConfiguracion(configuracion: any) {
     return {
       notificaciones_email: configuracion?.notificaciones_email ?? true,

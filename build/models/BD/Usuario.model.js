@@ -92,6 +92,12 @@ const usuarioSchema = new mongoose_1.Schema({
         type: Date,
         default: Date.now
     },
+    configuracion_seguridad: {
+        debe_cambiar_contraseña: {
+            type: Boolean,
+            default: false
+        },
+    },
     fecha_eliminacion: Date
 }, {
     timestamps: true,

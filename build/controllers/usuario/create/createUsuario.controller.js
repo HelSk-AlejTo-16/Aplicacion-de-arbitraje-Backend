@@ -8,7 +8,7 @@ const createUsuario_service_1 = __importDefault(require("../../../services/usuar
 const registrarUsuario = async (req, res) => {
     try {
         const { tipo } = req.params;
-        const datos = req.body;
+        const datos = req.body.dat0os ? req.body.datos : req.body;
         // Validar tipo de usuario
         const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];
         if (!tiposValidos.includes(tipo)) {

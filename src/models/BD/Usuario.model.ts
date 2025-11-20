@@ -31,6 +31,10 @@ export interface IUsuario extends Document {
     tema_oscuro: boolean;
     idioma: string;
   };
+  configuracion_seguridad: {
+    debe_cambiar_contraseña: boolean;
+    ultima_actualizacion_pass: Date;
+  };
   datos_especificos: any; 
   estado: 'activo' | 'inactivo' | 'suspendido';
   fecha_creacion: Date;
@@ -78,6 +82,7 @@ const usuarioSchema = new Schema<IUsuario>({
     tema_oscuro: { type: Boolean, default: false },
     idioma: { type: String, default: 'es' }
   },
+  
   datos_especificos: {
     type: Schema.Types.Mixed,
     required: true
@@ -94,6 +99,12 @@ const usuarioSchema = new Schema<IUsuario>({
   fecha_actualizacion: {
     type: Date,
     default: Date.now
+  },
+  configuracion_seguridad: {
+    debe_cambiar_contraseña: { 
+      type: Boolean, 
+      default: false 
+    },
   },
   fecha_eliminacion: Date
 }, {

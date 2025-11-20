@@ -11,6 +11,7 @@ class UsuarioBase {
         this.configuracion = this.mapearConfiguracion(datos.configuracion);
         this.estado = datos.estado || 'activo';
         this.fecha_creacion = new Date();
+        this.configuracion_seguridad = this.mapearConfiguracionSeguridad(datos.configuracion_seguridad);
         this.fecha_actualizacion = new Date();
     }
     mapearDatosPersonales(datos) {
@@ -27,6 +28,13 @@ class UsuarioBase {
             foto: datos.datos_personales?.foto || datos.foto_participante,
             lugar_nacimiento: datos.datos_personales?.lugar_nacimiento || datos.lugar_nacimiento,
             lugar_residencia: datos.datos_personales?.lugar_residencia || datos.lugar_residencia
+        };
+    }
+    mapearConfiguracionSeguridad(configuracion) {
+        return {
+            // Si viene true (del servicio), se queda true. Si no viene, default false.
+            debe_cambiar_contraseña: configuracion?.debe_cambiar_contraseña ?? false,
+            ultima_actualizacion_pass: configuracion?.ultima_actualizacion_pass || new Date()
         };
     }
     mapearConfiguracion(configuracion) {
