@@ -52,7 +52,7 @@ import { Request,Response } from "express";
       // Manejo de errores específicos (opcional)
       // Si el servicio lanza un error conocido (ej. ID inválido), podrías devolver 400
       if (error.message.includes('Cast to ObjectId failed')) {
-        res.status(400).json({ ok: false, msg: 'ID de organizador o entrenador no válido.' });
+        res.status(400).json({ success: false, message: 'ID de organizador o entrenador no válido.' });
       }
 
       res.status(500).json({
