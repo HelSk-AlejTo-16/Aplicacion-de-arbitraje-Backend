@@ -31,22 +31,21 @@ const crearEquipo = async (req, res) => {
             lugar_residencia,
             numero_licencia
         });
-<<<<<<< HEAD
         // 4. Respuesta Exitosa
         res.status(200).json({
             success: true,
             message: 'Equipo creado exitosamente',
-=======
-        res.status(201).json({
-            ok: true,
-            msg: 'Equipo creado exitosamente',
->>>>>>> 90b711dfbbdf21d54b99d9f3ec0d11307c532e9c
             data: nuevoEquipo
         });
         return;
     }
     catch (error) {
         console.error('Error en crearEquipo:', error);
+        // Manejo de errores específicos (opcional)
+        // Si el servicio lanza un error conocido (ej. ID inválido), podrías devolver 400
+        if (error.message.includes('Cast to ObjectId failed')) {
+            res.status(400).json({ success: false, message: 'ID de organizador o entrenador no válido.' });
+        }
         res.status(500).json({
             success: false,
             message: 'Hubo un error al crear el equipo',
