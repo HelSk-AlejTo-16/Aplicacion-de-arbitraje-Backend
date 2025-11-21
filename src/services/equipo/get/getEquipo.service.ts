@@ -31,30 +31,27 @@ export class GetEquipoService {
     return equipo;
 }
 
-    static async obtenerPorIdOrganizador(id: string): Promise<any> {
-        const equipo = await Equipo.findOne({
-            'id_organizador': id
-
-        })
-        if (!equipo) {
-            throw new Error("Ese organizador todavía no tiene ningun equipo a su cargo");
-
-        }
-        return equipo;
+   // Retorna TODOS los equipos de un organizador
+  static async obtenerPorClaveOrganizador(clave: string): Promise<any> {
+    const equipos = await Equipo.find({
+      clave_organizador: clave.toUpperCase()
+    });
+    if (equipos.length === 0) {
+      throw new Error('Ese organizador todavía no tiene ningún equipo a su cargo');
     }
+    return equipos;
+  }
 
-    static async obtenerPorIdEntrenador(id: string): Promise<any> {
-        const equipo = await Equipo.findOne({
-            'id_entrenador': id
-
-        })
-        if (!equipo) {
-            throw new Error("Ese entrenador todavía no tiene ningun equipo a su cargo");
-
-        }
-        return equipo;
+  // Retorna TODOS los equipos de un entrenador
+  static async obtenerPorClaveEntrenador(clave: string): Promise<any> {
+    const equipos = await Equipo.find({
+      clave_entrenador: clave.toUpperCase()
+    });
+    if (equipos.length === 0) {
+      throw new Error('Ese entrenador todavía no tiene ningún equipo a su cargo');
     }
-
+    return equipos;
+  }
     static async obtenerTodosLosEquipos(): Promise<any> {
         return await Equipo.find().lean();
     }

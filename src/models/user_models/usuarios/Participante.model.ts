@@ -68,7 +68,7 @@ export class Participante extends UsuarioBase {
     año_nacimiento_maximo: number;
   };
 
-  equipos: IEquipoParticipante[];
+  equipos?: IEquipoParticipante[];
 
   estadisticas_generales: {
     total_partidos_jugados: number;

@@ -1,42 +1,42 @@
 import createEquipoService from "../../../services/equipo/create/createEquipo.service";
-import { Request,Response } from "express";
+import { Request, Response } from "express";
+
 /**
-   * Crea un nuevo equipo.
-   * Ruta: POST /api/equipos
-*/
+ * Crea un nuevo equipo.
+ * Ruta: POST /api/equipos
+ */
+export const crearEquipo = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const {
+      clave_organizador,
+      clave_entrenador,
+      nombre_equipo,
+      logo_equipo,
+      lugar_residencia,
+      numero_licencia
+    } = req.body;
 
-  export const crearEquipo = async(req: Request, res: Response): Promise<void> => {
-    try {
-      // 1. Extracción de datos (Body Parser)
-      // No hace falta extraer uno por uno si tu DTO en el servicio coincide con el body,
-      // pero por seguridad y claridad, podemos pasarlo directamente.
-      const { 
-        id_organizador, 
-        id_entrenador, 
-        nombre_equipo, 
-        logo_equipo, 
-        lugar_residencia,
-        numero_licencia
-      } = req.body;
-
-      // 2. Validaciones básicas de entrada (antes de llamar al servicio)
-      if (!id_organizador || !id_entrenador || !nombre_equipo) {
-       res.status(400).json({
-          ok: false,
-          msg: 'Faltan datos obligatorios: id_organizador, id_entrenador o nombre_equipo.'
-        });
-        return;
-      }
-
-      // 3. Llamada al Servicio (Lógica de Negocio)
-      const nuevoEquipo = await createEquipoService.crearEquipo({
-        id_organizador,
-        id_entrenador,
-        nombre_equipo,
-        logo_equipo,
-        lugar_residencia,
-        numero_licencia
+    // Validaciones básicas de entrada
+    if (!clave_organizador || !clave_entrenador || !nombre_equipo) {
+      res.status(400).json({
+        ok: false,
+        msg: 'Faltan datos obligatorios: clave_organizador, clave_entrenador o nombre_equipo.'
       });
+      return;
+    }
+
+    // TODO: Opcional - Validar que existan el organizador y entrenador con esas claves
+    // const organizadorExiste = await OrganizadorModel.findOne({ clave_organizacion: clave_organizador });
+    // const entrenadorExiste = await EntrenadorModel.findOne({ clave_organizacion: clave_entrenador });
+
+    const nuevoEquipo = await createEquipoService.crearEquipo({
+      clave_organizador,
+      clave_entrenador,
+      nombre_equipo,
+      logo_equipo,
+      lugar_residencia,
+      numero_licencia
+    });
 
       // 4. Respuesta Exitosa
        res.status(200).json({
@@ -46,6 +46,7 @@ import { Request,Response } from "express";
       });
       return;
 
+  
     } catch (error: any) {
       console.error('Error en crearEquipo:', error);
 
@@ -64,8 +65,6 @@ import { Request,Response } from "express";
     }
   }
 
-
-// Exportamos una instancia para usarla directamente en las rutas
 export const CrearEquipo = async (req: Request, res: Response): Promise<void> => {
-    await crearEquipo(req, res);
+  await crearEquipo(req, res);
 };

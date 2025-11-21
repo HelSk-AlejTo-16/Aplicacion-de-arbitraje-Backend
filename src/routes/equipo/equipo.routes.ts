@@ -1,4 +1,4 @@
-import { obtenerPorClaveOrganizacion, obtenerPorId, obtenerPorIdEntrenador, obtenerPorIdOrganizador, obtenerPorNombre, obtenerTodosLosEquipos } from '../../controllers/equipo/get/getEquipo.controller';
+import { obtenerPorClaveOrganizacion, obtenerPorClaveOrganizacions, obtenerPorId , obtenerPorIdEntrenador,  obtenerPorNombre, obtenerTodosLosEquipos } from '../../controllers/equipo/get/getEquipo.controller';
 import { crearEquipo }from './../../controllers/equipo/create/crearEquipo.controller';
 // routes/usuario.routes.ts
 import { Router } from 'express';
@@ -18,7 +18,7 @@ class UsuarioRoutes {
        this.router.get('/equipo/id/:id',obtenerPorId);
        this.router.get('/equipo/clave/:clave_organizacion',obtenerPorClaveOrganizacion);
        this.router.get('/equipo/nombre/:nombre',obtenerPorNombre);
-       this.router.get('/equipo/organizador/:id',obtenerPorIdOrganizador);
+       this.router.get('/equipo/organizador/:id',obtenerPorClaveOrganizacions);
        this.router.get('/equipo/entrenador/:id',obtenerPorIdEntrenador);
 
 

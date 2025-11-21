@@ -1,4 +1,3 @@
-// models/Equipo.ts
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 interface IJugadorEquipo {
@@ -18,9 +17,9 @@ interface INumeroOcupado {
 }
 
 export interface IEquipo extends Document {
-  id_organizador: Types.ObjectId;
-  id_entrenador: Types.ObjectId;
-  clave_organizacion: string;
+  clave_organizador: string;    // Clave del Organizador (empresa)
+  clave_entrenador: string;     // Clave del Entrenador
+  clave_organizacion: string;   // Clave única del Equipo (EQP-XXX-YYYY)
   nombre_equipo: string;
   logo_equipo?: string;
   datos_equipo: {
@@ -56,7 +55,6 @@ const jugadorEquipoSchema = new Schema<IJugadorEquipo>({
     ref: 'Participante',
     required: true
   },
-  
   fecha_inscripcion: {
     type: Date,
     default: Date.now
@@ -97,19 +95,21 @@ const numeroOcupadoSchema = new Schema<INumeroOcupado>({
 });
 
 const equipoSchema = new Schema<IEquipo>({
-  id_organizador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Organizador',
-    required: true
-  },
-  id_entrenador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Entrenador',
-    required: true
-  },
-  clave_organizacion:{
+  clave_organizador: {
     type: String,
-    required:false,
+    required: true,
+    index: true  // Índice para búsquedas rápidas por organizador
+  },
+  clave_entrenador: {
+    type: String,
+    required: true,
+    index: true  // Índice para búsquedas rápidas por entrenador
+  },
+  clave_organizacion: {
+    type: String,
+    required: true,
+    unique: true,  // Clave única del equipo
+    index: true
   },
   nombre_equipo: {
     type: String,
@@ -129,8 +129,7 @@ const equipoSchema = new Schema<IEquipo>({
     },
     numero_licencia: {
       type: String,
-      required: false,
-      unique: false //Que es esto?
+      required: false
     }
   },
   jugadores: [jugadorEquipoSchema],
@@ -140,34 +139,13 @@ const equipoSchema = new Schema<IEquipo>({
     numeros_retirados: [Number]
   },
   estadisticas: {
-    partidos_jugados: {
-      type: Number,
-      default: 0
-    },
-    partidos_ganados: {
-      type: Number,
-      default: 0
-    },
-    partidos_empatados: {
-      type: Number,
-      default: 0
-    },
-    partidos_perdidos: {
-      type: Number,
-      default: 0
-    },
-    goles_favor: {
-      type: Number,
-      default: 0
-    },
-    goles_contra: {
-      type: Number,
-      default: 0
-    },
-    puntos: {
-      type: Number,
-      default: 0
-    }
+    partidos_jugados: { type: Number, default: 0 },
+    partidos_ganados: { type: Number, default: 0 },
+    partidos_empatados: { type: Number, default: 0 },
+    partidos_perdidos: { type: Number, default: 0 },
+    goles_favor: { type: Number, default: 0 },
+    goles_contra: { type: Number, default: 0 },
+    puntos: { type: Number, default: 0 }
   },
   estado: {
     type: String,
