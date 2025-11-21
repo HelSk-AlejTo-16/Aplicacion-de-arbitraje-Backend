@@ -15,7 +15,7 @@ class UsuarioRoutes {
         this.router.get('/equipo/id/:id', getEquipo_controller_1.obtenerPorId);
         this.router.get('/equipo/clave/:clave_organizacion', getEquipo_controller_1.obtenerPorClaveOrganizacion);
         this.router.get('/equipo/nombre/:nombre', getEquipo_controller_1.obtenerPorNombre);
-        this.router.get('/equipo/organizador/:id', getEquipo_controller_1.obtenerPorIdOrganizador);
+        this.router.get('/equipo/organizador/:id', getEquipo_controller_1.obtenerPorClaveOrganizacions);
         this.router.get('/equipo/entrenador/:id', getEquipo_controller_1.obtenerPorIdEntrenador);
     }
 }
