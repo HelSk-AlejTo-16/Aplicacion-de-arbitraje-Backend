@@ -39,9 +39,9 @@ import { Request,Response } from "express";
       });
 
       // 4. Respuesta Exitosa
-       res.status(201).json({
-        ok: true,
-        msg: 'Equipo creado exitosamente',
+       res.status(200).json({
+        success: true,
+        message: 'Equipo creado exitosamente',
         data: nuevoEquipo
       });
       return;
