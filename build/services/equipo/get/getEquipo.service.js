@@ -31,23 +31,25 @@ class GetEquipoService {
         }
         return equipo;
     }
-    static async obtenerPorIdOrganizador(id) {
-        const equipo = await Equipo_1.default.findOne({
-            'id_organizador': id
+    // Retorna TODOS los equipos de un organizador
+    static async obtenerPorClaveOrganizador(clave) {
+        const equipos = await Equipo_1.default.find({
+            clave_organizador: clave.toUpperCase()
         });
-        if (!equipo) {
-            throw new Error("Ese organizador todavía no tiene ningun equipo a su cargo");
+        if (equipos.length === 0) {
+            throw new Error('Ese organizador todavía no tiene ningún equipo a su cargo');
         }
-        return equipo;
+        return equipos;
     }
-    static async obtenerPorIdEntrenador(id) {
-        const equipo = await Equipo_1.default.findOne({
-            'id_entrenador': id
+    // Retorna TODOS los equipos de un entrenador
+    static async obtenerPorClaveEntrenador(clave) {
+        const equipos = await Equipo_1.default.find({
+            clave_entrenador: clave.toUpperCase()
         });
-        if (!equipo) {
-            throw new Error("Ese entrenador todavía no tiene ningun equipo a su cargo");
+        if (equipos.length === 0) {
+            throw new Error('Ese entrenador todavía no tiene ningún equipo a su cargo');
         }
-        return equipo;
+        return equipos;
     }
     static async obtenerTodosLosEquipos() {
         return await Equipo_1.default.find().lean();

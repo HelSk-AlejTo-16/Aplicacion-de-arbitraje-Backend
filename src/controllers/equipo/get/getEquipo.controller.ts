@@ -159,14 +159,14 @@ export const obtenerPorNombre = async (
 /**
  * Obtiene equipos por ID de organizador
  */
-export const obtenerPorIdOrganizador = async (
+export const obtenerPorClaveOrganizacions = async (
     req: Request<{ id: string }>,
     res: Response
 ): Promise<void> => {
     try {
         const { id } = req.params;
 
-        const equipo = await GetEquipoService.obtenerPorIdOrganizador(id);
+        const equipo = await GetEquipoService.obtenerPorClaveOrganizador(id);
 
         res.status(200).json({
             success: true,
@@ -211,7 +211,7 @@ export const obtenerPorIdEntrenador = async (
     try {
         const { id } = req.params;
 
-        const equipo = await GetEquipoService.obtenerPorIdEntrenador(id);
+        const equipo = await GetEquipoService.obtenerPorClaveEntrenador(id);
 
         res.status(200).json({
             success: true,

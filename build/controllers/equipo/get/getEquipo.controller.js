@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.obtenerPorIdEntrenador = exports.obtenerPorIdOrganizador = exports.obtenerPorNombre = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosEquipos = void 0;
+exports.obtenerPorIdEntrenador = exports.obtenerPorClaveOrganizacions = exports.obtenerPorNombre = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosEquipos = void 0;
 const getEquipo_service_1 = require("../../../services/equipo/get/getEquipo.service");
 /**
  * Obtiene todos los equipos
@@ -135,10 +135,10 @@ exports.obtenerPorNombre = obtenerPorNombre;
 /**
  * Obtiene equipos por ID de organizador
  */
-const obtenerPorIdOrganizador = async (req, res) => {
+const obtenerPorClaveOrganizacions = async (req, res) => {
     try {
         const { id } = req.params;
-        const equipo = await getEquipo_service_1.GetEquipoService.obtenerPorIdOrganizador(id);
+        const equipo = await getEquipo_service_1.GetEquipoService.obtenerPorClaveOrganizador(id);
         res.status(200).json({
             success: true,
             message: 'Equipo obtenido exitosamente',
@@ -169,14 +169,14 @@ const obtenerPorIdOrganizador = async (req, res) => {
         });
     }
 };
-exports.obtenerPorIdOrganizador = obtenerPorIdOrganizador;
+exports.obtenerPorClaveOrganizacions = obtenerPorClaveOrganizacions;
 /**
  * Obtiene equipos por ID de entrenador
  */
 const obtenerPorIdEntrenador = async (req, res) => {
     try {
         const { id } = req.params;
-        const equipo = await getEquipo_service_1.GetEquipoService.obtenerPorIdEntrenador(id);
+        const equipo = await getEquipo_service_1.GetEquipoService.obtenerPorClaveEntrenador(id);
         res.status(200).json({
             success: true,
             message: 'Equipo obtenido exitosamente',
