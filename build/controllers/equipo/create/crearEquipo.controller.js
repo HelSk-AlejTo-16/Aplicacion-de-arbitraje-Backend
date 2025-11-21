@@ -48,8 +48,8 @@ const crearEquipo = async (req, res) => {
             res.status(400).json({ ok: false, msg: 'ID de organizador o entrenador no válido.' });
         }
         res.status(500).json({
-            ok: false,
-            msg: 'Hubo un error al crear el equipo',
+            success: false,
+            message: 'Hubo un error al crear el equipo',
             error: error.message || 'Error interno del servidor'
         });
         return;
