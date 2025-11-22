@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 // models/Usuario.ts
 const mongoose_1 = __importStar(require("mongoose"));
+//Subdocumento de calificación.
 const usuarioSchema = new mongoose_1.Schema({
     tipo: {
         type: String,

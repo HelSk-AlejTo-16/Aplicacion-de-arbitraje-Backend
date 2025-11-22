@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
-interface IJugadorEquipo {
+interface IJugadorEquipo { //Relación 1:1;
   id_jugador: Types.ObjectId;
   fecha_inscripcion: Date;
   posicion_principal: string;
@@ -29,7 +29,12 @@ export interface IEquipo extends Document {
       municipio?: string;
       estado?: string;
     };
-    numero_licencia?: string;
+    numero_licencia?: string; //Extencible para políticas.
+    nombre_franquicia?: string;
+
+    datos_contrato: {
+
+    };
   };
   jugadores: IJugadorEquipo[];
   numeros_camiseta: {
@@ -111,6 +116,8 @@ const equipoSchema = new Schema<IEquipo>({
     unique: true,  // Clave única del equipo
     index: true
   },
+
+
   nombre_equipo: {
     type: String,
     required: true,
@@ -126,8 +133,14 @@ const equipoSchema = new Schema<IEquipo>({
       colonia: String,
       municipio: String,
       estado: String
+      //Comunidad.
     },
-    numero_licencia: {
+    numero_licencia: { //checar.
+      type: String,
+      required: false
+    },
+
+    nombre_franquicia: { //checar
       type: String,
       required: false
     }
@@ -145,7 +158,18 @@ const equipoSchema = new Schema<IEquipo>({
     partidos_perdidos: { type: Number, default: 0 },
     goles_favor: { type: Number, default: 0 },
     goles_contra: { type: Number, default: 0 },
-    puntos: { type: Number, default: 0 }
+    puntos: { type: Number, default: 0 },  //Cambiar a jornada.
+    disciplina:{
+      tarjetas_amarillas:{ type:Number, default: 0},
+      tarjetas_rojas:{ type:Number, default: 0},
+      tarjetas_azules:{ type:Number, default: 0},
+      incidencias_publica:{ type:Number, default: 0}, // no lo sé
+    }
+    
+    
+
+
+
   },
   estado: {
     type: String,
@@ -155,5 +179,6 @@ const equipoSchema = new Schema<IEquipo>({
 }, {
   timestamps: true
 });
+equipoSchema.index({ 'jugadores.id_jugador': 1 }, { unique: true, sparse: true });
 
 export default mongoose.model<IEquipo>('Equipo', equipoSchema);

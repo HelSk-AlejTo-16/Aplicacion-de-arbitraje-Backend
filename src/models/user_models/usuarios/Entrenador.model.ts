@@ -8,6 +8,7 @@ export class Entrenador extends UsuarioBase {
     documento_certificacion: string;
     nivel: string;
     especialidad: string;
+    //Conducta entrenador.
   };
   equipos_asignados: Types.ObjectId[];
 

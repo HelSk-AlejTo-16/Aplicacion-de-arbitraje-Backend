@@ -33,7 +33,7 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
         throw new Error(`Tipo de usuario no soportado: ${tipo}`);
     }
   }
-
+//Y esto
   private async generarClaveParticipante(): Promise<string> {
     const ultimoParticipante = await Usuario.findOne({
       tipo: 'participante'
@@ -49,7 +49,8 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
 
     return `PART${contador.toString().padStart(6, '0')}`;
   }
-
+  
+//Corregir esto.
   private async generarClaveEntrenador(): Promise<string> {
     const ultimoEntrenador = await Usuario.findOne({
       tipo: 'entrenador'
