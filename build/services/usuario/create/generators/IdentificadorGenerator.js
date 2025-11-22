@@ -23,6 +23,7 @@ class IdentificadorGeneratorService {
                 throw new Error(`Tipo de usuario no soportado: ${tipo}`);
         }
     }
+    //Y esto
     async generarClaveParticipante() {
         const ultimoParticipante = await Usuario_model_1.default.findOne({
             tipo: 'participante'
@@ -36,6 +37,7 @@ class IdentificadorGeneratorService {
         }
         return `PART${contador.toString().padStart(6, '0')}`;
     }
+    //Corregir esto.
     async generarClaveEntrenador() {
         const ultimoEntrenador = await Usuario_model_1.default.findOne({
             tipo: 'entrenador'

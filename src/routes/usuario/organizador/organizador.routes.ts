@@ -1,6 +1,6 @@
 // routes/organizador.routes.ts
 import { Router } from 'express';
-import { actualizarOrganizador } from '../../../controllers/usuario/organizador/actualizarOrganizador.controller';
+//import { actualizarOrganizador } from '../../../controllers/usuario/organizador/actualizarOrganizador.controller';
 import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middleware';
 import {
     registrarOrganizador,
@@ -15,7 +15,7 @@ class OrganizadorRoutes {
 
     config(): void {
         // Actualizar organizador existente (por ID o clave_organizacion)
-       this.router.put('/organizadores/:id', actualizarOrganizador);
+      // this.router.put('/organizadores/:id', actualizarOrganizador);
         this.router.post('/organizadores/registrar', registrarOrganizador);
     }
 }

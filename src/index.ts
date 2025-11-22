@@ -5,6 +5,7 @@ import express, { Application } from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
 import { connectDB } from './config/database';
+
 import passwordRecoveryRoutes from './routes/passordRecovery/PasswordRecovery.routes'
 // import registerOrganizadorRoutes from './routes/old_organizador/OrganizadorRoute/Organizador.routes';
 import loginOrganizadorRoutes from './routes/loginOrganizador/loginOrganizador.routes';
@@ -17,6 +18,7 @@ import EquipoRoutes from './routes/equipo/equipo.routes';
 import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
 
 class Server {
+    
     public app: Application;
 
     constructor() {

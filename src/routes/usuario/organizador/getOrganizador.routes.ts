@@ -29,6 +29,7 @@ class GetOrganizadorRoutes {
         
         // Búsqueda avanzada de organizadores
         this.router.post('/:tipo/buscar-avanzado', GetUsuarioController.buscarUsuariosAvanzado);
+        //garay
     }
 }
 

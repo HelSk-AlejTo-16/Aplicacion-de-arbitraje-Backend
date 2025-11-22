@@ -25,6 +25,7 @@ class GetOrganizadorRoutes {
         this.router.get('/organizador/ine/:ine', getUsuario_controller_1.default.obtenerPorINE);
         // Búsqueda avanzada de organizadores
         this.router.post('/:tipo/buscar-avanzado', getUsuario_controller_1.default.buscarUsuariosAvanzado);
+        //garay
     }
 }
 const getOrganizadorRoutes = new GetOrganizadorRoutes();

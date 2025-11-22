@@ -109,8 +109,13 @@ const equipoSchema = new mongoose_1.Schema({
             colonia: String,
             municipio: String,
             estado: String
+            //Comunidad.
         },
         numero_licencia: {
+            type: String,
+            required: false
+        },
+        nombre_franquicia: {
             type: String,
             required: false
         }
@@ -128,7 +133,13 @@ const equipoSchema = new mongoose_1.Schema({
         partidos_perdidos: { type: Number, default: 0 },
         goles_favor: { type: Number, default: 0 },
         goles_contra: { type: Number, default: 0 },
-        puntos: { type: Number, default: 0 }
+        puntos: { type: Number, default: 0 }, //Cambiar a jornada.
+        disciplina: {
+            tarjetas_amarillas: { type: Number, default: 0 },
+            tarjetas_rojas: { type: Number, default: 0 },
+            tarjetas_azules: { type: Number, default: 0 },
+            incidencias_publica: { type: Number, default: 0 }, // no lo sé
+        }
     },
     estado: {
         type: String,
@@ -138,4 +149,5 @@ const equipoSchema = new mongoose_1.Schema({
 }, {
     timestamps: true
 });
+equipoSchema.index({ 'jugadores.id_jugador': 1 }, { unique: true, sparse: true });
 exports.default = mongoose_1.default.model('Equipo', equipoSchema);
