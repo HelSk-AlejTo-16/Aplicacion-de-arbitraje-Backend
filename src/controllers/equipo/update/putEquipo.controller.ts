@@ -10,19 +10,23 @@ export const actualizarDatosEquipo = async (
 ): Promise<void> => {
   try {
     const { identificador } = req.params;
-    const { logo_equipo, lugar_residencia } = req.body;
+    const { logo_equipo, datos_equipo, estado } = req.body;
+    const lugar_residencia = datos_equipo.lugar_residencia;
+    console.log(req.body);
 
-    if (!logo_equipo && !lugar_residencia) {
+
+    if (!lugar_residencia) {
       res.status(400).json({
         success: false,
-        message: 'Debe proporcionar al menos un campo para actualizar (logo_equipo o lugar_residencia)'
+        message: 'Debe proporcionar al menos un campo para actualizar (lugar_residencia)'
       });
       return;
     }
 
     const equipo = await ActualizarEquipoService.actualizarDatosEquipo(identificador, {
       logo_equipo,
-      lugar_residencia
+     lugar_residencia,
+     estado
     });
 
     res.status(200).json({

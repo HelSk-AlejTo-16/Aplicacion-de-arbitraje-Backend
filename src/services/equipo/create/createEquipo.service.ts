@@ -11,6 +11,7 @@ interface ICrearEquipoDTO {
     colonia?: string;
     municipio?: string;
     estado?: string;
+    comunidad?: string;
   };
 }
 

@@ -83,7 +83,7 @@ export const obtenerPorClaveOrganizacion = async (
         const { clave_organizacion: clave } = req.params;
 
         // Validar formato básico de clave (EQP-XXX-#######)
-        const claveRegex = /^EQP-[A-Z]{3}-\d{7}$/i;
+        const claveRegex = /^ORG-[A-Z]{3}-\d{7}$/i;
         if (!claveRegex.test(clave)) {
             res.status(400).json({
                 success: false,
@@ -167,7 +167,6 @@ export const obtenerPorClaveOrganizacions = async (
         const { id } = req.params;
 
         const equipo = await GetEquipoService.obtenerPorClaveOrganizador(id);
-
         res.status(200).json({
             success: true,
             message: 'Equipo obtenido exitosamente',

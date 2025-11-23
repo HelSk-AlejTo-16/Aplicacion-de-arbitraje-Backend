@@ -8,6 +8,7 @@ interface IActualizarDatosEquipoDTO {
     municipio?: string;
     estado?: string;
   };
+  estado: 'activo' | 'inactivo' | 'suspendido';
 }
 
 interface IJugadorDTO {
@@ -39,9 +40,9 @@ class ActualizarEquipoService {
       throw new Error('Equipo no encontrado');
     }
 
-    if (equipo.estado === 'inactivo') {
-      throw new Error('No se puede actualizar un equipo inactivo');
-    }
+    // if (equipo.estado === 'inactivo') {
+    //   throw new Error('No se puede actualizar un equipo inactivo');
+    // }
 
     // Actualizar logo si se proporciona
     if (datos.logo_equipo !== undefined) {
@@ -56,6 +57,9 @@ class ActualizarEquipoService {
       };
     }
 
+    if(datos.estado){
+      equipo.estado = datos.estado
+    }
     await equipo.save();
     return equipo;
   }

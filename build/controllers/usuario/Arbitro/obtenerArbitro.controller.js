@@ -63,7 +63,7 @@ const obtenerPorClaveOrganizacion = async (req, res) => {
     try {
         const { clave_organizacion: clave } = req.params;
         // Validar formato básico de clave (ORG-XXX###-XXX##)
-        const claveRegex = /^ARB-[A-Z]{3}\d{3}-[A-Z]{3}\d{2}$/i;
+        const claveRegex = /^ORG-[A-Z]{3}\d{3}-[A-Z]{3}\d{2}$/i;
         if (!claveRegex.test(clave)) {
             res.status(400).json({
                 success: false,

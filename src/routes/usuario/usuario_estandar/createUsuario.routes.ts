@@ -23,7 +23,7 @@ class UsuarioRoutes {
         this.router.post('/usuarios/organizador/registrar', registrarOrganizador);
         this.router.post('/usuarios/participante/registrar', registrarParticipante);
         this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);
-        this.router.post('/usuarios/arbitro/registrar', registrarArbitro);
+ 
     }
 }
 

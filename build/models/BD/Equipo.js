@@ -108,8 +108,8 @@ const equipoSchema = new mongoose_1.Schema({
         lugar_residencia: {
             colonia: String,
             municipio: String,
-            estado: String
-            //Comunidad.
+            estado: String,
+            comunidad: String
         },
         numero_licencia: {
             type: String,

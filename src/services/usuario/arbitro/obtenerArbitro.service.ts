@@ -12,7 +12,7 @@ static async obtenerPorId(id: string): Promise<any> {
     
 }
 static async obtenerPorClaveOrganizacion(clave: string): Promise<any> {
-    const arbitro = await Usuario.findOne({ 
+    const arbitro = await Usuario.find({ 
         'clave_organizacion': clave.toUpperCase(),
         tipo: 'arbitro' 
     })
