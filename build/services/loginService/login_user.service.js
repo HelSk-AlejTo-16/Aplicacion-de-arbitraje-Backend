@@ -56,7 +56,7 @@ class LoginService {
                 message: 'Login exitoso',
                 success: true,
                 usuario: {
-                    id: usuario.id_usuario, // ✅ Método seguro
+                    id: usuario.id_usuario,
                     tipo: usuario.tipo,
                     correo: usuario.datos_personales.correo,
                     nombre: usuario.datos_personales.nombre,

@@ -64,8 +64,6 @@ export class Participante extends UsuarioBase {
   categoria: {
     id_categoria: Types.ObjectId;
     nombre_categoria: string;
-    año_nacimiento_minimo: number;
-    año_nacimiento_maximo: number;
   };
 
   equipos?: IEquipoParticipante[];
@@ -104,8 +102,6 @@ export class Participante extends UsuarioBase {
     this.categoria = {
       id_categoria: datos.categoria?.id_categoria,
       nombre_categoria: datos.categoria?.nombre_categoria || '',
-      año_nacimiento_minimo: datos.categoria?.año_nacimiento_minimo || 0,
-      año_nacimiento_maximo: datos.categoria?.año_nacimiento_maximo || 0
     };
 
     this.equipos = datos.equipos || [];

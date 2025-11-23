@@ -15,7 +15,7 @@ class GetArbitroService {
         return arbitro;
     }
     static async obtenerPorClaveOrganizacion(clave) {
-        const arbitro = await Usuario_model_1.default.findOne({
+        const arbitro = await Usuario_model_1.default.find({
             'clave_organizacion': clave.toUpperCase(),
             tipo: 'arbitro'
         })

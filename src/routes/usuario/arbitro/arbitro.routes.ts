@@ -5,11 +5,11 @@ import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middlewa
 import { registrarArbitro } from '../../../controllers/usuario/create/createUsuario.controller';
 
 import {
-obtenerPorId,
-obtenerTodosLosArbitros,
-obtenerPorClaveOrganizacion,
-obtenerPorCorreo,
-obtenerPorCURP,
+    obtenerPorId,
+    obtenerTodosLosArbitros,
+    obtenerPorClaveOrganizacion,
+    obtenerPorCorreo,
+    obtenerPorCURP,
 
 
 
@@ -30,8 +30,9 @@ class ArbitroRoutes {
 
 
         //Rutas Get
-        this.router.get('/arbitros',obtenerTodosLosArbitros );
+        this.router.get('/arbitros', obtenerTodosLosArbitros);
         this.router.get('/arbitros/:id', obtenerPorId);
+        this.router.post('/arbitros/registrar', registrarArbitro);
         this.router.get('/arbitros/clave/:clave_organizacion', obtenerPorClaveOrganizacion);
         this.router.get('/arbitros/verificar-correo/:correo', obtenerPorCorreo);
         this.router.get('/arbitros/verificar-curp/:curp', obtenerPorCURP);

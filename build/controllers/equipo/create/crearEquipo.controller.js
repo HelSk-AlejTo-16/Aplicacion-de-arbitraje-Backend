@@ -11,7 +11,9 @@ const createEquipo_service_1 = __importDefault(require("../../../services/equipo
  */
 const crearEquipo = async (req, res) => {
     try {
-        const { clave_organizador, clave_entrenador, nombre_equipo, logo_equipo, lugar_residencia, numero_licencia } = req.body;
+        const { clave_organizador, clave_entrenador, nombre_equipo, logo_equipo, datos_equipo, } = req.body;
+        const lugar_residencia = datos_equipo.lugar_residencia;
+        const numero_licencia = datos_equipo.numero_licencia;
         // Validaciones básicas de entrada
         if (!clave_organizador || !clave_entrenador || !nombre_equipo) {
             res.status(400).json({

@@ -21,8 +21,6 @@ class Participante extends UsuarioBase_model_1.UsuarioBase {
         this.categoria = {
             id_categoria: datos.categoria?.id_categoria,
             nombre_categoria: datos.categoria?.nombre_categoria || '',
-            año_nacimiento_minimo: datos.categoria?.año_nacimiento_minimo || 0,
-            año_nacimiento_maximo: datos.categoria?.año_nacimiento_maximo || 0
         };
         this.equipos = datos.equipos || [];
         this.estadisticas_generales = datos.estadisticas_generales || this.getEstadisticasDefault();

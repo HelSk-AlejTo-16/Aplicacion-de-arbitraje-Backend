@@ -13,16 +13,16 @@ class GetArbitroRoutes {
         this.router.get('/:tipo', GetUsuarioController.obtenerTodos);
         
         // Obtener árbitro por ID
-        this.router.get('/arbitros/id/:id', GetUsuarioController.obtenerPorId);
+        this.router.get('/arbitro/id/:id', GetUsuarioController.obtenerPorId);
         
         // Obtener árbitro por clave de organización
         this.router.get('/:tipo/clave/:clave', GetUsuarioController.obtenerTodosPorClaveOrganizacion);
         
         // Obtener árbitro por correo
-        this.router.get('/arbitros/correo/:correo', GetUsuarioController.obtenerPorCorreo);
+        this.router.get('/arbitro/correo/:correo', GetUsuarioController.obtenerPorCorreo);
         
         // Obtener árbitro por CURP
-        this.router.get('/arbitros/curp/:curp', GetUsuarioController.obtenerPorCURP);
+        this.router.get('/arbitro/curp/:curp', GetUsuarioController.obtenerPorCURP);
         
         // Búsqueda avanzada de árbitros
         this.router.post('/:tipo/buscar-avanzado', GetUsuarioController.buscarUsuariosAvanzado);

@@ -132,8 +132,8 @@ const equipoSchema = new Schema<IEquipo>({
     lugar_residencia: {
       colonia: String,
       municipio: String,
-      estado: String
-      //Comunidad.
+      estado: String,
+      comunidad: String
     },
     numero_licencia: { //checar.
       type: String,

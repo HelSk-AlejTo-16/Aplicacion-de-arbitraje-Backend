@@ -15,7 +15,6 @@ class UsuarioRoutes {
         this.router.post('/usuarios/organizador/registrar', createUsuario_controller_1.registrarOrganizador);
         this.router.post('/usuarios/participante/registrar', createUsuario_controller_1.registrarParticipante);
         this.router.post('/usuarios/entrenador/registrar', createUsuario_controller_1.registrarEntrenador);
-        this.router.post('/usuarios/arbitro/registrar', createUsuario_controller_1.registrarArbitro);
     }
 }
 const usuarioRoutes = new UsuarioRoutes();
