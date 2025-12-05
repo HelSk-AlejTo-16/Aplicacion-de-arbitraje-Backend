@@ -8,6 +8,7 @@ exports.IdentificadorGeneratorService = void 0;
 const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.model"));
 const ClaveOrganizadorGenerator_1 = __importDefault(require("./ClaveOrganizadorGenerator"));
 const ClaveArbitroGenerador_1 = __importDefault(require("./ClaveArbitroGenerador"));
+const ClaveObservadorGenerator_1 = __importDefault(require("./ClaveObservadorGenerator"));
 class IdentificadorGeneratorService {
     async generar(tipo, datos) {
         switch (tipo) {
@@ -19,6 +20,8 @@ class IdentificadorGeneratorService {
                 return await this.generarClaveEntrenador();
             case 'participante':
                 return await this.generarClaveParticipante();
+            case 'observador':
+                return await ClaveObservadorGenerator_1.default.generarCodigoObservador(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             default:
                 throw new Error(`Tipo de usuario no soportado: ${tipo}`);
         }

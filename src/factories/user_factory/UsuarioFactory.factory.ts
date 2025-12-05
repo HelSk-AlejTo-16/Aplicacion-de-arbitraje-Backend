@@ -4,6 +4,7 @@ import { Organizador } from '../../models/user_models/usuarios/Organizador.model
 import { Participante } from '../../models/user_models/usuarios/Participante.model';
 import { Entrenador } from '../../models/user_models/usuarios/Entrenador.model';
 import { Arbitro } from '../../models/user_models/usuarios/Arbitro.model';
+import { Observador } from '../../models/user_models/usuarios/Observador';
 
 export class UsuarioFactory {
   static crearUsuario(tipo: string, datos: any): Partial<IUsuario> {
@@ -21,6 +22,9 @@ export class UsuarioFactory {
         break;
       case 'arbitro':
         usuario = new Arbitro(datos);
+        break;
+      case 'observador':
+        usuario = new Observador(datos);
         break;
       default:
         throw new Error(`Tipo de usuario no válido: ${tipo}`);
@@ -53,5 +57,9 @@ export class UsuarioFactory {
 
   static crearArbitro(datos: any): Partial<IUsuario> {
     return this.crearUsuario('arbitro', datos);
+  }
+
+    static crearObservador(datos: any): Partial<IUsuario> {
+    return this.crearUsuario('observador', datos);
   }
 }

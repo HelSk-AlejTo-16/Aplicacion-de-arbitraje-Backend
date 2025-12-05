@@ -5,7 +5,8 @@ import {
   registrarOrganizador,
   registrarParticipante,
   registrarEntrenador,
-  registrarArbitro
+  registrarArbitro,
+  registrarObservador
 } from '../../../controllers/usuario/create/createUsuario.controller';
 
 class UsuarioRoutes {
@@ -20,6 +21,7 @@ class UsuarioRoutes {
         this.router.post('/usuarios/registrar/:tipo', registrarUsuario);
         
         // Rutas específicas para mejor semántica
+        this.router.post('/usuarios/observador/registrar', registrarObservador);
         this.router.post('/usuarios/organizador/registrar', registrarOrganizador);
         this.router.post('/usuarios/participante/registrar', registrarParticipante);
         this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);

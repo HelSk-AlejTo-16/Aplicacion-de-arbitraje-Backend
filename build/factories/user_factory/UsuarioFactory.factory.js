@@ -5,6 +5,7 @@ const Organizador_model_1 = require("../../models/user_models/usuarios/Organizad
 const Participante_model_1 = require("../../models/user_models/usuarios/Participante.model");
 const Entrenador_model_1 = require("../../models/user_models/usuarios/Entrenador.model");
 const Arbitro_model_1 = require("../../models/user_models/usuarios/Arbitro.model");
+const Observador_1 = require("../../models/user_models/usuarios/Observador");
 class UsuarioFactory {
     static crearUsuario(tipo, datos) {
         let usuario;
@@ -20,6 +21,9 @@ class UsuarioFactory {
                 break;
             case 'arbitro':
                 usuario = new Arbitro_model_1.Arbitro(datos);
+                break;
+            case 'observador':
+                usuario = new Observador_1.Observador(datos);
                 break;
             default:
                 throw new Error(`Tipo de usuario no válido: ${tipo}`);
@@ -47,6 +51,9 @@ class UsuarioFactory {
     }
     static crearArbitro(datos) {
         return this.crearUsuario('arbitro', datos);
+    }
+    static crearObservador(datos) {
+        return this.crearUsuario('observador', datos);
     }
 }
 exports.UsuarioFactory = UsuarioFactory;

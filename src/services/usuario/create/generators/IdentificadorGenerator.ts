@@ -3,6 +3,7 @@ import Usuario from '../../../../models/BD/Usuario.model';
 import ClaveOrganizadorGenerator from './ClaveOrganizadorGenerator';
 import { IdentificadorGenerator } from '../../types/UsuarioTypes';
 import ClaveArbitroGenerator from './ClaveArbitroGenerador';
+import ClaveObservadorGenerator from './ClaveObservadorGenerator';
 
 export class IdentificadorGeneratorService implements IdentificadorGenerator {
   async generar(tipo: string, datos: any): Promise<string> {
@@ -14,7 +15,7 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
           datos.datos_personales.apellido_m,
           new Date(datos.datos_personales.fecha_nacimiento)
         );
-      
+
       case 'arbitro':
         return await ClaveArbitroGenerator.generarCodigoArbitro(
           datos.datos_personales.nombre,
@@ -22,18 +23,26 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
           datos.datos_personales.apellido_m,
           new Date(datos.datos_personales.fecha_nacimiento)
         );
-      
+
       case 'entrenador':
         return await this.generarClaveEntrenador();
-      
+
       case 'participante':
         return await this.generarClaveParticipante();
-      
+
+      case 'observador':
+        return await ClaveObservadorGenerator.generarCodigoObservador(
+          datos.datos_personales.nombre,
+          datos.datos_personales.apellido_p,
+          datos.datos_personales.apellido_m,
+          new Date(datos.datos_personales.fecha_nacimiento)
+        );
+
       default:
         throw new Error(`Tipo de usuario no soportado: ${tipo}`);
     }
   }
-//Y esto
+  //Y esto
   private async generarClaveParticipante(): Promise<string> {
     const ultimoParticipante = await Usuario.findOne({
       tipo: 'participante'
@@ -49,8 +58,8 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
 
     return `PART${contador.toString().padStart(6, '0')}`;
   }
-  
-//Corregir esto.
+
+  //Corregir esto.
   private async generarClaveEntrenador(): Promise<string> {
     const ultimoEntrenador = await Usuario.findOne({
       tipo: 'entrenador'

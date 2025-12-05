@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
 const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidator"));
-class PutArbitroService {
+class PutObservadorService {
     async encriptarContraseña(contraseña) {
         const saltRounds = 12;
         return await bcrypt_1.default.hash(contraseña, saltRounds);
@@ -125,4 +125,4 @@ class PutArbitroService {
         return user;
     }
 }
-exports.default = new PutArbitroService();
+exports.default = new PutObservadorService();
