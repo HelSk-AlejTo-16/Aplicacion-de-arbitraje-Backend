@@ -3,14 +3,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registrarArbitro = exports.registrarEntrenador = exports.registrarParticipante = exports.registrarOrganizador = exports.registrarUsuario = void 0;
+exports.registrarArbitro = exports.registrarEntrenador = exports.registrarParticipante = exports.registrarObservador = exports.registrarOrganizador = exports.registrarUsuario = void 0;
 const createUsuario_service_1 = __importDefault(require("../../../services/usuario/create/createUsuario.service"));
 const registrarUsuario = async (req, res) => {
     try {
         const { tipo } = req.params;
         const datos = req.body.dat0os ? req.body.datos : req.body;
         // Validar tipo de usuario
-        const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];
+        const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
         if (!tiposValidos.includes(tipo)) {
             res.status(400).json({
                 success: false,
@@ -36,7 +36,7 @@ const registrarUsuario = async (req, res) => {
         // Manejo de errores común
         if (error.name === 'ValidationError') {
             const errores = Object.values(error.errors).map((e) => e.message);
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
                 message: 'Error de validación',
                 errores
@@ -72,6 +72,11 @@ const registrarOrganizador = async (req, res) => {
     await (0, exports.registrarUsuario)(req, res);
 };
 exports.registrarOrganizador = registrarOrganizador;
+const registrarObservador = async (req, res) => {
+    req.params.tipo = 'observador';
+    await (0, exports.registrarUsuario)(req, res);
+};
+exports.registrarObservador = registrarObservador;
 const registrarParticipante = async (req, res) => {
     req.params.tipo = 'participante';
     await (0, exports.registrarUsuario)(req, res);

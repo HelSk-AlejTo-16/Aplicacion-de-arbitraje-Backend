@@ -11,6 +11,7 @@ import EntrenadorValidator from '../validators/EntrenadorValidator';
 import ArbitroValidator from '../validators/ArbitroValidator';
 import IdentificadorGenerator from './generators/IdentificadorGenerator';
 import EmailService from '../../passwordRecovery/Email.service';
+import ObservadorValidator from '../validators/ObservadorValidator';
 
 class UsuarioService {
     /**
@@ -29,21 +30,20 @@ class UsuarioService {
         var identificador = await IdentificadorGenerator.generar(tipo, datos);
 
         var clave_organizacion;
-        if (datos.clave_organizacion == null || datos.clave_organizacion == "") {
+        console.log("Hola"+tipo);
+        if (tipo == "organizador") {
             clave_organizacion = identificador;
         } else {
             clave_organizacion = datos.clave_organizacion;
         }
-        console.log(clave_organizacion + "Hola");
-
 
         //Generación de contraseña temporal
 
         //Generación de la contraseña temporal en texto plano para mandarla por correo
         const passwordTemporal = generarContraseniaTemporal();
 
-        
-// Asignamos la contraseña plana a los datos para que prepararDatos la encripte
+
+        // Asignamos la contraseña plana a los datos para que prepararDatos la encripte
         if (!datos.datos_personales) datos.datos_personales = {};
         datos.datos_personales.contraseña = passwordTemporal;
         // ------------------------------------------------
@@ -53,17 +53,17 @@ class UsuarioService {
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
 
         // 5. Crear y guardar usuario
- 
+
         const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
         try {
-           await EmailService.enviarCorreoBienvenida(
-               datos.datos_personales.correo,
-                 datos.datos_personales.nombre,
-                 passwordTemporal // Enviamos la plana
+            await EmailService.enviarCorreoBienvenida(
+                datos.datos_personales.correo,
+                datos.datos_personales.nombre,
+                passwordTemporal // Enviamos la plana
             );
 
-            
-           console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
+
+            console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
 
         } catch (error) {
             console.error('❌ Error enviando correo de bienvenida:', error);
@@ -109,10 +109,12 @@ class UsuarioService {
             case 'arbitro':
                 validacion = ArbitroValidator.validarDatosArbitro(datos);
                 break;
+            case 'observador':
+                validacion = ObservadorValidator.validarDatosObservador(datos);
+                break;
             default:
                 throw new Error(`Tipo de usuario no válido: ${tipo}`);
         }
-
         if (!validacion.valido) {
             throw new Error(validacion.errores?.join(', '));
         }
@@ -138,7 +140,7 @@ class UsuarioService {
                 })
             },
             configuracion_seguridad: {
-                debe_cambiar_contraseña: true, 
+                debe_cambiar_contraseña: true,
                 ultima_actualizacion_pass: new Date()
             },
             ...this.obtenerDatosEspecificos(tipo, datos),
@@ -170,7 +172,8 @@ class UsuarioService {
                 estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
                 documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
                 disponible: datos.disponible !== undefined ? datos.disponible : true
-            }
+            },
+            observador: {}
         };
 
         return mapeos[tipo];

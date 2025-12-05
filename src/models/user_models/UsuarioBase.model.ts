@@ -1,7 +1,7 @@
 // models/UsuarioBase.ts
 
 export abstract class UsuarioBase {
-  tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
+  tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro'| 'observador';
   clave_organizacion: string;
   id_usuario: string;
   datos_personales: {

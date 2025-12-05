@@ -15,6 +15,7 @@ const EntrenadorValidator_1 = __importDefault(require("../validators/EntrenadorV
 const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidator"));
 const IdentificadorGenerator_1 = __importDefault(require("./generators/IdentificadorGenerator"));
 const Email_service_1 = __importDefault(require("../../passwordRecovery/Email.service"));
+const ObservadorValidator_1 = __importDefault(require("../validators/ObservadorValidator"));
 class UsuarioService {
     /**
      * Método principal para crear cualquier tipo de usuario
@@ -28,13 +29,13 @@ class UsuarioService {
         // 3. Generar identificador
         var identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
         var clave_organizacion;
-        if (datos.clave_organizacion == null || datos.clave_organizacion == "") {
+        console.log("Hola" + tipo);
+        if (tipo == "organizador") {
             clave_organizacion = identificador;
         }
         else {
             clave_organizacion = datos.clave_organizacion;
         }
-        console.log(clave_organizacion + "Hola");
         //Generación de contraseña temporal
         //Generación de la contraseña temporal en texto plano para mandarla por correo
         const passwordTemporal = (0, ContraseniaGenerador_1.generarContraseniaTemporal)();
@@ -89,6 +90,9 @@ class UsuarioService {
                 break;
             case 'arbitro':
                 validacion = ArbitroValidator_1.default.validarDatosArbitro(datos);
+                break;
+            case 'observador':
+                validacion = ObservadorValidator_1.default.validarDatosObservador(datos);
                 break;
             default:
                 throw new Error(`Tipo de usuario no válido: ${tipo}`);
@@ -147,7 +151,8 @@ class UsuarioService {
                 estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
                 documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
                 disponible: datos.disponible !== undefined ? datos.disponible : true
-            }
+            },
+            observador: {}
         };
         return mapeos[tipo];
     }

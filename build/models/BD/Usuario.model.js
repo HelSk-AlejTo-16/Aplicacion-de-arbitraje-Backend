@@ -39,7 +39,7 @@ const mongoose_1 = __importStar(require("mongoose"));
 const usuarioSchema = new mongoose_1.Schema({
     tipo: {
         type: String,
-        enum: ['organizador', 'participante', 'entrenador', 'arbitro'],
+        enum: ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'],
         required: true
     },
     clave_organizacion: {

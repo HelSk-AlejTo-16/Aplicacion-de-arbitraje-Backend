@@ -2,7 +2,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IUsuario extends Document {
-  tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro';
+  tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro' | 'observador';
   clave_organizacion: string;
   id_usuario: string;
   datos_personales: {
@@ -48,7 +48,7 @@ export interface IUsuario extends Document {
 const usuarioSchema = new Schema<IUsuario>({
   tipo: {
     type: String,
-    enum: ['organizador', 'participante', 'entrenador', 'arbitro'],
+    enum: ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'],
     required: true
   },
   clave_organizacion: {

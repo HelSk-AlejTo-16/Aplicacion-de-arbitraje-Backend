@@ -1,5 +1,5 @@
 // services/usuario/types/UsuarioTypes.ts
-export type TipoUsuario = 'organizador' | 'participante' | 'entrenador' | 'arbitro';
+export type TipoUsuario = 'organizador' | 'participante' | 'entrenador' | 'arbitro' | 'observador';
 
 export interface CrearUsuarioInput {
   tipo: TipoUsuario;

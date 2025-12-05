@@ -35,7 +35,10 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 // models/Partido.ts
 const mongoose_1 = __importStar(require("mongoose"));
-const jugadorAlineacionSchema = new mongoose_1.Schema({
+// ------------------------------------------------------------
+// Schemas
+// ------------------------------------------------------------
+const JugadorPartidoSchema = new mongoose_1.Schema({
     id_jugador: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Participante',
@@ -43,114 +46,68 @@ const jugadorAlineacionSchema = new mongoose_1.Schema({
     },
     nombre_completo: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     numero_camiseta: {
         type: Number,
-        required: true
+        required: true,
+        min: 1,
+        max: 99
     },
     posicion: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     es_titular: {
         type: Boolean,
-        required: true
+        required: true,
+        default: false
     },
     capitán: {
         type: Boolean,
         default: false
     },
-    estadisticas_partido: {
+    estadisticas: {
         goles: {
             type: Number,
-            default: 0
+            default: 0,
+            min: 0
         },
         asistencias: {
             type: Number,
-            default: 0
-        },
-        faltas_cometidas: {
-            type: Number,
-            default: 0
-        },
-        faltas_recibidas: {
-            type: Number,
-            default: 0
-        },
-        tiros: {
-            type: Number,
-            default: 0
-        },
-        tiros_a_gol: {
-            type: Number,
-            default: 0
+            default: 0,
+            min: 0
         },
         minutos_jugados: {
             type: Number,
-            default: 0
-        },
-        cambios: {
-            entrada: {
-                type: String,
-                required: true
-            },
-            salida: String,
-            sustituido_por: {
-                type: mongoose_1.Schema.Types.ObjectId,
-                ref: 'Participante'
-            }
+            default: 0,
+            min: 0
         }
-    },
-    sanciones: [{
-            tipo: {
-                type: String,
-                required: true
-            },
-            minuto: {
-                type: Number,
-                required: true
-            },
-            motivo: {
-                type: String,
-                required: true
-            },
-            descripcion: {
-                type: String,
-                required: true
-            },
-            arbitro: {
-                type: mongoose_1.Schema.Types.ObjectId,
-                ref: 'Arbitro',
-                required: true
-            },
-            hora: {
-                type: String,
-                required: true
-            },
-            consecuencia: {
-                type: String,
-                required: true
-            }
-        }]
-});
-const eventoPartidoSchema = new mongoose_1.Schema({
+    }
+}, { _id: false });
+const EventoPartidoSchema = new mongoose_1.Schema({
     tipo: {
         type: String,
-        required: true
+        required: true,
+        enum: ['gol', 'tarjeta_amarilla', 'tarjeta_roja', 'cambio', 'falta', 'tiro', 'penal', 'incidencia', 'otro']
     },
     minuto: {
         type: Number,
-        required: true
+        required: true,
+        min: 0,
+        max: 130 // Permite tiempo extra
     },
     hora: {
         type: String,
-        required: true
+        required: true,
+        match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/ // Formato HH:MM
     },
     equipo: {
         type: String,
-        enum: ['local', 'visitante'],
-        required: true
+        required: true,
+        enum: ['local', 'visitante']
     },
     jugador: {
         id_jugador: {
@@ -160,30 +117,22 @@ const eventoPartidoSchema = new mongoose_1.Schema({
         },
         nombre: {
             type: String,
-            required: true
+            required: true,
+            trim: true
         },
         numero: {
             type: Number,
-            required: true
+            required: true,
+            min: 1,
+            max: 99
         }
     },
-    descripcion: String,
-    asistencia: {
-        id_jugador: {
-            type: mongoose_1.Schema.Types.ObjectId,
-            ref: 'Participante'
-        },
-        nombre: String,
-        numero: Number
-    },
-    motivo: String,
-    arbitro: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Arbitro'
-    },
-    consecuencia: String
-});
-const equipoPartidoSchema = new mongoose_1.Schema({
+    datos_adicionales: {
+        type: mongoose_1.Schema.Types.Mixed,
+        default: {}
+    }
+}, { _id: false });
+const EquipoPartidoSchema = new mongoose_1.Schema({
     id_equipo: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Equipo',
@@ -191,131 +140,132 @@ const equipoPartidoSchema = new mongoose_1.Schema({
     },
     nombre: {
         type: String,
+        required: true,
+        trim: true
+    },
+    alineacion_titular: [JugadorPartidoSchema],
+    suplentes: [JugadorPartidoSchema]
+}, { _id: false });
+const SancionPosteriorSchema = new mongoose_1.Schema({
+    id_jugador: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: 'Participante',
         required: true
     },
-    goles: {
-        type: Number,
-        default: 0
+    nombre: {
+        type: String,
+        required: true,
+        trim: true
     },
-    alineacion: [jugadorAlineacionSchema],
-    suplentes: [jugadorAlineacionSchema],
-    sanciones_equipo: [{
-            tipo: {
-                type: String,
-                required: true
-            },
-            minuto: {
-                type: Number,
-                required: true
-            },
-            motivo: {
-                type: String,
-                required: true
-            },
-            descripcion: {
-                type: String,
-                required: true
-            },
-            arbitro: {
-                type: mongoose_1.Schema.Types.ObjectId,
-                ref: 'Arbitro',
-                required: true
-            },
-            hora: {
-                type: String,
-                required: true
-            },
-            consecuencia: {
-                type: String,
-                required: true
-            }
-        }]
-});
-const partidoSchema = new mongoose_1.Schema({
+    sancion: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    motivo: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    partidos_suspendidos: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    fecha_inicio_suspension: {
+        type: Date,
+        required: true
+    },
+    fecha_fin_suspension: {
+        type: Date,
+        required: true
+    }
+}, { _id: false });
+// ------------------------------------------------------------
+// Main Schema
+// ------------------------------------------------------------
+const PartidoSchema = new mongoose_1.Schema({
     codigo_unico: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        trim: true,
+        index: true
     },
     id_jornada: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Jornada',
-        required: true
+        required: true,
+        index: true
     },
     id_liga: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Liga',
-        required: true
+        required: true,
+        index: true
     },
     id_categoria: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Categoria',
-        required: true
+        required: true,
+        index: true
     },
     equipos: {
-        local: equipoPartidoSchema,
-        visitante: equipoPartidoSchema
+        local: {
+            type: EquipoPartidoSchema,
+            required: true
+        },
+        visitante: {
+            type: EquipoPartidoSchema,
+            required: true
+        }
     },
-    eventos: [eventoPartidoSchema],
-    resumen_sanciones: {
-        total_tarjetas_amarillas: {
+    eventos: {
+        type: [EventoPartidoSchema],
+        default: []
+    },
+    resultado: {
+        goles_local: {
             type: Number,
-            default: 0
+            default: 0,
+            min: 0
         },
-        total_tarjetas_rojas: {
+        goles_visitante: {
             type: Number,
-            default: 0
+            default: 0,
+            min: 0
         },
-        tarjetas_amarillas_local: {
-            type: Number,
-            default: 0
-        },
-        tarjetas_amarillas_visitante: {
-            type: Number,
-            default: 0
-        },
-        tarjetas_rojas_local: {
-            type: Number,
-            default: 0
-        },
-        tarjetas_rojas_visitante: {
-            type: Number,
-            default: 0
-        },
-        sanciones_posteriores: [{
+        goles_detalle: [{
                 id_jugador: {
                     type: mongoose_1.Schema.Types.ObjectId,
                     ref: 'Participante',
                     required: true
                 },
-                nombre: {
+                jugador_nombre: {
                     type: String,
                     required: true
                 },
-                sancion: {
-                    type: String,
-                    required: true
-                },
-                motivo: {
-                    type: String,
-                    required: true
-                },
-                partidos_suspendidos: {
+                numero_camiseta: {
                     type: Number,
                     required: true
                 },
-                fecha_inicio_suspension: {
-                    type: Date,
+                minuto: {
+                    type: Number,
                     required: true
                 },
-                fecha_fin_suspension: {
-                    type: Date,
-                    required: true
-                }
+                es_penal: {
+                    type: Boolean,
+                    default: false
+                },
+                asistencia_id: {
+                    type: mongoose_1.Schema.Types.ObjectId,
+                    ref: 'Participante'
+                },
+                asistencia_nombre: String
             }]
     },
     arbitraje: {
-        id_arbitro: {
+        id_arbitro_principal: {
             type: mongoose_1.Schema.Types.ObjectId,
             ref: 'Arbitro',
             required: true
@@ -326,18 +276,9 @@ const partidoSchema = new mongoose_1.Schema({
             }],
         observaciones: String,
         incidencias_arbitrales: [{
-                minuto: {
-                    type: Number,
-                    required: true
-                },
-                descripcion: {
-                    type: String,
-                    required: true
-                },
-                accion_tomada: {
-                    type: String,
-                    required: true
-                }
+                minuto: Number,
+                descripcion: String,
+                accion_tomada: String
             }]
     },
     cancha: {
@@ -354,11 +295,8 @@ const partidoSchema = new mongoose_1.Schema({
             type: String,
             required: true
         },
-        condiciones: {
-            type: String,
-            required: true
-        },
-        observaciones_cancha: String
+        condiciones: String,
+        observaciones: String
     },
     horarios: {
         programado: {
@@ -368,11 +306,13 @@ const partidoSchema = new mongoose_1.Schema({
             },
             hora_inicio: {
                 type: String,
-                required: true
+                required: true,
+                match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/
             },
             hora_termino: {
                 type: String,
-                required: true
+                required: true,
+                match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/
             }
         },
         real: {
@@ -383,65 +323,7 @@ const partidoSchema = new mongoose_1.Schema({
             tiempo_adicional: Number
         }
     },
-    resultado: {
-        goles_local: {
-            type: Number,
-            default: 0
-        },
-        goles_visitante: {
-            type: Number,
-            default: 0
-        },
-        resultado_final: {
-            type: String,
-            enum: ['victoria_local', 'victoria_visitante', 'empate']
-        },
-        detalles: {
-            tarjetas_amarillas: {
-                type: Number,
-                default: 0
-            },
-            tarjetas_rojas: {
-                type: Number,
-                default: 0
-            },
-            penales: {
-                type: Number,
-                default: 0
-            },
-            cambios_realizados: {
-                type: Number,
-                default: 0
-            },
-            goles_detalle: [{
-                    id_jugador: {
-                        type: mongoose_1.Schema.Types.ObjectId,
-                        ref: 'Participante',
-                        required: true
-                    },
-                    numero_camiseta: {
-                        type: Number,
-                        required: true
-                    },
-                    minuto: {
-                        type: Number,
-                        required: true
-                    },
-                    tipo: {
-                        type: String,
-                        required: true
-                    },
-                    es_penal: {
-                        type: Boolean,
-                        default: false
-                    },
-                    descripcion: {
-                        type: String,
-                        required: true
-                    }
-                }]
-        }
-    },
+    sanciones_posteriores: [SancionPosteriorSchema],
     condiciones_climaticas: {
         temperatura: Number,
         clima: String,
@@ -451,13 +333,15 @@ const partidoSchema = new mongoose_1.Schema({
     estado: {
         type: String,
         enum: ['programado', 'en_juego', 'finalizado', 'cancelado', 'suspendido'],
-        default: 'programado'
+        default: 'programado',
+        index: true
     },
     acta_cerrada: {
         type: Boolean,
-        default: false
+        default: false,
+        index: true
     },
-    firmas: {
+    confirmaciones: {
         arbitro_principal: {
             type: Boolean,
             default: false
@@ -469,9 +353,31 @@ const partidoSchema = new mongoose_1.Schema({
         capitan_visitante: {
             type: Boolean,
             default: false
+        },
+        delegado_local: {
+            type: Boolean,
+            default: false
+        },
+        delegado_visitante: {
+            type: Boolean,
+            default: false
         }
+    },
+    metadata: {
+        version_acta: {
+            type: Number,
+            default: 1
+        },
+        hash_validacion: String,
+        dispositivo_registro: String,
+        ip_registro: String
     }
 }, {
-    timestamps: true
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
 });
-exports.default = mongoose_1.default.model('Partido', partidoSchema);
+// ------------------------------------------------------------
+// Modelo
+// ------------------------------------------------------------
+exports.default = mongoose_1.default.model('Partido', PartidoSchema);

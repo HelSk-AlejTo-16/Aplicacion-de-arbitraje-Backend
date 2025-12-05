@@ -13,12 +13,12 @@ import UsuarioRoutes from './routes/usuario/usuario_estandar/createUsuario.route
 import OrganizadorRoutes from './routes/usuario/organizador/organizador.routes';
 import eliminarUsuarioRoutes from './routes/usuario/usuario_estandar/eliminarUsuario.routes';
 import getOrganizadorRoutes from './routes/usuario/organizador/getOrganizador.routes';
-import getArbitroRoutes from './routes/usuario/arbitro/getArbitro.routes';
 import EquipoRoutes from './routes/equipo/equipo.routes';
 import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
+import ObservadorRoutes from './routes/usuario/observador/observador.routes';
 
 class Server {
-    
+
     public app: Application;
 
     constructor() {
@@ -44,9 +44,9 @@ class Server {
         this.app.use('/api', OrganizadorRoutes);
         this.app.use('/api/usuarios', eliminarUsuarioRoutes)
         this.app.use('/api/usuarios/organizadores', getOrganizadorRoutes);
-        this.app.use('/api/usuarios/arbitros', getArbitroRoutes)
         this.app.use('/api', ArbitroRoutes);
-        this.app.use('/api',EquipoRoutes);
+        this.app.use('/api', EquipoRoutes);
+        this.app.use('/api', ObservadorRoutes);
 
     }
 
