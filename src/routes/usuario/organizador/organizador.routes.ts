@@ -5,6 +5,7 @@ import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middlewa
 import {
     registrarOrganizador,
 } from '../../../controllers/usuario/create/createUsuario.controller';
+import { actualizarOrganizador } from '../../../controllers/usuario/organizador/actualizarOrganizador.controller';
 
 class OrganizadorRoutes {
     public router: Router = Router();
@@ -15,7 +16,7 @@ class OrganizadorRoutes {
 
     config(): void {
         // Actualizar organizador existente (por ID o clave_organizacion)
-      // this.router.put('/organizadores/:id', actualizarOrganizador);
+       this.router.put('/organizadores/:id', actualizarOrganizador);
         this.router.post('/organizadores/registrar', registrarOrganizador);
     }
 }

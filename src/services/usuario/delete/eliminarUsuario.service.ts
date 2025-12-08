@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 
 
 // Definir el tipo basado en tu modelo
-type TipoUsuario = 'organizador' | 'participante' | 'entrenador' | 'arbitro';
+type TipoUsuario = 'organizador' | 'participante' | 'entrenador' | 'arbitro' | 'observador';
 
 interface EstadisticasEliminacion {
   total_inactivos: number;
@@ -271,7 +271,8 @@ class EliminarUsuarioService {
       organizador: 0,
       participante: 0,
       entrenador: 0,
-      arbitro: 0
+      arbitro: 0,
+      observador: 0
     };
 
     porTipoUsuario.forEach(item => {
