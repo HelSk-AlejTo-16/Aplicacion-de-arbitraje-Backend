@@ -3,6 +3,9 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import Usuario, { IUsuario } from '../../models/BD/Usuario.model';
+import { UsuarioBase } from '../../models/user_models/UsuarioBase.model';
+import { UsuarioFactory } from '../../factories/user_factory/UsuarioFactory.factory';
+
 
 interface LoginInput {
   correo: string;
@@ -12,22 +15,9 @@ interface LoginInput {
 interface LoginResponse {
   message: string;
   success: boolean;
-  usuario: {
-    id: string;
-    tipo: string;
-    clave_organizacion: string;
-    correo?: string;
-    nombre: string;
-    apellido_p: string;
-    apellido_m: string;
-    estado: string;
-    user_rol: string;
-    jwt_token: string;
-    jwt_refresh_token: string;
-    avatar_url?: string;
-    datos_especificos?: any;
-    debe_cambiar_contraseña?: boolean;
-  };
+  usuario: Partial<IUsuario>;
+  jwt_refresh_token: string;
+  jwt_token: string;
 }
 
 interface JwtPayload {
@@ -57,19 +47,10 @@ class LoginService {
         'datos_personales.correo': correo.toLowerCase().trim()
       }) as IUsuario | null;
 
-      console.log('👤 Usuario encontrado:', usuario ? 'Sí' : 'No');
-
       if (!usuario) {
-        console.log('❌ Usuario no encontrado para correo:', correo);
+        console.log('Usuario no encontrado para correo:', correo);
         throw new Error('Credenciales inválidas');
       }
-
-      console.log('📋 Datos del usuario:', {
-        id: usuario._id,
-        tipo: usuario.tipo,
-        clave_organizacion: (usuario as any).clave_organizacion,
-        tieneContraseña: !!usuario.datos_personales.contraseña
-      });
 
       // 3. Verificar que el usuario esté activo
       if (usuario.estado !== 'activo') {
@@ -95,29 +76,19 @@ class LoginService {
       // 5. Generar JWT
       const token = this.generarToken(usuario);
 
-      console.log('✅ Login exitoso para:', usuario.datos_personales.correo);
+      // 6. Crear usuario con la clase correspondiente
+      const usuarioInstancia = UsuarioFactory.crearUsuario(usuario.tipo, usuario);
 
-      // 6. Preparar respuesta - CORRECCIÓN DEL ERROR TYPESCRIPT
+      console.log('✅ Login exitoso para:', usuario.datos_personales.correo);
+      
       return {
         message: 'Login exitoso',
         success: true,
-        usuario: {
-          id: usuario.id_usuario,
-          tipo: usuario.tipo,
-          correo: usuario.datos_personales.correo,
-          nombre: usuario.datos_personales.nombre,
-          apellido_p: usuario.datos_personales.apellido_p,
-          apellido_m: usuario.datos_personales.apellido_m,
-          estado: usuario.estado,
-          jwt_token: token,
-          jwt_refresh_token: token,
-          user_rol: usuario.tipo,
-          avatar_url: usuario.datos_personales.foto,
-          datos_especificos: this.filtrarDatosEspecificos(usuario),
-          clave_organizacion: usuario.clave_organizacion,
-          debe_cambiar_contraseña: usuario.configuracion_seguridad?.debe_cambiar_contraseña || false,
-        }
+        usuario: usuarioInstancia,
+        jwt_refresh_token: token,
+        jwt_token: token
       };
+
     } catch (error) {
       console.error('💥 Error en loginService:', error);
       throw error;
@@ -139,76 +110,21 @@ class LoginService {
   }
 
   /**
-   * Filtra y adapta los datos específicos según el tipo de usuario
-   */
-  private filtrarDatosEspecificos(usuario: IUsuario): any {
-    switch (usuario.tipo) {
-      case 'organizador':
-        return {
-          clave_organizacion: usuario.datos_especificos.clave_organizacion,
-          nombre_organizacion: usuario.datos_especificos.datos_organizacion?.nombre_organizacion,
-          configuracion: usuario.datos_especificos.configuracion
-        };
-
-      case 'participante':
-        return {
-          categoria: usuario.datos_especificos.categoria,
-          datos_tutor: {
-            nombre_completo: usuario.datos_especificos.datos_tutor?.nombre_completo,
-            telefono: usuario.datos_especificos.datos_tutor?.telefono,
-            parentesco: usuario.datos_especificos.datos_tutor?.parentesco
-          },
-          equipos_activos: usuario.datos_especificos.equipos?.filter((equipo: any) =>
-            equipo.estado === 'activo'
-          ).length
-        };
-
-      case 'entrenador':
-        return {
-          numero_licencia: usuario.datos_especificos.certificaciones?.numero_licencia,
-          nivel: usuario.datos_especificos.certificaciones?.nivel,
-          equipos_asignados: usuario.datos_especificos.equipos_asignados?.length || 0
-        };
-
-      case 'arbitro':
-        return {
-          numero_licencia: usuario.datos_especificos.numero_licencia,
-          partidos_arbitrados: usuario.datos_especificos.estadisticas?.partidos_arbitrados || 0,
-          disponible: usuario.datos_especificos.disponible
-        };
-
-      default:
-        return {};
-    }
-  }
-
-  /**
    * Genera el token JWT
    */
   private generarToken(usuario: IUsuario): string {
-    // CORRECCIÓN: Obtener clave_organizacion correctamente
-    let claveOrganizacion: string;
-
-    if (usuario.tipo === 'organizador') {
-      // Para organizador, está en datos_especificos
-      claveOrganizacion = usuario.datos_especificos?.clave_organizacion || 'ORG001';
-    } else {
-      // Para otros tipos, está en el nivel raíz
-      claveOrganizacion = (usuario as any).clave_organizacion || 'ORG001';
-    }
-
     console.log('🔑 Generando token con:', {
       usuarioId: this.obtenerIdComoString(usuario._id),
       tipo: usuario.tipo,
       correo: usuario.datos_personales.correo,
-      clave_organizacion: claveOrganizacion
+      clave_organizacion: usuario.clave_organizacion
     });
 
     const payload: JwtPayload = {
-      usuarioId: this.obtenerIdComoString(usuario._id), // ✅ Usar método seguro
+      usuarioId: this.obtenerIdComoString(usuario._id),
       tipo: usuario.tipo,
       correo: usuario.datos_personales.correo,
-      clave_organizacion: claveOrganizacion
+      clave_organizacion: usuario.clave_organizacion
     };
 
     const secret = process.env.JWT_SECRET;
