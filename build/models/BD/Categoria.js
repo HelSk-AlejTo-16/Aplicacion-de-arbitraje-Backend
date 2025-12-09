@@ -36,35 +36,30 @@ Object.defineProperty(exports, "__esModule", { value: true });
 // models/Categoria.ts
 const mongoose_1 = __importStar(require("mongoose"));
 const categoriaSchema = new mongoose_1.Schema({
-    id_organizador: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Organizador',
-        required: true
-    },
     nombre_categoria: {
         type: String,
         required: true
     },
+    codigo_categoria: {
+        type: String,
+        enum: ['SUB-7', 'SUB-9', 'SUB-11',
+            'SUB-13-M', 'SUB-13-F',
+            'SUB-15-M', 'SUB-15-F',
+            'SUB-17-M', 'SUB-17-F',
+            'LIBRE-M', 'LIBRE-F', 'VETERANOS-M', 'VETERANOS-F']
+    },
     configuracion_edad: {
-        año_nacimiento_minimo: {
-            type: Number,
-            required: true
-        },
-        año_nacimiento_maximo: {
-            type: Number,
-            required: true
-        },
-        rango_edades: {
-            type: String,
-            required: true
-        },
         edad_minima: {
             type: Number,
-            required: true
+            required: true,
         },
         edad_maxima: {
             type: Number,
-            required: true
+            required: true,
+        },
+        descripcion_edad: {
+            type: String,
+            required: true,
         }
     },
     configuracion_juego: {
@@ -78,23 +73,62 @@ const categoriaSchema = new mongoose_1.Schema({
         },
         tamaño_balon: {
             type: Number,
-            required: true
+            required: false
         },
-        numero_jugadores_campo: {
-            type: Number,
-            required: true
+        tipo_partido: {
+            type: String,
+            required: true,
         }
     },
     descripcion: {
         type: String,
         required: true
     },
-    estado: {
+    genero: {
         type: String,
-        enum: ['activa', 'inactiva'],
-        default: 'activa'
+        enum: ['masculino', 'femenino', 'mixto'],
+        default: 'mixto',
+    },
+    activa: {
+        type: Boolean,
+        default: true
+    },
+    orden: {
+        type: Number,
+        default: 0
     }
 }, {
     timestamps: true
 });
+// ÍNDICES
+categoriaSchema.index({ codigo_categoria: 1 }, { unique: true });
+categoriaSchema.index({ activa: 1, orden: 1 });
+categoriaSchema.index({ tipo_futbol: 1, nivel: 1 });
+// MÉTODO: Verificar si un jugador con cierta edad puede participar
+categoriaSchema.methods.puedeParticiparPorEdad = function (edad) {
+    return edad >= this.configuracion_edad.edad_minima &&
+        edad <= this.configuracion_edad.edad_maxima;
+};
+// MÉTODO ESTÁTICO: Obtener por tipo de fútbol
+categoriaSchema.statics.obtenerPorTipo = function (tipo) {
+    return this.find({
+        tipo_partido: tipo,
+        activa: true
+    }).sort({ orden: 1 });
+};
+// MÉTODO ESTÁTICO: Buscar categoría apropiada para un jugador
+categoriaSchema.statics.buscarParaJugador = function (edad, genero) {
+    const filtro = {
+        activa: true,
+        'configuracion_edad.edad_minima': { $lte: edad },
+        'configuracion_edad.edad_maxima': { $gte: edad }
+    };
+    if (genero && genero !== 'mixto') {
+        filtro.$or = [
+            { genero: genero },
+            { genero: 'mixto' }
+        ];
+    }
+    return this.find(filtro).sort({ orden: 1 });
+};
 exports.default = mongoose_1.default.model('Categoria', categoriaSchema);

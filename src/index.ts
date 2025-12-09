@@ -16,7 +16,7 @@ import getOrganizadorRoutes from './routes/usuario/organizador/getOrganizador.ro
 import getArbitroRoutes from './routes/usuario/arbitro/getArbitro.routes';
 import EquipoRoutes from './routes/equipo/equipo.routes';
 import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
-
+import CategoriaRoutes from './routes/categoria/categoria.routes';
 class Server {
     
     public app: Application;
@@ -47,6 +47,7 @@ class Server {
         this.app.use('/api/usuarios/arbitros', getArbitroRoutes)
         this.app.use('/api', ArbitroRoutes);
         this.app.use('/api',EquipoRoutes);
+        this.app.use('/api',CategoriaRoutes);
 
     }
 

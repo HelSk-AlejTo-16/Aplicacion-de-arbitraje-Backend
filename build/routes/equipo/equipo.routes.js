@@ -6,7 +6,7 @@ const getEquipo_controller_1 = require("../../controllers/equipo/get/getEquipo.c
 const putEquipo_controller_1 = require("../../controllers/equipo/update/putEquipo.controller");
 // routes/usuario.routes.ts
 const express_1 = require("express");
-class UsuarioRoutes {
+class EquipoRoutes {
     constructor() {
         this.router = (0, express_1.Router)();
         this.config();
@@ -49,5 +49,5 @@ class UsuarioRoutes {
         this.router.post('/equipos/limpiar-vencidos', deleteEquipo_controller_1.eliminarEquiposVencidos);
     }
 }
-const usuarioRoutes = new UsuarioRoutes();
+const usuarioRoutes = new EquipoRoutes();
 exports.default = usuarioRoutes.router;

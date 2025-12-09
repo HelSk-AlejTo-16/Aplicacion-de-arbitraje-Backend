@@ -13,7 +13,7 @@ import { Router } from 'express';
 
 
 
-class UsuarioRoutes {
+class EquipoRoutes {
     public router: Router = Router();
     
     constructor() {
@@ -71,5 +71,5 @@ class UsuarioRoutes {
 }
 }
 
-const usuarioRoutes = new UsuarioRoutes();
+const usuarioRoutes = new EquipoRoutes();
 export default usuarioRoutes.router;
