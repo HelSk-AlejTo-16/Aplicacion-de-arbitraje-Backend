@@ -206,7 +206,8 @@ class EliminarUsuarioService {
             organizador: 0,
             participante: 0,
             entrenador: 0,
-            arbitro: 0
+            arbitro: 0,
+            observador: 0
         };
         porTipoUsuario.forEach(item => {
             tipoUsuarioStats[item._id] = item.count;

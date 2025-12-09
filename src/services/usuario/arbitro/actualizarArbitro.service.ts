@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import Usuario, { IUsuario } from '../../../models/BD/Usuario.model';
 import ArbitroValidator from '../validators/ArbitroValidator';
 
-class PutArbitroService {
+class PutObservadorService {
 
   async encriptarContraseña(contraseña: string): Promise<string> {
     const saltRounds = 12;
@@ -167,4 +167,4 @@ class PutArbitroService {
   }
 }
 
-export default new PutArbitroService();
+export default new PutObservadorService();

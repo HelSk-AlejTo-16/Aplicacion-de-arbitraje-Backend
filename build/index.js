@@ -16,10 +16,10 @@ const createUsuario_routes_1 = __importDefault(require("./routes/usuario/usuario
 const organizador_routes_1 = __importDefault(require("./routes/usuario/organizador/organizador.routes"));
 const eliminarUsuario_routes_1 = __importDefault(require("./routes/usuario/usuario_estandar/eliminarUsuario.routes"));
 const getOrganizador_routes_1 = __importDefault(require("./routes/usuario/organizador/getOrganizador.routes"));
-const getArbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/getArbitro.routes"));
 const equipo_routes_1 = __importDefault(require("./routes/equipo/equipo.routes"));
 const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbitro.routes"));
 const categoria_routes_1 = __importDefault(require("./routes/categoria/categoria.routes"));
+const observador_routes_1 = __importDefault(require("./routes/usuario/observador/observador.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -41,10 +41,10 @@ class Server {
         this.app.use('/api', organizador_routes_1.default);
         this.app.use('/api/usuarios', eliminarUsuario_routes_1.default);
         this.app.use('/api/usuarios/organizadores', getOrganizador_routes_1.default);
-        this.app.use('/api/usuarios/arbitros', getArbitro_routes_1.default);
         this.app.use('/api', arbitro_routes_1.default);
         this.app.use('/api', equipo_routes_1.default);
         this.app.use('/api', categoria_routes_1.default);
+        this.app.use('/api', observador_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();

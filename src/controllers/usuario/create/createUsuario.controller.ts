@@ -8,7 +8,7 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
    const datos = req.body.dat0os ? req.body.datos : req.body;
 
     // Validar tipo de usuario
-    const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];
+    const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
     if (!tiposValidos.includes(tipo)) {
       res.status(400).json({
         success: false,
@@ -38,7 +38,7 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
     // Manejo de errores común
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
-      res.status(400).json({
+      res.status(401).json({
         success: false,
         message: 'Error de validación',
         errores
@@ -74,6 +74,11 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
 // Controladores específicos para mejor semántica
 export const registrarOrganizador = async (req: Request, res: Response): Promise<void> => {
   req.params.tipo = 'organizador';
+  await registrarUsuario(req, res);
+};
+
+export const registrarObservador = async (req: Request, res: Response): Promise<void> => {
+  req.params.tipo = 'observador';
   await registrarUsuario(req, res);
 };
 
