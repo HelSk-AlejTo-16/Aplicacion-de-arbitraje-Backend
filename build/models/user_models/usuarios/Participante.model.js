@@ -9,6 +9,8 @@ class Participante extends UsuarioBase_model_1.UsuarioBase {
         this.id_organizador = datos.id_organizador;
         this.documentos = {
             permiso_tutor: datos.documentos?.permiso_tutor || '',
+            boleta_calificacion: datos.documentos?.boleta_calificacion || '',
+            RUA: datos.documentos?.RUA || '',
             ine_tutor: datos.documentos?.ine_tutor || '',
             acta_nacimiento: datos.documentos?.acta_nacimiento || ''
         };

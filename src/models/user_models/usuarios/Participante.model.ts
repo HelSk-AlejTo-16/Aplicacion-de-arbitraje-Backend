@@ -10,8 +10,8 @@ export interface IEquipoParticipante {
   fecha_baja?: Date;
   estado: 'activo' | 'inactivo' | 'suspendido';
   configuracion_equipo: {
-    posicion_principal: string;
-    posiciones_secundarias: string[];
+    posicion_principal?: string;
+    posiciones_secundarias?: string[];
     numero_camiseta: number;
     pie_dominante: 'derecho' | 'izquierdo' | 'ambidiestro';
   };
@@ -52,6 +52,8 @@ export class Participante extends UsuarioBase {
     permiso_tutor: string;
     ine_tutor: string;
     acta_nacimiento: string;
+    boleta_calificacion: string;
+    RUA: string;
   };
 
   datos_tutor: {
@@ -88,6 +90,8 @@ export class Participante extends UsuarioBase {
     this.id_organizador = datos.id_organizador;
     this.documentos = {
       permiso_tutor: datos.documentos?.permiso_tutor || '',
+      boleta_calificacion:datos.documentos?. boleta_calificacion || '',
+      RUA:datos.documentos?.RUA || '',
       ine_tutor: datos.documentos?.ine_tutor || '',
       acta_nacimiento: datos.documentos?.acta_nacimiento || ''
     };
