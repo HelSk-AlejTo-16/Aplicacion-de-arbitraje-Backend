@@ -20,6 +20,7 @@ const equipo_routes_1 = __importDefault(require("./routes/equipo/equipo.routes")
 const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbitro.routes"));
 const categoria_routes_1 = __importDefault(require("./routes/categoria/categoria.routes"));
 const observador_routes_1 = __importDefault(require("./routes/usuario/observador/observador.routes"));
+const participante_routes_1 = __importDefault(require("./routes/usuario/participante/participante.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -43,8 +44,9 @@ class Server {
         this.app.use('/api/usuarios/organizadores', getOrganizador_routes_1.default);
         this.app.use('/api', arbitro_routes_1.default);
         this.app.use('/api', equipo_routes_1.default);
-        this.app.use('/api', categoria_routes_1.default);
+        this.app.use('/api/categorias', categoria_routes_1.default);
         this.app.use('/api', observador_routes_1.default);
+        this.app.use('/api/participantes', participante_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();

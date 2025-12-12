@@ -17,7 +17,7 @@ import EquipoRoutes from './routes/equipo/equipo.routes';
 import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
 import CategoriaRoutes from './routes/categoria/categoria.routes';
 import ObservadorRoutes from './routes/usuario/observador/observador.routes';
-
+import ParticipanteRoutes from './routes/usuario/participante/participante.routes';
 class Server {
 
     public app: Application;
@@ -47,8 +47,9 @@ class Server {
         this.app.use('/api/usuarios/organizadores', getOrganizadorRoutes);
         this.app.use('/api', ArbitroRoutes);
         this.app.use('/api',EquipoRoutes);
-        this.app.use('/api',CategoriaRoutes);
+        this.app.use('/api/categorias',CategoriaRoutes);
         this.app.use('/api', ObservadorRoutes);
+        this.app.use('/api/participantes', ParticipanteRoutes);
 
     }
 
