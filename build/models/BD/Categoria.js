@@ -100,23 +100,17 @@ const categoriaSchema = new mongoose_1.Schema({
 }, {
     timestamps: true
 });
-// ÍNDICES
-categoriaSchema.index({ codigo_categoria: 1 }, { unique: true });
-categoriaSchema.index({ activa: 1, orden: 1 });
-categoriaSchema.index({ tipo_futbol: 1, nivel: 1 });
-// MÉTODO: Verificar si un jugador con cierta edad puede participar
 categoriaSchema.methods.puedeParticiparPorEdad = function (edad) {
     return edad >= this.configuracion_edad.edad_minima &&
         edad <= this.configuracion_edad.edad_maxima;
 };
-// MÉTODO ESTÁTICO: Obtener por tipo de fútbol
+// Métodos estáticos
 categoriaSchema.statics.obtenerPorTipo = function (tipo) {
     return this.find({
         tipo_partido: tipo,
         activa: true
     }).sort({ orden: 1 });
 };
-// MÉTODO ESTÁTICO: Buscar categoría apropiada para un jugador
 categoriaSchema.statics.buscarParaJugador = function (edad, genero) {
     const filtro = {
         activa: true,
@@ -131,4 +125,7 @@ categoriaSchema.statics.buscarParaJugador = function (edad, genero) {
     }
     return this.find(filtro).sort({ orden: 1 });
 };
+// Índices
+categoriaSchema.index({ codigo_categoria: 1 }, { unique: true });
+categoriaSchema.index({ activa: 1, orden: 1 });
 exports.default = mongoose_1.default.model('Categoria', categoriaSchema);

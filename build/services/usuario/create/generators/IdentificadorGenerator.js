@@ -9,6 +9,7 @@ const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.m
 const ClaveOrganizadorGenerator_1 = __importDefault(require("./ClaveOrganizadorGenerator"));
 const ClaveArbitroGenerador_1 = __importDefault(require("./ClaveArbitroGenerador"));
 const ClaveObservadorGenerator_1 = __importDefault(require("./ClaveObservadorGenerator"));
+const ClaveJugadorGenerador_1 = __importDefault(require("./ClaveJugadorGenerador"));
 class IdentificadorGeneratorService {
     async generar(tipo, datos) {
         switch (tipo) {
@@ -19,7 +20,7 @@ class IdentificadorGeneratorService {
             case 'entrenador':
                 return await this.generarClaveEntrenador();
             case 'participante':
-                return await this.generarClaveParticipante();
+                return await ClaveJugadorGenerador_1.default.generarClaveParticipante(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             case 'observador':
                 return await ClaveObservadorGenerator_1.default.generarCodigoObservador(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             default:

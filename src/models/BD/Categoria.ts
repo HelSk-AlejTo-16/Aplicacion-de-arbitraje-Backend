@@ -25,9 +25,11 @@ export interface ICategoria extends Document {
   genero?: 'masculino' | 'femenino' | 'mixto';
   activa: boolean; // AGREGADO
   orden: number;   // AGREGADO
+  puedeParticiparPorEdad(edad: number): boolean;
 
   //estado: 'activa' | 'inactiva';
 }
+
 
 const categoriaSchema = new Schema<ICategoria>({
  
@@ -96,19 +98,12 @@ const categoriaSchema = new Schema<ICategoria>({
 }, {
   timestamps: true
 });
-// ÍNDICES
-categoriaSchema.index({ codigo_categoria: 1 }, { unique: true });
-categoriaSchema.index({ activa: 1, orden: 1 });
-categoriaSchema.index({ tipo_futbol: 1, nivel: 1 });
-
-// MÉTODO: Verificar si un jugador con cierta edad puede participar
 categoriaSchema.methods.puedeParticiparPorEdad = function(edad: number): boolean {
   return edad >= this.configuracion_edad.edad_minima &&
          edad <= this.configuracion_edad.edad_maxima;
 };
 
-
-// MÉTODO ESTÁTICO: Obtener por tipo de fútbol
+// Métodos estáticos
 categoriaSchema.statics.obtenerPorTipo = function(tipo: string) {
   return this.find({ 
     tipo_partido: tipo, 
@@ -116,7 +111,6 @@ categoriaSchema.statics.obtenerPorTipo = function(tipo: string) {
   }).sort({ orden: 1 });
 };
 
-// MÉTODO ESTÁTICO: Buscar categoría apropiada para un jugador
 categoriaSchema.statics.buscarParaJugador = function(edad: number, genero?: string) {
   const filtro: any = {
     activa: true,
@@ -133,6 +127,10 @@ categoriaSchema.statics.buscarParaJugador = function(edad: number, genero?: stri
   
   return this.find(filtro).sort({ orden: 1 });
 };
+
+// Índices
+categoriaSchema.index({ codigo_categoria: 1 }, { unique: true });
+categoriaSchema.index({ activa: 1, orden: 1 });
 
 
 export default mongoose.model<ICategoria>('Categoria', categoriaSchema);

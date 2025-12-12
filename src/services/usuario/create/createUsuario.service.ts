@@ -73,6 +73,23 @@ class UsuarioService {
 
         return usuarioGuardado;
     }
+    /**
+     * 🆕 Validaciones adicionales específicas para participantes
+     */
+    private async validarParticipanteAdicional(datos: any): Promise<void> {
+        // Validación completa con categoría (edad + género + categoría activa)
+        const validacionCategoria = await ParticipanteValidator.validarConCategoria(datos);
+        
+        if (!validacionCategoria.valido) {
+            throw new Error(validacionCategoria.errores?.join(' | '));
+        }
+
+        // Guardar la categoría completa para usarla después
+        if (validacionCategoria.data) {
+            datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
+            datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
+        }
+    }
 
     /**
      * Validaciones comunes a todos los usuarios

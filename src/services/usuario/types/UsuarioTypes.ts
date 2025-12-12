@@ -9,6 +9,7 @@ export interface CrearUsuarioInput {
 export interface ValidacionResult {
   valido: boolean;
   errores?: string[];
+  data?: any;
 }
 
 export interface IdentificadorGenerator {

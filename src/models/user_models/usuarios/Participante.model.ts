@@ -7,7 +7,7 @@ export interface IEquipoParticipante {
   id_equipo: Types.ObjectId;
   nombre_equipo: string;
   fecha_inscripcion: Date;
-  fecha_baja?: Date;
+  //fecha_baja?: Date;
   estado: 'activo' | 'inactivo' | 'suspendido';
   configuracion_equipo: {
     posicion_principal?: string;
@@ -48,6 +48,8 @@ export interface IHistorialNumero {
 export class Participante extends UsuarioBase {
   id_organizador: Types.ObjectId;
 
+ equipo_actual: IEquipoParticipante | null;
+
   documentos: {
     permiso_tutor: string;
     ine_tutor: string;
@@ -68,7 +70,7 @@ export class Participante extends UsuarioBase {
     nombre_categoria: string;
   };
 
-  equipos?: IEquipoParticipante[];
+
 
   estadisticas_generales: {
     total_partidos_jugados: number;
@@ -88,6 +90,7 @@ export class Participante extends UsuarioBase {
     super(datos);
 
     this.id_organizador = datos.id_organizador;
+    this.equipo_actual = datos.equipo_actual ? datos.equipo_actual : null;
     this.documentos = {
       permiso_tutor: datos.documentos?.permiso_tutor || '',
       boleta_calificacion:datos.documentos?. boleta_calificacion || '',
@@ -108,7 +111,7 @@ export class Participante extends UsuarioBase {
       nombre_categoria: datos.categoria?.nombre_categoria || '',
     };
 
-    this.equipos = datos.equipos || [];
+ 
     this.estadisticas_generales = datos.estadisticas_generales || this.getEstadisticasDefault();
     this.estadisticas_por_equipo = datos.estadisticas_por_equipo || [];
     this.historial_numeros = datos.historial_numeros || [];
@@ -133,7 +136,7 @@ export class Participante extends UsuarioBase {
       documentos: this.documentos,
       datos_tutor: this.datos_tutor,
       categoria: this.categoria,
-      equipos: this.equipos,
+      
       estadisticas_generales: this.estadisticas_generales,
       estadisticas_por_equipo: this.estadisticas_por_equipo,
       historial_numeros: this.historial_numeros,
