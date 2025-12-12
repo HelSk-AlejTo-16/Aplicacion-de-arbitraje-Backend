@@ -149,5 +149,4 @@ const equipoSchema = new mongoose_1.Schema({
 }, {
     timestamps: true
 });
-equipoSchema.index({ 'jugadores.id_jugador': 1 }, { unique: true, sparse: true }); //relación 1:1
 exports.default = mongoose_1.default.model('Equipo', equipoSchema);

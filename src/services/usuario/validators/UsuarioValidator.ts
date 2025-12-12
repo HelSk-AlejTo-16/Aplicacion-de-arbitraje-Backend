@@ -66,7 +66,10 @@ export class UsuarioValidator {
       valido: errores.length === 0,
       errores: errores.length > 0 ? errores : undefined
     };
+    
   }
+  
+  
 }
 
 export default new UsuarioValidator();
