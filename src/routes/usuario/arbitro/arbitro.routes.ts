@@ -7,9 +7,9 @@ import { registrarArbitro } from '../../../controllers/usuario/create/createUsua
 import {
     obtenerPorId,
     obtenerTodosLosArbitros,
-    obtenerPorClaveOrganizacion,
     obtenerPorCorreo,
     obtenerPorCURP,
+    obtenerPorClaveOrganizacionPaginado,
 
 
 
@@ -33,7 +33,7 @@ class ArbitroRoutes {
         this.router.get('/arbitros', obtenerTodosLosArbitros);
         this.router.get('/arbitros/:id', obtenerPorId);
         this.router.post('/arbitros/registrar', registrarArbitro);
-        this.router.get('/arbitros/clave/:clave_organizacion', obtenerPorClaveOrganizacion);
+        this.router.get('/arbitros/clave/:clave_organizacion/paginado', obtenerPorClaveOrganizacionPaginado);
         this.router.get('/arbitros/verificar-correo/:correo', obtenerPorCorreo);
         this.router.get('/arbitros/verificar-curp/:curp', obtenerPorCURP);
     }

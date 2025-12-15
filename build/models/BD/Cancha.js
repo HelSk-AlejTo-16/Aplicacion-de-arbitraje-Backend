@@ -105,10 +105,6 @@ const canchaSchema = new mongoose_1.Schema({
             default: false
         }
     },
-    estado_cancha: {
-        type: String,
-        required: true
-    },
     disponibilidad: {
         lunes: [String],
         martes: [String],

@@ -67,29 +67,29 @@ const jornadaSchema = new mongoose_1.Schema({
             required: true
         }
     },
-    partidos: [{
-            id_partido: {
-                type: mongoose_1.Schema.Types.ObjectId,
-                ref: 'Partido',
-                required: true
-            },
-            fecha_programada: {
-                type: Date,
-                required: true
-            },
-            hora_inicio: {
-                type: String,
-                required: true
-            },
-            hora_termino: {
-                type: String,
-                required: true
-            },
-            estado: {
-                type: String,
-                required: true
-            }
-        }],
+    // partidos: [{
+    //   id_partido: {
+    //     type: Schema.Types.ObjectId,
+    //     ref: 'Partido',
+    //     required: true
+    //   },
+    //   fecha_programada: {
+    //     type: Date,
+    //     required: true
+    //   },
+    //   hora_inicio: {
+    //     type: String,
+    //     required: true
+    //   },
+    //   hora_termino: {
+    //     type: String,
+    //     required: true
+    //   },
+    //   estado: {
+    //     type: String,
+    //     required: true
+    //   }
+    // }],
     estado: {
         type: String,
         enum: ['programada', 'en_curso', 'finalizada', 'cancelada'],
