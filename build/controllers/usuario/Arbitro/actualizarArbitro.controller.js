@@ -77,6 +77,7 @@ const actualizarArbitro = async (req, res) => {
                 return;
             }
         }
+        console.log(datosActualizar);
         const ArbitroActualizado = await actualizarArbitro_service_1.default.actualizarArbitro(id, datosActualizar);
         if (!ArbitroActualizado) {
             res.status(404).json({

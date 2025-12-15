@@ -14,7 +14,7 @@ export const obtenerParticipantePorId = async (
     const { id } = req.params;
 
     const participante = await Usuario.findOne({
-      _id: id,
+      id_usuario: id,
       tipo: 'participante'
     }).select('-datos_personales.contraseña');
 
@@ -70,6 +70,7 @@ export const listarParticipantes = async (
 
     res.status(200).json({
       success: true,
+      message:"Participantes",
       total: participantes.length,
       data: participantes
     });

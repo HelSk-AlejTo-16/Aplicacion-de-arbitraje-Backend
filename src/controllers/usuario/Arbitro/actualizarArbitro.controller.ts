@@ -78,6 +78,8 @@ export const actualizarArbitro = async (
       }
     }
 
+    console.log(datosActualizar);
+
     const ArbitroActualizado = await actualizarArbitroService.actualizarArbitro(
       id,
       datosActualizar

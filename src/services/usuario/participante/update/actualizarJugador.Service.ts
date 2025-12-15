@@ -3,14 +3,6 @@ import bcrypt from 'bcrypt';
 import Usuario, { IUsuario } from '../../../../models/BD/Usuario.model';
 import ParticipanteValidator from '../../validators/ParticipanteValidator';
 
-interface DatosCURPCompletos {
-  nombre: string;
-  apellido_p: string;
-  apellido_m: string;
-  fecha_nacimiento: Date;
-  genero: 'masculino' | 'femenino';
-}
-
 class PutParticipanteService {
 
   async encriptarContraseña(contraseña: string): Promise<string> {
@@ -22,7 +14,6 @@ class PutParticipanteService {
     return await Usuario.findOne({
       tipo: 'participante',
       $or: [
-        { _id: identificador },
         { id_usuario: identificador }
       ]
     });
@@ -71,7 +62,7 @@ class PutParticipanteService {
         datosCompletos.apellido_p,
         datosCompletos.apellido_m,
         datosCompletos.fecha_nacimiento,
-        datosCompletos.genero  // ✅ Ya no hay error
+        datosCompletos.sexo 
       );
 
       if (!validacionCURP.valido) {
@@ -97,40 +88,22 @@ class PutParticipanteService {
       datosPersonales?.apellido_p ||
       datosPersonales?.apellido_m ||
       datosPersonales?.fecha_nacimiento ||
-      datosPersonales?.sexo ||
-      datosPersonales?.genero
+      datosPersonales?.sexo
     );
   }
 
- private obtenerDatosCompletosParaCURP(
-  datosPersonales: any, 
-  usuario: IUsuario
-): DatosCURPCompletos {
-  const sexo = (datosPersonales?.sexo || usuario.datos_personales.sexo) as 'H' | 'M';
-  const genero: 'masculino' | 'femenino' = sexo === 'H' ? 'masculino' : 'femenino';
-
-  // 🆕 Parsear fecha correctamente sin zona horaria
-  let fechaNacimiento: Date;
-  if (datosPersonales?.fecha_nacimiento) {
-    // Si viene como string, parsearlo sin zona horaria
-    if (typeof datosPersonales.fecha_nacimiento === 'string') {
-      const [year, month, day] = datosPersonales.fecha_nacimiento.split('-').map(Number);
-      fechaNacimiento = new Date(year, month - 1, day);  // mes es 0-indexed
-    } else {
-      fechaNacimiento = new Date(datosPersonales.fecha_nacimiento);
-    }
-  } else {
-    fechaNacimiento = usuario.datos_personales.fecha_nacimiento;
+ private obtenerDatosCompletosParaCURP(datosPersonales: any, usuario: IUsuario) {
+    return {
+      nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
+      apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
+      apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
+      fecha_nacimiento: datosPersonales?.fecha_nacimiento
+        ? new Date(datosPersonales.fecha_nacimiento)
+        : usuario.datos_personales.fecha_nacimiento,
+      sexo: datosPersonales?.sexo || usuario.datos_personales.sexo as 'H' | 'M'
+    };
   }
 
-  return {
-    nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
-    apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
-    apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
-    fecha_nacimiento: fechaNacimiento,
-    genero
-  };
-}
 
   private construirActualizacion(datos: any): any {
     const actualizacion: any = {

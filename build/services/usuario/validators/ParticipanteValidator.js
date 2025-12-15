@@ -5,7 +5,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ParticipanteValidator = void 0;
 const getCategoria_service_1 = __importDefault(require("../../../services/categoria/get/getCategoria.service"));
-const UsuarioValidator_1 = __importDefault(require("./UsuarioValidator"));
 class ParticipanteValidator {
     // ============================================
     // 🆕 VALIDACIÓN DE CURP COMPLETO
@@ -13,7 +12,7 @@ class ParticipanteValidator {
     /**
      * Valida que el CURP coincida con los datos personales
      */
-    validarCURPCompleto(curp, nombre, apellidoP, apellidoM, fechaNacimiento, genero) {
+    validarCURPCompleto(curp, nombre, apellidoP, apellidoM, fechaNacimiento, sexo) {
         const errores = [];
         // Normalizar y limpiar datos
         const curpLimpio = curp.toUpperCase().trim();
@@ -66,9 +65,8 @@ class ParticipanteValidator {
             errores.push(`La fecha de nacimiento (${fechaEsperada}) no coincide con el CURP (${curpFecha})`);
         }
         // 7. Validar género
-        const sexoCURP = genero === 'masculino' ? 'H' : 'M';
-        if (curpSexo !== sexoCURP) {
-            errores.push(`El género (${genero}) no coincide con el CURP (${curpSexo})`);
+        if (curpSexo !== sexo) {
+            errores.push(`El sexo (${sexo}) no coincide con el CURP (${curpSexo})`);
         }
         return {
             valido: errores.length === 0,
@@ -133,14 +131,14 @@ class ParticipanteValidator {
     validarActualizacionParticipante(datos) {
         const errores = [];
         if (datos.datos_personales) {
-            if (datos.datos_personales.correo && !UsuarioValidator_1.default.validarEmail(datos.datos_personales.correo)) {
-                errores.push('El formato del correo no es válido');
-            }
-            if (datos.datos_personales.telefono) {
-                if (!/^[0-9]{10}$/.test(datos.datos_personales.telefono)) {
-                    errores.push('El teléfono debe tener 10 dígitos');
-                }
-            }
+            // if (datos.datos_personales.correo && !UsuarioValidator.validarEmail(datos.datos_personales.correo)) {
+            //   errores.push('El formato del correo no es válido');
+            // }
+            // if (datos.datos_personales.telefono) {
+            //   if (!/^[0-9]{10}$/.test(datos.datos_personales.telefono)) {
+            //     errores.push('El teléfono debe tener 10 dígitos');
+            //   }
+            // }
             if (datos.datos_personales.contraseña && datos.datos_personales.contraseña.length < 8) {
                 errores.push('La contraseña debe tener al menos 8 caracteres');
             }
