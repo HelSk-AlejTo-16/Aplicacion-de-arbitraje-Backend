@@ -49,7 +49,7 @@ class Server {
         this.app.use('/api',EquipoRoutes);
         this.app.use('/api/categorias',CategoriaRoutes);
         this.app.use('/api', ObservadorRoutes);
-        this.app.use('/api/participantes', ParticipanteRoutes);
+        this.app.use('/api/p', ParticipanteRoutes);
 
     }
 
