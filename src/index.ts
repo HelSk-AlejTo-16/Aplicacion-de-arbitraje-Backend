@@ -40,6 +40,7 @@ class Server {
     routes(): void {
         this.app.use('/api/password-recovery', passwordRecoveryRoutes);
         // this.app.use('/api/organizadores', registerOrganizadorRoutes);
+        this.app.use('/api/participantes', ParticipanteRoutes);
         this.app.use('/api/auth', loginOrganizadorRoutes);
         this.app.use('/api', UsuarioRoutes);
         this.app.use('/api', OrganizadorRoutes);
@@ -49,7 +50,7 @@ class Server {
         this.app.use('/api',EquipoRoutes);
         this.app.use('/api/categorias',CategoriaRoutes);
         this.app.use('/api', ObservadorRoutes);
-        this.app.use('/api/participantes', ParticipanteRoutes);
+        
 
     }
 

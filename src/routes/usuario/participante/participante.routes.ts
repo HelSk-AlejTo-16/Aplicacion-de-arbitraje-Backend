@@ -2,6 +2,7 @@ import { Router } from "express";
 import { registrarParticipante } from "../../../controllers/usuario/create/createUsuario.controller";
 import { uploadDocumentosParticipante } from "../../../middleware/upload/upload.middleware";
 import { listarParticipantes, listarPorCategoria, obtenerParticipantePorId } from "../../../controllers/usuario/Participante/getParticipante.controller";
+import { actualizarParticipante } from "../../../controllers/usuario/Participante/putParticipante.controller";
 
 
 
@@ -21,11 +22,13 @@ config(): void{
     
     
     // GET - Listar por categoría
-    this.router.get('participante/categoria/:id_categoria', listarPorCategoria);
+    this.router.get('/categoria/:id_categoria', listarPorCategoria);
     
     // GET - Obtener por ID (al final para que no interfiera)
-    this.router.get('participante/:id', obtenerParticipantePorId);
+    this.router.get('/:id', obtenerParticipantePorId);
 
+
+    this.router.put('/:id', actualizarParticipante);
 }
 }
 const participanteRoutes = new ParticipanteRoutes();
