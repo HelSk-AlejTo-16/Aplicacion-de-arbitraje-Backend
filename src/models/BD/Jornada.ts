@@ -11,13 +11,13 @@ export interface IJornada extends Document {
     hora_inicio_default: string;
     hora_termino_default: string;
   };
-  partidos: {
-    id_partido: Types.ObjectId;
-    fecha_programada: Date;
-    hora_inicio: string;
-    hora_termino: string;
-    estado: string;
-  }[];
+  // partidos: {
+  //   id_partido: Types.ObjectId;
+  //   fecha_programada: Date;
+  //   hora_inicio: string;
+  //   hora_termino: string;
+  //   estado: string;
+  // }[];
   estado: 'programada' | 'en_curso' | 'finalizada' | 'cancelada';
 }
 
@@ -53,29 +53,29 @@ const jornadaSchema = new Schema<IJornada>({
       required: true
     }
   },
-  partidos: [{
-    id_partido: {
-      type: Schema.Types.ObjectId,
-      ref: 'Partido',
-      required: true
-    },
-    fecha_programada: {
-      type: Date,
-      required: true
-    },
-    hora_inicio: {
-      type: String,
-      required: true
-    },
-    hora_termino: {
-      type: String,
-      required: true
-    },
-    estado: {
-      type: String,
-      required: true
-    }
-  }],
+  // partidos: [{
+  //   id_partido: {
+  //     type: Schema.Types.ObjectId,
+  //     ref: 'Partido',
+  //     required: true
+  //   },
+  //   fecha_programada: {
+  //     type: Date,
+  //     required: true
+  //   },
+  //   hora_inicio: {
+  //     type: String,
+  //     required: true
+  //   },
+  //   hora_termino: {
+  //     type: String,
+  //     required: true
+  //   },
+  //   estado: {
+  //     type: String,
+  //     required: true
+  //   }
+  // }],
   estado: {
     type: String,
     enum: ['programada', 'en_curso', 'finalizada', 'cancelada'],

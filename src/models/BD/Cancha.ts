@@ -22,7 +22,6 @@ export interface ICancha extends Document {
     vestidores: boolean;
     estacionamiento: boolean;
   };
-  estado_cancha: string;
   disponibilidad: {
     lunes: string[];
     martes: string[];
@@ -104,10 +103,6 @@ const canchaSchema = new Schema<ICancha>({
       type: Boolean,
       default: false
     }
-  },
-  estado_cancha: {
-    type: String,
-    required: true
   },
   disponibilidad: {
     lunes: [String],

@@ -96,8 +96,11 @@ const usuarioSchema = new mongoose_1.Schema({
     configuracion_seguridad: {
         debe_cambiar_contraseña: {
             type: Boolean,
-            default: false
+            default: true
         },
+        ultima_actualizacion_pass: {
+            type: Date
+        }
     },
     fecha_eliminacion: Date
 }, {

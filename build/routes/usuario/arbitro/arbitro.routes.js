@@ -16,7 +16,7 @@ class ArbitroRoutes {
         this.router.get('/arbitros', obtenerArbitro_controller_1.obtenerTodosLosArbitros);
         this.router.get('/arbitros/:id', obtenerArbitro_controller_1.obtenerPorId);
         this.router.post('/arbitros/registrar', createUsuario_controller_1.registrarArbitro);
-        this.router.get('/arbitros/clave/:clave_organizacion', obtenerArbitro_controller_1.obtenerPorClaveOrganizacion);
+        this.router.get('/arbitros/clave/:clave_organizacion/paginado', obtenerArbitro_controller_1.obtenerPorClaveOrganizacionPaginado);
         this.router.get('/arbitros/verificar-correo/:correo', obtenerArbitro_controller_1.obtenerPorCorreo);
         this.router.get('/arbitros/verificar-curp/:curp', obtenerArbitro_controller_1.obtenerPorCURP);
     }

@@ -30,7 +30,6 @@ class UsuarioService {
         var identificador = await IdentificadorGenerator.generar(tipo, datos);
 
         var clave_organizacion;
-        console.log("Hola"+tipo);
         if (tipo == "organizador") {
             clave_organizacion = identificador;
         } else {
@@ -59,7 +58,7 @@ class UsuarioService {
             await EmailService.enviarCorreoBienvenida(
                 datos.datos_personales.correo,
                 datos.datos_personales.nombre,
-                passwordTemporal // Enviamos la plana
+                passwordTemporal 
             );
 
 
@@ -67,8 +66,6 @@ class UsuarioService {
 
         } catch (error) {
             console.error('❌ Error enviando correo de bienvenida:', error);
-            // No lanzamos error para no revertir la creación del usuario, 
-            // pero idealmente deberías tener un sistema de reintento.
         }
 
         return usuarioGuardado;

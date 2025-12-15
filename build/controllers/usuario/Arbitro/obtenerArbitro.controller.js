@@ -1,10 +1,84 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.obtenerPorCURP = exports.obtenerPorCorreo = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosArbitros = void 0;
+exports.obtenerPorCURP = exports.obtenerPorCorreo = exports.obtenerPorId = exports.obtenerTodosLosArbitros = exports.obtenerPorClaveOrganizacionPaginado = void 0;
 const obtenerArbitro_service_1 = require("../../../services/usuario/arbitro/obtenerArbitro.service");
-/**
-//  * Obtiene un organizador por ID
-//  */
+const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
+    try {
+        const { clave_organizacion: clave } = req.params;
+        // Obtener parámetros de la query
+        const pagina = parseInt(req.query.pagina) || 1;
+        const limite = parseInt(req.query.limite) || 20;
+        const ordenarPor = req.query.ordenarPor || 'nombre';
+        const orden = req.query.orden || 'asc';
+        // Obtener filtros
+        const filtros = {};
+        if (req.query.estado) {
+            filtros.estado = req.query.estado;
+        }
+        if (req.query.disponible !== undefined) {
+            filtros.disponible = req.query.disponible === 'true';
+        }
+        if (req.query.valoracion_min !== undefined) {
+            filtros.valoracion_min = parseFloat(req.query.valoracion_min);
+        }
+        if (req.query.valoracion_max !== undefined) {
+            filtros.valoracion_max = parseFloat(req.query.valoracion_max);
+        }
+        if (req.query.experiencia_min !== undefined) {
+            filtros.experiencia_min = parseInt(req.query.experiencia_min);
+        }
+        if (req.query.experiencia_max !== undefined) {
+            filtros.experiencia_max = parseInt(req.query.experiencia_max);
+        }
+        if (req.query.search) {
+            filtros.search = req.query.search;
+        }
+        // Validar clave
+        const claveRegex = /^ORG-[A-Z]{3}\d{3}-[A-Z]{3}\d{2}$/i;
+        if (!claveRegex.test(clave)) {
+            res.status(400).json({
+                success: false,
+                message: 'Formato de clave de organización inválido',
+                ejemplo: 'ARB-JUA001-PEG90'
+            });
+            return;
+        }
+        // Obtener datos paginados
+        const resultado = await obtenerArbitro_service_1.GetArbitroService.obtenerPorClaveOrganizacionPaginado(clave, filtros, {
+            pagina,
+            limite,
+            ordenarPor,
+            orden: orden
+        });
+        // Agregar headers para cache
+        res.setHeader('Cache-Control', 'public, max-age=300'); // 5 minutos cache
+        res.setHeader('X-Total-Count', resultado.paginacion.total_arbitros.toString());
+        res.setHeader('X-Total-Pages', resultado.paginacion.total_paginas.toString());
+        res.status(200).json({
+            success: true,
+            message: 'Árbitros obtenidos exitosamente',
+            data: resultado.arbitros,
+            pagination: resultado.paginacion
+        });
+    }
+    catch (error) {
+        console.error('Error al obtener árbitros paginados:', error);
+        if (error.message.includes('no encontrado')) {
+            res.status(404).json({
+                success: false,
+                message: error.message
+            });
+            return;
+        }
+        res.status(500).json({
+            success: false,
+            message: 'Error interno del servidor',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+exports.obtenerPorClaveOrganizacionPaginado = obtenerPorClaveOrganizacionPaginado;
+// Mantener otros métodos existentes...
 const obtenerTodosLosArbitros = async (req, res) => {
     try {
         const arbitros = await obtenerArbitro_service_1.GetArbitroService.obtenerTodosLosArbitros();
@@ -59,43 +133,6 @@ const obtenerPorId = async (req, res) => {
     }
 };
 exports.obtenerPorId = obtenerPorId;
-const obtenerPorClaveOrganizacion = async (req, res) => {
-    try {
-        const { clave_organizacion: clave } = req.params;
-        // Validar formato básico de clave (ORG-XXX###-XXX##)
-        const claveRegex = /^ORG-[A-Z]{3}\d{3}-[A-Z]{3}\d{2}$/i;
-        if (!claveRegex.test(clave)) {
-            res.status(400).json({
-                success: false,
-                message: 'Formato de clave de organización inválido',
-                ejemplo: 'ARB-JUA001-PEG90'
-            });
-            return;
-        }
-        const arbitro = await obtenerArbitro_service_1.GetArbitroService.obtenerPorClaveOrganizacion(clave);
-        res.status(200).json({
-            success: true,
-            message: 'Arbitro obtenido exitosamente',
-            data: arbitro
-        });
-    }
-    catch (error) {
-        console.error('Error al obtener organizador por clave:', error);
-        if (error.message.includes('no encontrado')) {
-            res.status(404).json({
-                success: false,
-                message: error.message
-            });
-            return;
-        }
-        res.status(500).json({
-            success: false,
-            message: 'Error interno del servidor',
-            error: process.env.NODE_ENV === 'development' ? error.message : undefined
-        });
-    }
-};
-exports.obtenerPorClaveOrganizacion = obtenerPorClaveOrganizacion;
 const obtenerPorCorreo = async (req, res) => {
     try {
         const { correo } = req.params;

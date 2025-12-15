@@ -29,7 +29,6 @@ class UsuarioService {
         // 3. Generar identificador
         var identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
         var clave_organizacion;
-        console.log("Hola" + tipo);
         if (tipo == "organizador") {
             clave_organizacion = identificador;
         }
@@ -49,14 +48,11 @@ class UsuarioService {
         // 5. Crear y guardar usuario
         const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
         try {
-            await Email_service_1.default.enviarCorreoBienvenida(datos.datos_personales.correo, datos.datos_personales.nombre, passwordTemporal // Enviamos la plana
-            );
+            await Email_service_1.default.enviarCorreoBienvenida(datos.datos_personales.correo, datos.datos_personales.nombre, passwordTemporal);
             console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
         }
         catch (error) {
             console.error('❌ Error enviando correo de bienvenida:', error);
-            // No lanzamos error para no revertir la creación del usuario, 
-            // pero idealmente deberías tener un sistema de reintento.
         }
         return usuarioGuardado;
     }

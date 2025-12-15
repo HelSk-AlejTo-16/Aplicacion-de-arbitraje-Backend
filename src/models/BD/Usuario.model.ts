@@ -106,8 +106,11 @@ const usuarioSchema = new Schema<IUsuario>({
   configuracion_seguridad: {
     debe_cambiar_contraseña: {
       type: Boolean,
-      default: false
+      default: true
     },
+    ultima_actualizacion_pass:{
+      type: Date
+    }
   },
   fecha_eliminacion: Date
 }, {

@@ -46,7 +46,7 @@ class LoginService {
             const token = this.generarToken(usuario);
             // 6. Crear usuario con la clase correspondiente
             const usuarioInstancia = UsuarioFactory_factory_1.UsuarioFactory.crearUsuario(usuario.tipo, usuario);
-            console.log('✅ Login exitoso para:', usuario.datos_personales.correo);
+            console.log('✅ Login exitoso para:', usuario);
             return {
                 message: 'Login exitoso',
                 success: true,

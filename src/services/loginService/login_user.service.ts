@@ -79,7 +79,7 @@ class LoginService {
       // 6. Crear usuario con la clase correspondiente
       const usuarioInstancia = UsuarioFactory.crearUsuario(usuario.tipo, usuario);
 
-      console.log('✅ Login exitoso para:', usuario.datos_personales.correo);
+      console.log('✅ Login exitoso para:', usuario);
       
       return {
         message: 'Login exitoso',
