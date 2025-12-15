@@ -18,17 +18,17 @@ config(): void{
 //this.router.post('/participante')
 
     // GET - Listar todos
-    this.router.get('/participantes/', listarParticipantes);
+    this.router.get('/', listarParticipantes);
     
     
     // GET - Listar por categoría
-    this.router.get('/participantes/categoria/:id_categoria', listarPorCategoria);
+    this.router.get('/categoria/:id_categoria', listarPorCategoria);
     
     // GET - Obtener por ID (al final para que no interfiera)
-    this.router.get('/participantes/:id', obtenerParticipantePorId);
+    this.router.get('/:id', obtenerParticipantePorId);
 
 
-    this.router.put('/participantes/:id', actualizarParticipante);
+    this.router.put('/:id', actualizarParticipante);
 }
 }
 const participanteRoutes = new ParticipanteRoutes();
