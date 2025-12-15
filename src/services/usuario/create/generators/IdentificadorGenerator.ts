@@ -4,6 +4,7 @@ import ClaveOrganizadorGenerator from './ClaveOrganizadorGenerator';
 import { IdentificadorGenerator } from '../../types/UsuarioTypes';
 import ClaveArbitroGenerator from './ClaveArbitroGenerador';
 import ClaveObservadorGenerator from './ClaveObservadorGenerator';
+import ClaveParticipanteGenerator  from './ClaveJugadorGenerador';
 
 export class IdentificadorGeneratorService implements IdentificadorGenerator {
   async generar(tipo: string, datos: any): Promise<string> {
@@ -28,7 +29,12 @@ export class IdentificadorGeneratorService implements IdentificadorGenerator {
         return await this.generarClaveEntrenador();
 
       case 'participante':
-        return await this.generarClaveParticipante();
+        return await ClaveParticipanteGenerator.generarClaveParticipante(
+           datos.datos_personales.nombre,
+          datos.datos_personales.apellido_p,
+          datos.datos_personales.apellido_m,
+          new Date(datos.datos_personales.fecha_nacimiento)
+        );
 
       case 'observador':
         return await ClaveObservadorGenerator.generarCodigoObservador(

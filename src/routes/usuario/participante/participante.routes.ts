@@ -1,0 +1,32 @@
+import { Router } from "express";
+import { registrarParticipante } from "../../../controllers/usuario/create/createUsuario.controller";
+import { uploadDocumentosParticipante } from "../../../middleware/upload/upload.middleware";
+import { listarParticipantes, listarPorCategoria, obtenerParticipantePorId } from "../../../controllers/usuario/Participante/getParticipante.controller";
+
+
+
+class ParticipanteRoutes{
+    public router: Router = Router();
+
+    constructor(){
+        this.config();
+    }
+
+config(): void{
+//
+//this.router.post('/participante')
+
+    // GET - Listar todos
+    this.router.get('/', listarParticipantes);
+    
+    
+    // GET - Listar por categoría
+    this.router.get('participante/categoria/:id_categoria', listarPorCategoria);
+    
+    // GET - Obtener por ID (al final para que no interfiera)
+    this.router.get('participante/:id', obtenerParticipantePorId);
+
+}
+}
+const participanteRoutes = new ParticipanteRoutes();
+export default participanteRoutes.router;

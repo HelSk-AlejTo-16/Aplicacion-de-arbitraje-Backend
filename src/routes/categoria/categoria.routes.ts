@@ -1,4 +1,4 @@
-import {obtenerPorCodigo, obtenerTodasCategorias} from '../../controllers/categoria/get/getCategoria.controller';
+import { obtenerTodasCategorias,sugerirCategoria,obtenerPorId,validarParticipanteCategoria} from '../../controllers/categoria/get/getCategoria.controller';
 //routes/equipo.routes.ts
 
 import { Router } from 'express';
@@ -11,12 +11,19 @@ class CategoriaRoutes{
     }
 
     config():void{
+// GET /api/categorias/activas
+this.router.get('/activas', obtenerTodasCategorias);
 
-        //Obtener todas las categorias.
-        this.router.get('/categorias', obtenerTodasCategorias);
+// GET /api/categorias/sugerir?edad=10&genero=masculino
+this.router.get('/sugerir', sugerirCategoria);
 
-        //Ver categorias por clave.
-        this.router.get('/categorias/:codigo', obtenerPorCodigo);
+// GET /api/categorias/:id
+this.router.get('/:id', obtenerPorId);
+
+// POST /api/categorias/validar
+this.router.post('/validar', validarParticipanteCategoria);
+
+        
     }
 }
 const categoriaRoutes = new CategoriaRoutes();

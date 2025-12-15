@@ -9,10 +9,14 @@ class CategoriaRoutes {
         this.config();
     }
     config() {
-        //Obtener todas las categorias.
-        this.router.get('/categorias', getCategoria_controller_1.obtenerTodasCategorias);
-        //Ver categorias por clave.
-        this.router.get('/categorias/:codigo', getCategoria_controller_1.obtenerPorCodigo);
+        // GET /api/categorias/activas
+        this.router.get('/activas', getCategoria_controller_1.obtenerTodasCategorias);
+        // GET /api/categorias/sugerir?edad=10&genero=masculino
+        this.router.get('/sugerir', getCategoria_controller_1.sugerirCategoria);
+        // GET /api/categorias/:id
+        this.router.get('/:id', getCategoria_controller_1.obtenerPorId);
+        // POST /api/categorias/validar
+        this.router.post('/validar', getCategoria_controller_1.validarParticipanteCategoria);
     }
 }
 const categoriaRoutes = new CategoriaRoutes();
