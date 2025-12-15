@@ -46,7 +46,7 @@ class Server {
         this.app.use('/api', equipo_routes_1.default);
         this.app.use('/api/categorias', categoria_routes_1.default);
         this.app.use('/api', observador_routes_1.default);
-        this.app.use('/api/participantes', participante_routes_1.default);
+        this.app.use('/api/p', participante_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();
