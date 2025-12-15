@@ -57,26 +57,7 @@ const actualizarParticipante = async (req, res) => {
                 return;
             }
         }
-        if (datosActualizar.documento_arbitro) {
-            if (typeof datosActualizar.documento_arbitro !== 'string' ||
-                datosActualizar.documento_arbitro.trim() === '') {
-                res.status(400).json({
-                    success: false,
-                    message: 'El documento_arbitro de árbitro debe ser una cadena no vacía'
-                });
-                return;
-            }
-        }
-        if (datosActualizar.numero_licencia) {
-            if (typeof datosActualizar.numero_licencia !== 'string' ||
-                datosActualizar.numero_licencia.trim() === '') {
-                res.status(400).json({
-                    success: false,
-                    message: 'El numero_licencia de árbitro debe ser una cadena no vacía'
-                });
-                return;
-            }
-        }
+        console.log(datosActualizar);
         const ArbitroActualizado = await actualizarJugador_Service_1.default.actualizarParticipante(id, datosActualizar);
         if (!ArbitroActualizado) {
             res.status(404).json({

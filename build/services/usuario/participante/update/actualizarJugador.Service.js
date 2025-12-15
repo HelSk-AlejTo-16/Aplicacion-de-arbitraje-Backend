@@ -16,7 +16,6 @@ class PutParticipanteService {
         return await Usuario_model_1.default.findOne({
             tipo: 'participante',
             $or: [
-                { _id: identificador },
                 { id_usuario: identificador }
             ]
         });
@@ -46,8 +45,7 @@ class PutParticipanteService {
         if (this.debeValidarCURP(datos.datos_personales)) {
             const datosCompletos = this.obtenerDatosCompletosParaCURP(datos.datos_personales, usuario);
             const curpParaValidar = datos.datos_personales?.curp || usuario.datos_personales.curp;
-            const validacionCURP = ParticipanteValidator_1.default.validarCURPCompleto(curpParaValidar, datosCompletos.nombre, datosCompletos.apellido_p, datosCompletos.apellido_m, datosCompletos.fecha_nacimiento, datosCompletos.genero // ✅ Ya no hay error
-            );
+            const validacionCURP = ParticipanteValidator_1.default.validarCURPCompleto(curpParaValidar, datosCompletos.nombre, datosCompletos.apellido_p, datosCompletos.apellido_m, datosCompletos.fecha_nacimiento, datosCompletos.sexo);
             if (!validacionCURP.valido) {
                 throw new Error(`CURP inválido: ${validacionCURP.errores?.join(', ')}`);
             }
@@ -62,33 +60,17 @@ class PutParticipanteService {
             datosPersonales?.apellido_p ||
             datosPersonales?.apellido_m ||
             datosPersonales?.fecha_nacimiento ||
-            datosPersonales?.sexo ||
-            datosPersonales?.genero);
+            datosPersonales?.sexo);
     }
     obtenerDatosCompletosParaCURP(datosPersonales, usuario) {
-        const sexo = (datosPersonales?.sexo || usuario.datos_personales.sexo);
-        const genero = sexo === 'H' ? 'masculino' : 'femenino';
-        // 🆕 Parsear fecha correctamente sin zona horaria
-        let fechaNacimiento;
-        if (datosPersonales?.fecha_nacimiento) {
-            // Si viene como string, parsearlo sin zona horaria
-            if (typeof datosPersonales.fecha_nacimiento === 'string') {
-                const [year, month, day] = datosPersonales.fecha_nacimiento.split('-').map(Number);
-                fechaNacimiento = new Date(year, month - 1, day); // mes es 0-indexed
-            }
-            else {
-                fechaNacimiento = new Date(datosPersonales.fecha_nacimiento);
-            }
-        }
-        else {
-            fechaNacimiento = usuario.datos_personales.fecha_nacimiento;
-        }
         return {
             nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
             apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
             apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
-            fecha_nacimiento: fechaNacimiento,
-            genero
+            fecha_nacimiento: datosPersonales?.fecha_nacimiento
+                ? new Date(datosPersonales.fecha_nacimiento)
+                : usuario.datos_personales.fecha_nacimiento,
+            sexo: datosPersonales?.sexo || usuario.datos_personales.sexo
         };
     }
     construirActualizacion(datos) {

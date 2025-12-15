@@ -13,7 +13,7 @@ const obtenerParticipantePorId = async (req, res) => {
     try {
         const { id } = req.params;
         const participante = await Usuario_model_1.default.findOne({
-            _id: id,
+            id_usuario: id,
             tipo: 'participante'
         }).select('-datos_personales.contraseña');
         if (!participante) {
@@ -60,6 +60,7 @@ const listarParticipantes = async (req, res) => {
             .sort({ createdAt: -1 });
         res.status(200).json({
             success: true,
+            message: "Participantes",
             total: participantes.length,
             data: participantes
         });

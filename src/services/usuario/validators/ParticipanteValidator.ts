@@ -18,7 +18,7 @@ export class ParticipanteValidator {
     apellidoP: string,
     apellidoM: string,
     fechaNacimiento: Date,
-    genero: 'masculino' | 'femenino'
+    sexo: 'H' | 'M'
   ): ValidacionResult {
     const errores: string[] = [];
 
@@ -83,9 +83,9 @@ export class ParticipanteValidator {
     }
 
     // 7. Validar género
-    const sexoCURP = genero === 'masculino' ? 'H' : 'M';
-    if (curpSexo !== sexoCURP) {
-      errores.push(`El género (${genero}) no coincide con el CURP (${curpSexo})`);
+  
+    if (curpSexo !== sexo) {
+      errores.push(`El sexo (${sexo}) no coincide con el CURP (${curpSexo})`);
     }
 
     return {
@@ -164,15 +164,15 @@ export class ParticipanteValidator {
     const errores: string[] = [];
 
     if (datos.datos_personales) {
-      if (datos.datos_personales.correo && !UsuarioValidator.validarEmail(datos.datos_personales.correo)) {
-        errores.push('El formato del correo no es válido');
-      }
+      // if (datos.datos_personales.correo && !UsuarioValidator.validarEmail(datos.datos_personales.correo)) {
+      //   errores.push('El formato del correo no es válido');
+      // }
 
-      if (datos.datos_personales.telefono) {
-        if (!/^[0-9]{10}$/.test(datos.datos_personales.telefono)) {
-          errores.push('El teléfono debe tener 10 dígitos');
-        }
-      }
+      // if (datos.datos_personales.telefono) {
+      //   if (!/^[0-9]{10}$/.test(datos.datos_personales.telefono)) {
+      //     errores.push('El teléfono debe tener 10 dígitos');
+      //   }
+      // }
 
       if (datos.datos_personales.contraseña && datos.datos_personales.contraseña.length < 8) {
         errores.push('La contraseña debe tener al menos 8 caracteres');
