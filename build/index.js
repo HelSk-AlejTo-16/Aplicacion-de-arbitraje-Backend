@@ -37,6 +37,7 @@ class Server {
     routes() {
         this.app.use('/api/password-recovery', PasswordRecovery_routes_1.default);
         // this.app.use('/api/organizadores', registerOrganizadorRoutes);
+        this.app.use('/api/participantes', participante_routes_1.default);
         this.app.use('/api/auth', loginOrganizador_routes_1.default);
         this.app.use('/api', createUsuario_routes_1.default);
         this.app.use('/api', organizador_routes_1.default);
@@ -46,7 +47,6 @@ class Server {
         this.app.use('/api', equipo_routes_1.default);
         this.app.use('/api/categorias', categoria_routes_1.default);
         this.app.use('/api', observador_routes_1.default);
-        this.app.use('/api/p', participante_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();
