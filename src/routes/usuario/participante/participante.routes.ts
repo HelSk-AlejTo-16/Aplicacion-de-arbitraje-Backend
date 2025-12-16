@@ -27,7 +27,7 @@ class ParticipanteRoutes {
         // -----------------------------------------------------------
 
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
-        this.router.get('/minimal', obtenerTodosLosParticipantes);
+        this.router.get('/minimal', obtenerTodosLosParticipantes,requirePropiaCuentaOAdmin);
 
 
 

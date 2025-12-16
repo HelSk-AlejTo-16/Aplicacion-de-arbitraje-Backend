@@ -5,6 +5,7 @@ const deleteEquipo_controller_1 = require("../../controllers/equipo/delete/delet
 const getEquipo_controller_1 = require("../../controllers/equipo/get/getEquipo.controller");
 const putEquipo_controller_1 = require("../../controllers/equipo/update/putEquipo.controller");
 const auth_middleware_1 = require("../../middleware/auth/auth.middleware");
+const upload_middleware_1 = require("../../middleware/upload/upload.middleware");
 // routes/usuario.routes.ts
 const express_1 = require("express");
 class EquipoRoutes {
@@ -14,7 +15,7 @@ class EquipoRoutes {
     }
     config() {
         //Registro de equipo.
-        this.router.post('/equipo/registrar', auth_middleware_1.requireOrganizador, crearEquipo_controller_1.crearEquipo);
+        this.router.post('/equipo/registrar', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosEquipo, crearEquipo_controller_1.crearEquipo);
         //Ver todos los equipos.
         this.router.get('/equipo/', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerTodosLosEquipos);
         //Ver todos los equipos id.
@@ -28,7 +29,7 @@ class EquipoRoutes {
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorIdEntrenador);
         ///Update.
-        this.router.put('/equipo/:identificador', auth_middleware_1.requirePropiaCuentaOAdmin, putEquipo_controller_1.actualizarDatosEquipo);
+        this.router.put('/equipo/:identificador', auth_middleware_1.requirePropiaCuentaOAdmin, upload_middleware_1.uploadDocumentosEquipo, putEquipo_controller_1.actualizarDatosEquipo);
         // Gestión de jugadores
         /*this.router.post('/equipo/:identificador/jugador', agregarJugador);
         this.router.put('/equipo/:identificador/jugador/:idJugador', actualizarJugador);

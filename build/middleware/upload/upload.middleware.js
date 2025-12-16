@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.uploadDocumentosParticipante = void 0;
+exports.uploadDocumentosEquipo = exports.uploadDocumentosParticipante = void 0;
 // middlewares/upload.middleware.ts
 const multer_1 = __importDefault(require("multer"));
 const path_1 = __importDefault(require("path"));
@@ -44,9 +44,17 @@ exports.uploadDocumentosParticipante = (0, multer_1.default)({
     },
     fileFilter: fileFilter
 }).fields([
+    { name: 'foto', maxCount: 1 },
     { name: 'permiso_tutor', maxCount: 1 },
     { name: 'ine_tutor', maxCount: 1 },
     { name: 'acta_nacimiento', maxCount: 1 },
     { name: 'boleta_calificacion', maxCount: 1 },
     { name: 'RUA', maxCount: 1 }
 ]);
+exports.uploadDocumentosEquipo = (0, multer_1.default)({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024 // 5MB
+    },
+    fileFilter: fileFilter
+}).single('logo_equipo'); // <--- CAMBIO AQUÍ: Usa .single()

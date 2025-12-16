@@ -1,7 +1,7 @@
 // controllers/usuarioController.ts
 import { Request, Response } from "express";
 import UsuarioService from "../../../services/usuario/create/createUsuario.service";
-
+import { CloudinaryService } from '../../../services/cloudinary/cloudinary.service'
 export const registrarUsuario = async (req: Request, res: Response): Promise<void> => {
   try {
     const { tipo } = req.params;
@@ -93,132 +93,112 @@ export const registrarObservador = async (req: Request, res: Response): Promise<
 // 🆕 Modificado para manejar archivos
 export const registrarParticipante = async (req: Request, res: Response): Promise<void> => {
   try {
-    console.log('🟢 PARTICIPANTE - Ejecutando código TypeScript actualizado');
+    console.log('🟢 PARTICIPANTE - Procesando Registro con Cloudinary');
     
-    // Depurar lo que llega
-    console.log('📥 Body RAW recibido:', req.body);
-    console.log('📥 Body keys:', Object.keys(req.body));
+    // 1. Procesar Archivos con Cloudinary
+    // -----------------------------------------------------
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    const urlsDocumentos: any = {};
+    let urlFotoPerfil = '';
+
+    // Función helper para subir solo si el archivo existe
+    const subirSiExiste = async (campo: string, carpeta: string) => {
+      if (files && files[campo] && files[campo][0]) {
+        console.log(`📤 Subiendo ${campo} a Cloudinary...`);
+        const resultado = await CloudinaryService.subirArchivo(
+          files[campo][0].path, 
+          carpeta
+        );
+        return resultado.url;
+      }
+      return ''; // Retorna string vacío si no hay archivo
+    };
+
+    // Subida paralela (opcional, pero recomendado si son muchos) o secuencial
+    urlFotoPerfil = await subirSiExiste('foto', 'participantes/fotos');
     
-    const files = (req as any).files;
-    console.log('📎 Files recibidos:', files ? 'SÍ' : 'NO');
-    if (files) {
-      console.log('📎 File names:', Object.keys(files));
-    }
-    
-    req.params.tipo = 'participante';
-    
-    // 🆕 Si ya viene estructurado (JSON), usar directamente
-    if (req.body.datos_personales && typeof req.body.datos_personales === 'object') {
-      console.log('✅ Body ya viene estructurado (JSON), usando directamente');
-      await registrarUsuario(req, res);
-      return;
-    }
-    
-    // 🆕 Si viene plano (form-data), reconstruir COMPLETO
-    console.log('🔄 Body plano (form-data), reconstruyendo estructura completa...');
-    
-    // Mapear campos planos a estructura completa
+    urlsDocumentos.permiso_tutor = await subirSiExiste('permiso_tutor', 'participantes/documentos');
+    urlsDocumentos.ine_tutor = await subirSiExiste('ine_tutor', 'participantes/documentos');
+    urlsDocumentos.acta_nacimiento = await subirSiExiste('acta_nacimiento', 'participantes/documentos');
+    urlsDocumentos.boleta_calificacion = await subirSiExiste('boleta_calificacion', 'participantes/documentos');
+    urlsDocumentos.RUA = await subirSiExiste('RUA', 'participantes/documentos');
+
+
+    // 2. Reconstrucción del Body (Form-Data a Estructura de Modelo)
+    // -----------------------------------------------------
+    console.log('🔄 Reconstruyendo req.body con URLs de Cloudinary...');
+
+    // NOTA: Sobreescribimos req.body completamente con la estructura que espera tu modelo Mongoose
     req.body = {
-      tipo: 'participante',
-      clave_organizacion: req.body.clave_organizacion || '',
+      tipo: 'participante', // Forzamos el tipo
+      clave_organizacion: req.body.clave_organizacion, // Dato raíz
       
-      // Datos personales completos
       datos_personales: {
-        nombre: req.body.nombre || '',
-        apellido_p: req.body.apellido_paterno || '',
-        apellido_m: req.body.apellido_materno || '',
-        fecha_nacimiento: req.body.fecha_nacimiento || '',
-        curp: req.body.curp || '',
-        correo: req.body.correo || '',
-        telefono: req.body.telefono || '',
-        sexo: req.body.genero === 'masculino' ? 'M' : 'F', // Convertir a M/F
-        lugar_nacimiento: req.body.lugar_nacimiento || req.body.municipio || '',
-        foto: req.body.foto || 'base64_placeholder',
+        nombre: req.body.nombre,
+        apellido_p: req.body.apellido_paterno, // Asegúrate que el frontend mande 'apellido_paterno'
+        apellido_m: req.body.apellido_materno,
+        fecha_nacimiento: req.body.fecha_nacimiento,
+        genero: req.body.genero,
+        telefono: req.body.telefono,
+        correo: req.body.correo,
+        curp: req.body.curp,
+        // Foto de perfil obtenida de Cloudinary
+        foto: urlFotoPerfil, 
         
-        // Lugar de residencia (objeto anidado)
-        lugar_residencia: {
-          cp: req.body.codigo_postal || '',
-          calle: req.body.calle || '',
-          colonia: req.body.colonia || '',
-          municipio: req.body.municipio || '',
-          estado: req.body.estado || '',
-          pais: req.body.pais || 'México'
-        }
+        // Dirección (si viene desglosada)
+        calle: req.body.calle,
+        numero_exterior: req.body.numero_exterior,
+        numero_interior: req.body.numero_interior,
+        colonia: req.body.colonia,
+        municipio: req.body.municipio,
+        estado: req.body.estado,
+        pais: req.body.pais || 'México',
+        codigo_postal: req.body.codigo_postal
       },
-      
-      // Configuración por defecto
-      configuracion: {
-        notificaciones_email: true,
-        tema_oscuro: false,
-        idioma: 'es'
-      },
-      
-      // Datos específicos del participante
+
+      // IMPORTANTE: Todo lo exclusivo del participante va aquí dentro
       datos_especificos: {
-        id_organizador: req.body.id_organizador || '',
         
-        // Categoría (se llenará automáticamente o desde frontend)
-        categoria: req.body.id_categoria ? {
-          id_categoria: req.body.id_categoria,
-          nombre_categoria: req.body.nombre_categoria || ''
-        } : null,
-        
-        // Documentos (rutas de archivos)
+        // 1. Documentos (Usamos las URLs de Cloudinary, NO los paths locales)
         documentos: {
-          permiso_tutor: files?.permiso_tutor?.[0]?.path || '',
-          ine_tutor: files?.ine_tutor?.[0]?.path || '',
-          acta_nacimiento: files?.acta_nacimiento?.[0]?.path || '',
-          boleta_calificacion: files?.boleta_calificacion?.[0]?.path || '',
-          RUA: files?.RUA?.[0]?.path || ''
+          permiso_tutor: urlsDocumentos.permiso_tutor,
+          ine_tutor: urlsDocumentos.ine_tutor,
+          acta_nacimiento: urlsDocumentos.acta_nacimiento,
+          boleta_calificacion: urlsDocumentos.boleta_calificacion,
+          RUA: urlsDocumentos.RUA
         },
-        
-        // Datos del tutor
-        datos_tutor: req.body.datos_tutor_nombre_completo ? {
+
+        // 2. Datos del Tutor
+        datos_tutor: {
           nombre_completo: req.body.datos_tutor_nombre_completo,
           telefono: req.body.datos_tutor_telefono,
           correo: req.body.datos_tutor_correo,
           parentesco: req.body.datos_tutor_parentesco
-        } : {},
-        
-        // Estadísticas por defecto
-        estadisticas_generales: {
-          total_partidos_jugados: 0,
-          total_goles: 0,
-          total_asistencias: 0,
-          total_faltas: 0,
-          total_tarjetas_amarillas: 0,
-          total_tarjetas_rojas: 0,
-          minutos_jugados: 0
+        },
+
+        // 3. Categoría
+        categoria: {
+          id_categoria: req.body.id_categoria
         },
         
-        estadisticas_por_equipo: [],
-        historial_numeros: [],
-        estado: 'activo'
-      },
-      
-      // Configuración de seguridad
-      configuracion_seguridad: {
-        debe_cambiar_contraseña: true
-      },
-      
-      estado: 'activo'
+        // Inicializamos estadísticas en 0 si es necesario
+        estadisticas_generales: {
+            goles: 0,
+            tarjetas_amarillas: 0,
+            tarjetas_rojas: 0,
+            partidos_jugados: 0
+        }
+      }
     };
-    
-    // 🆕 Si NO viene id_categoria desde frontend, agregar marcador para asignación automática
-    if (!req.body.datos_especificos.categoria) {
-      req.body.datos_especificos.categoria = null; // Será asignado automáticamente
-      console.log('⚠️ Categoría será asignada automáticamente por el servicio');
-    }
-    
-    console.log('📤 Body RECONSTRUIDO COMPLETO:');
-    console.log(JSON.stringify(req.body, null, 2));
-    
+
+    console.log('📤 Body Final para registrarUsuario:', JSON.stringify(req.body, null, 2));
+
+    // 3. Llamar a la función genérica de registro
+    // Esta función guardará el objeto req.body que acabamos de construir
     await registrarUsuario(req, res);
-    
+
   } catch (error: any) {
     console.error('❌ Error en registrarParticipante:', error);
-    console.error('Stack trace:', error.stack);
-    
     res.status(500).json({
       success: false,
       message: 'Error al procesar datos del participante',

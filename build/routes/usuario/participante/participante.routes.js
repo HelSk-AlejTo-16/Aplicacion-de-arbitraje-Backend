@@ -16,7 +16,7 @@ class ParticipanteRoutes {
         // RUTAS ESPECÍFICAS (Deben ir PRIMERO)
         // -----------------------------------------------------------
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
-        this.router.get('/minimal', getParticipante_controller_1.obtenerTodosLosParticipantes);
+        this.router.get('/minimal', getParticipante_controller_1.obtenerTodosLosParticipantes, auth_middleware_1.requirePropiaCuentaOAdmin);
         // Búsquedas específicas
         this.router.get('/correo/:correo', getParticipante_controller_1.obtenerPorCorreo);
         this.router.get('/curp/:curp', getParticipante_controller_1.obtenerPorCURP);
