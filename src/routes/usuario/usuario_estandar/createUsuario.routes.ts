@@ -9,6 +9,8 @@ import {
   registrarArbitro,
   registrarObservador
 } from '../../../controllers/usuario/create/createUsuario.controller';
+import { verificarTokenMiddleware,
+    requireOrganizador, } from '../../../middleware/auth/auth.middleware';
 
 // Configura multer aquí o importa desde un archivo de configuración
 const storage = multer.diskStorage({
@@ -35,7 +37,7 @@ class UsuarioRoutes {
 
     config(): void {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo', registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo',requireOrganizador, registrarUsuario);
         
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/observador/registrar', registrarObservador);
@@ -54,6 +56,7 @@ class UsuarioRoutes {
         );
         
         this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);
+
     }
 }
 
