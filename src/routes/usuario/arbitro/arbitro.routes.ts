@@ -1,7 +1,9 @@
 
 import { Router } from 'express';
 import { actualizarArbitro } from '../../../controllers/usuario/Arbitro/actualizarArbitro.controller';
-import { verificarTokenMiddleware } from '../../../middleware/auth/auth.middleware';
+import { verificarTokenMiddleware,
+    requireOrganizador,
+requirePropiaCuentaOAdmin } from '../../../middleware/auth/auth.middleware';
 import { registrarArbitro } from '../../../controllers/usuario/create/createUsuario.controller';
 
 import {
@@ -26,16 +28,16 @@ class ArbitroRoutes {
     config(): void {
 
         // Actualizar arbitro existente (por ID)
-        this.router.put('/arbitros/:id', actualizarArbitro);
+        this.router.put('/arbitros/:id',requireOrganizador, actualizarArbitro);
 
 
         //Rutas Get
-        this.router.get('/arbitros', obtenerTodosLosArbitros);
-        this.router.get('/arbitros/:id', obtenerPorId);
-        this.router.post('/arbitros/registrar', registrarArbitro);
-        this.router.get('/arbitros/clave/:clave_organizacion/paginado', obtenerPorClaveOrganizacionPaginado);
-        this.router.get('/arbitros/verificar-correo/:correo', obtenerPorCorreo);
-        this.router.get('/arbitros/verificar-curp/:curp', obtenerPorCURP);
+        this.router.get('/arbitros',requirePropiaCuentaOAdmin, obtenerTodosLosArbitros);
+        this.router.get('/arbitros/:id',requirePropiaCuentaOAdmin, obtenerPorId);
+        this.router.post('/arbitros/registrar',requireOrganizador, registrarArbitro);
+        this.router.get('/arbitros/clave/:clave_organizacion/paginado',requireOrganizador, obtenerPorClaveOrganizacionPaginado);
+        this.router.get('/arbitros/verificar-correo/:correo',requireOrganizador, obtenerPorCorreo);
+        this.router.get('/arbitros/verificar-curp/:curp',requireOrganizador, obtenerPorCURP);
     }
 }
 const arbitroRoutes = new ArbitroRoutes();

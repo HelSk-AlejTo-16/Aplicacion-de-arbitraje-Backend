@@ -136,6 +136,36 @@ export const requireMismaOrganizacion = (req: Request, res: Response, next: Next
 };
 
 /**
+ * Middleware para verificar si el usuario es dueño de su cuenta o si es organizador
+ */
+export const requirePropiaCuentaOAdmin = (req: Request, res: Response, next: NextFunction) => {
+  // 1. Asegurarnos que ya pasó por verificarTokenMiddleware
+  if (!req.usuario) {
+    return res.status(401).json({ success: false, error: 'No autenticado' });
+  }
+
+  const idDelToken = req.usuario.usuarioId;
+  const rolDelUsuario = req.usuario.tipo;
+  const idAfectado = req.params.id; // El ID que viene en la URL (/desactivar/:id)
+
+
+  // A) Si es Organizador (o Admin), puede borrar a quien sea.
+  if (rolDelUsuario === 'organizador') {
+    return next();
+  }
+
+  // B) Si no es jefe, verificamos si es SU propia cuenta.
+  if (idDelToken === idAfectado) {
+    return next();
+  }
+
+  // 3. Si no cumple ninguna, bloqueamos
+  return res.status(403).json({ 
+    success: false, 
+    error: 'No tienes permiso para modificar esta cuenta.' 
+  });
+};
+/**
  * Middleware para verificar permisos de administrador/organizador
  */
 export const requireOrganizador = [

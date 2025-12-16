@@ -7,7 +7,9 @@ import { obtenerPorClaveOrganizacion,
      obtenerPorNombre, 
      obtenerTodosLosEquipos } from '../../controllers/equipo/get/getEquipo.controller';
 import { actualizarDatosEquipo, actualizarJugador, agregarJugador, eliminarJugador } from '../../controllers/equipo/update/putEquipo.controller';
-
+import { verificarTokenMiddleware,
+    requireOrganizador,
+requirePropiaCuentaOAdmin } from '../../middleware/auth/auth.middleware';
 // routes/usuario.routes.ts
 import { Router } from 'express';
 
@@ -22,24 +24,24 @@ class EquipoRoutes {
 
     config(): void {
         //Registro de equipo.
-       this.router.post('/equipo/registrar', crearEquipo);
+       this.router.post('/equipo/registrar',requireOrganizador, crearEquipo);
         //Ver todos los equipos.
-       this.router.get('/equipo/', obtenerTodosLosEquipos);
+       this.router.get('/equipo/',requirePropiaCuentaOAdmin, obtenerTodosLosEquipos);
         //Ver todos los equipos id.
-       this.router.get('/equipo/id/:id',obtenerPorId);
+       this.router.get('/equipo/id/:id',requirePropiaCuentaOAdmin,obtenerPorId);
         //Ver equipos por clave.
-       this.router.get('/equipo/clave/:clave_organizacion',obtenerPorClaveOrganizacion);
+       this.router.get('/equipo/clave/:clave_organizacion',requirePropiaCuentaOAdmin,obtenerPorClaveOrganizacion);
         //Ver equipos por nombre
-       this.router.get('/equipo/nombre/:nombre',obtenerPorNombre);
+       this.router.get('/equipo/nombre/:nombre',requirePropiaCuentaOAdmin,obtenerPorNombre);
         //Ver equipos por claves del organizador.
-       this.router.get('/equipo/organizador/:id',obtenerPorClaveOrganizacions);
+       this.router.get('/equipo/organizador/:id',requirePropiaCuentaOAdmin,obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
-       this.router.get('/equipo/entrenador/:id',obtenerPorIdEntrenador);
+       this.router.get('/equipo/entrenador/:id',requirePropiaCuentaOAdmin,obtenerPorIdEntrenador);
 
 
        ///Update.
 
-       this.router.put('/equipo/:identificador', actualizarDatosEquipo);
+       this.router.put('/equipo/:identificador',requirePropiaCuentaOAdmin, actualizarDatosEquipo);
      
           // Gestión de jugadores
     /*this.router.post('/equipo/:identificador/jugador', agregarJugador);
@@ -48,25 +50,25 @@ class EquipoRoutes {
 
     // ==================== DELETE ====================
     // Soft delete (desactivar)
-    this.router.patch('/equipo/:identificador/desactivar', desactivarEquipo);
+    this.router.patch('/equipo/:identificador/desactivar',requirePropiaCuentaOAdmin, desactivarEquipo);
     
     // Reactivar equipo
-    this.router.patch('/equipo/:identificador/reactivar', reactivarEquipo);
+    this.router.patch('/equipo/:identificador/reactivar',requirePropiaCuentaOAdmin, reactivarEquipo);
     
     // Hard delete (eliminar permanentemente)
-    this.router.delete('/equipo/:identificador/eliminar', eliminarPermanentemente);
+    this.router.delete('/equipo/:identificador/eliminar',requirePropiaCuentaOAdmin, eliminarPermanentemente);
     
     // Estado de eliminación de un equipo
-    this.router.get('/equipo/:identificador/estado-eliminacion', obtenerEstadoEliminacion);
+    this.router.get('/equipo/:identificador/estado-eliminacion',requirePropiaCuentaOAdmin, obtenerEstadoEliminacion);
     
     // Equipos próximos a eliminarse (admin)
-    this.router.get('/equipos/proximos-a-eliminar', obtenerEquiposProximosAEliminar);
+    this.router.get('/equipos/proximos-a-eliminar',requireOrganizador, obtenerEquiposProximosAEliminar);
     
     // Estadísticas de eliminación (admin)
-    this.router.get('/equipos/estadisticas-eliminacion', obtenerEstadisticasEliminacion);
+    this.router.get('/equipos/estadisticas-eliminacion', requireOrganizador, obtenerEstadisticasEliminacion);
     
     // Ejecutar limpieza de equipos vencidos (cron job / admin)
-    this.router.post('/equipos/limpiar-vencidos', eliminarEquiposVencidos);
+    this.router.post('/equipos/limpiar-vencidos',requireOrganizador, eliminarEquiposVencidos);
 
 }
 }
