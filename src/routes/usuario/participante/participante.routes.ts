@@ -1,36 +1,40 @@
 import { Router } from "express";
 import { registrarParticipante } from "../../../controllers/usuario/create/createUsuario.controller";
 import { uploadDocumentosParticipante } from "../../../middleware/upload/upload.middleware";
-import { obtenerTodosLosParticipantes,obtenerPorCorreo,obtenerPorCURP,
-    obtenerPorClaveOrganizacionPaginado
+import {
+    obtenerTodosLosParticipantes, obtenerPorCorreo, obtenerPorCURP,
+    obtenerPorClaveOrganizacionPaginado, obtenerPorId
 } from "../../../controllers/usuario/Participante/getParticipante.controller";
 import { actualizarParticipante } from "../../../controllers/usuario/Participante/putParticipante.controller";
-import { verificarTokenMiddleware,
-    requireOrganizador,requirePropiaCuentaOAdmin } from '../../../middleware/auth/auth.middleware';
+import {
+    verificarTokenMiddleware,
+    requireOrganizador, requirePropiaCuentaOAdmin
+} from '../../../middleware/auth/auth.middleware';
 
 
-class ParticipanteRoutes{
+class ParticipanteRoutes {
     public router: Router = Router();
 
-    constructor(){
+    constructor() {
         this.config();
     }
 
-config(): void{
-//
-//this.router.post('/participante')
-// -----------------------------------------------------------
+    config(): void {
+        //
+        //this.router.post('/participante')
+        // -----------------------------------------------------------
         // RUTAS ESPECÍFICAS (Deben ir PRIMERO)
         // -----------------------------------------------------------
 
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
         this.router.get('/minimal', obtenerTodosLosParticipantes);
 
-      
+
 
         // Búsquedas específicas
         this.router.get('/correo/:correo', obtenerPorCorreo);
         this.router.get('/curp/:curp', obtenerPorCURP);
+        this.router.get('/:id', obtenerPorId);
 
         // -----------------------------------------------------------
         // RUTAS GENERALES
@@ -38,15 +42,9 @@ config(): void{
 
         // Listado Paginado Principal
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
-        this.router.get('/', obtenerPorClaveOrganizacionPaginado);
-  
-    
-    
-  
-
-
-    this.router.put('/:id',requireOrganizador, actualizarParticipante);
-}
+        this.router.get('/clave/paginado', obtenerPorClaveOrganizacionPaginado);
+        this.router.put('/:id', requireOrganizador, actualizarParticipante);
+    }
 }
 const participanteRoutes = new ParticipanteRoutes();
 export default participanteRoutes.router;

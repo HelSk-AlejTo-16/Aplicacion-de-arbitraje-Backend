@@ -143,7 +143,7 @@ class UsuarioService {
     /**
      * Obtener datos específicos según el tipo
      */
-    obtenerDatosEspecificos(tipo, datos) {
+    async obtenerDatosEspecificos(tipo, datos) {
         const mapeos = {
             organizador: {
                 datos_organizacion: datos.datos_organizacion,
@@ -153,7 +153,7 @@ class UsuarioService {
             participante: {
                 documentos: datos.documentos,
                 datos_tutor: datos.datos_tutor,
-                categoria: findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datos),
+                categoria: await findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datos),
             },
             entrenador: {
                 certificaciones: datos.certificaciones,

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const getParticipante_controller_1 = require("../../../controllers/usuario/Participante/getParticipante.controller");
 const putParticipante_controller_1 = require("../../../controllers/usuario/Participante/putParticipante.controller");
+const auth_middleware_1 = require("../../../middleware/auth/auth.middleware");
 class ParticipanteRoutes {
     constructor() {
         this.router = (0, express_1.Router)();
@@ -11,13 +12,22 @@ class ParticipanteRoutes {
     config() {
         //
         //this.router.post('/participante')
-        // GET - Listar todos
-        this.router.get('/', getParticipante_controller_1.listarParticipantes);
-        // GET - Listar por categoría
-        this.router.get('/categoria/:id_categoria', getParticipante_controller_1.listarPorCategoria);
-        // GET - Obtener por ID (al final para que no interfiera)
-        this.router.get('/:id', getParticipante_controller_1.obtenerParticipantePorId);
-        this.router.put('/:id', putParticipante_controller_1.actualizarParticipante);
+        // -----------------------------------------------------------
+        // RUTAS ESPECÍFICAS (Deben ir PRIMERO)
+        // -----------------------------------------------------------
+        // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
+        this.router.get('/minimal', getParticipante_controller_1.obtenerTodosLosParticipantes);
+        // Búsquedas específicas
+        this.router.get('/correo/:correo', getParticipante_controller_1.obtenerPorCorreo);
+        this.router.get('/curp/:curp', getParticipante_controller_1.obtenerPorCURP);
+        this.router.get('/:id', getParticipante_controller_1.obtenerPorId);
+        // -----------------------------------------------------------
+        // RUTAS GENERALES
+        // -----------------------------------------------------------
+        // Listado Paginado Principal
+        // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
+        this.router.get('/clave/paginado', getParticipante_controller_1.obtenerPorClaveOrganizacionPaginado);
+        this.router.put('/:id', auth_middleware_1.requireOrganizador, putParticipante_controller_1.actualizarParticipante);
     }
 }
 const participanteRoutes = new ParticipanteRoutes();

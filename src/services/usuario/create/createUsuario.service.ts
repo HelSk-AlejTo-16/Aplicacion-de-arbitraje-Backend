@@ -60,7 +60,7 @@ class UsuarioService {
             await EmailService.enviarCorreoBienvenida(
                 datos.datos_personales.correo,
                 datos.datos_personales.nombre,
-                passwordTemporal 
+                passwordTemporal
             );
 
 
@@ -78,7 +78,7 @@ class UsuarioService {
     private async validarParticipanteAdicional(datos: any): Promise<void> {
         // Validación completa con categoría (edad + género + categoría activa)
         const validacionCategoria = await ParticipanteValidator.validarConCategoria(datos);
-        
+
         if (!validacionCategoria.valido) {
             throw new Error(validacionCategoria.errores?.join(' | '));
         }
@@ -167,7 +167,7 @@ class UsuarioService {
     /**
      * Obtener datos específicos según el tipo
      */
-    private obtenerDatosEspecificos(tipo: TipoUsuario, datos: any): any {
+    private async obtenerDatosEspecificos(tipo: TipoUsuario, datos: any): Promise<any> {
         const mapeos: { [key in TipoUsuario]: any } = {
             organizador: {
                 datos_organizacion: datos.datos_organizacion,
@@ -177,7 +177,7 @@ class UsuarioService {
             participante: {
                 documentos: datos.documentos,
                 datos_tutor: datos.datos_tutor,
-                categoria:  CategoriaAutoService.encontrarCategoriaAuto(datos),
+                categoria: await CategoriaAutoService.encontrarCategoriaAuto(datos),
             },
             entrenador: {
                 certificaciones: datos.certificaciones,
@@ -194,6 +194,7 @@ class UsuarioService {
 
         return mapeos[tipo];
     }
+
 
     /**
      * Guardar usuario en la base de datos
