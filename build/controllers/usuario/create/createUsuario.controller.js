@@ -89,60 +89,110 @@ exports.registrarObservador = registrarObservador;
 const registrarParticipante = async (req, res) => {
     try {
         console.log('🟢 PARTICIPANTE - Ejecutando código TypeScript actualizado');
-        console.log('📥 Body ORIGINAL:', JSON.stringify(req.body, null, 2));
-        req.params.tipo = 'participante';
+        // Depurar lo que llega
+        console.log('📥 Body RAW recibido:', req.body);
+        console.log('📥 Body keys:', Object.keys(req.body));
         const files = req.files;
-        console.log('📎 Files:', files);
-        // 🆕 Si ya tiene la estructura correcta (JSON), NO reconstruir
+        console.log('📎 Files recibidos:', files ? 'SÍ' : 'NO');
+        if (files) {
+            console.log('📎 File names:', Object.keys(files));
+        }
+        req.params.tipo = 'participante';
+        // 🆕 Si ya viene estructurado (JSON), usar directamente
         if (req.body.datos_personales && typeof req.body.datos_personales === 'object') {
             console.log('✅ Body ya viene estructurado (JSON), usando directamente');
             await (0, exports.registrarUsuario)(req, res);
             return;
         }
-        // 🆕 Si viene plano (form-data), reconstruir
-        console.log('🔄 Body plano (form-data), reconstruyendo...');
+        // 🆕 Si viene plano (form-data), reconstruir COMPLETO
+        console.log('🔄 Body plano (form-data), reconstruyendo estructura completa...');
+        // Mapear campos planos a estructura completa
         req.body = {
+            tipo: 'participante',
+            clave_organizacion: req.body.clave_organizacion || '',
+            // Datos personales completos
             datos_personales: {
-                nombre: req.body.nombre,
-                apellido_p: req.body.apellido_paterno,
-                apellido_m: req.body.apellido_materno,
-                fecha_nacimiento: req.body.fecha_nacimiento,
-                genero: req.body.genero,
-                telefono: req.body.telefono,
-                correo: req.body.correo,
-                curp: req.body.curp,
-                calle: req.body.calle,
-                numero_exterior: req.body.numero_exterior,
-                numero_interior: req.body.numero_interior,
-                colonia: req.body.colonia,
-                municipio: req.body.municipio,
-                estado: req.body.estado,
-                pais: req.body.pais || 'México',
-                codigo_postal: req.body.codigo_postal
+                nombre: req.body.nombre || '',
+                apellido_p: req.body.apellido_paterno || '',
+                apellido_m: req.body.apellido_materno || '',
+                fecha_nacimiento: req.body.fecha_nacimiento || '',
+                curp: req.body.curp || '',
+                correo: req.body.correo || '',
+                telefono: req.body.telefono || '',
+                sexo: req.body.genero === 'masculino' ? 'M' : 'F', // Convertir a M/F
+                lugar_nacimiento: req.body.lugar_nacimiento || req.body.municipio || '',
+                foto: req.body.foto || 'base64_placeholder',
+                // Lugar de residencia (objeto anidado)
+                lugar_residencia: {
+                    cp: req.body.codigo_postal || '',
+                    calle: req.body.calle || '',
+                    colonia: req.body.colonia || '',
+                    municipio: req.body.municipio || '',
+                    estado: req.body.estado || '',
+                    pais: req.body.pais || 'México'
+                }
             },
-            clave_organizacion: req.body.clave_organizacion,
-            documentos: {
-                permiso_tutor: files?.permiso_tutor?.[0]?.path || '',
-                ine_tutor: files?.ine_tutor?.[0]?.path || '',
-                acta_nacimiento: files?.acta_nacimiento?.[0]?.path || '',
-                boleta_calificacion: files?.boleta_calificacion?.[0]?.path || '',
-                RUA: files?.RUA?.[0]?.path || ''
+            // Configuración por defecto
+            configuracion: {
+                notificaciones_email: true,
+                tema_oscuro: false,
+                idioma: 'es'
             },
-            datos_tutor: {
-                nombre_completo: req.body.datos_tutor_nombre_completo,
-                telefono: req.body.datos_tutor_telefono,
-                correo: req.body.datos_tutor_correo,
-                parentesco: req.body.datos_tutor_parentesco
+            // Datos específicos del participante
+            datos_especificos: {
+                id_organizador: req.body.id_organizador || '',
+                // Categoría (se llenará automáticamente o desde frontend)
+                categoria: req.body.id_categoria ? {
+                    id_categoria: req.body.id_categoria,
+                    nombre_categoria: req.body.nombre_categoria || ''
+                } : null,
+                // Documentos (rutas de archivos)
+                documentos: {
+                    permiso_tutor: files?.permiso_tutor?.[0]?.path || '',
+                    ine_tutor: files?.ine_tutor?.[0]?.path || '',
+                    acta_nacimiento: files?.acta_nacimiento?.[0]?.path || '',
+                    boleta_calificacion: files?.boleta_calificacion?.[0]?.path || '',
+                    RUA: files?.RUA?.[0]?.path || ''
+                },
+                // Datos del tutor
+                datos_tutor: req.body.datos_tutor_nombre_completo ? {
+                    nombre_completo: req.body.datos_tutor_nombre_completo,
+                    telefono: req.body.datos_tutor_telefono,
+                    correo: req.body.datos_tutor_correo,
+                    parentesco: req.body.datos_tutor_parentesco
+                } : {},
+                // Estadísticas por defecto
+                estadisticas_generales: {
+                    total_partidos_jugados: 0,
+                    total_goles: 0,
+                    total_asistencias: 0,
+                    total_faltas: 0,
+                    total_tarjetas_amarillas: 0,
+                    total_tarjetas_rojas: 0,
+                    minutos_jugados: 0
+                },
+                estadisticas_por_equipo: [],
+                historial_numeros: [],
+                estado: 'activo'
             },
-            categoria: {
-                id_categoria: req.body.id_categoria
-            }
+            // Configuración de seguridad
+            configuracion_seguridad: {
+                debe_cambiar_contraseña: true
+            },
+            estado: 'activo'
         };
-        console.log('📤 Body RECONSTRUIDO:', JSON.stringify(req.body, null, 2));
+        // 🆕 Si NO viene id_categoria desde frontend, agregar marcador para asignación automática
+        if (!req.body.datos_especificos.categoria) {
+            req.body.datos_especificos.categoria = null; // Será asignado automáticamente
+            console.log('⚠️ Categoría será asignada automáticamente por el servicio');
+        }
+        console.log('📤 Body RECONSTRUIDO COMPLETO:');
+        console.log(JSON.stringify(req.body, null, 2));
         await (0, exports.registrarUsuario)(req, res);
     }
     catch (error) {
-        console.error('Error en registrarParticipante:', error);
+        console.error('❌ Error en registrarParticipante:', error);
+        console.error('Stack trace:', error.stack);
         res.status(500).json({
             success: false,
             message: 'Error al procesar datos del participante',
@@ -151,6 +201,7 @@ const registrarParticipante = async (req, res) => {
     }
 };
 exports.registrarParticipante = registrarParticipante;
+;
 const registrarEntrenador = async (req, res) => {
     req.params.tipo = 'entrenador';
     await (0, exports.registrarUsuario)(req, res);

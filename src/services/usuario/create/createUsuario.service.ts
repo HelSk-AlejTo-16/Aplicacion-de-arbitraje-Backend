@@ -12,6 +12,7 @@ import ArbitroValidator from '../validators/ArbitroValidator';
 import IdentificadorGenerator from './generators/IdentificadorGenerator';
 import EmailService from '../../passwordRecovery/Email.service';
 import ObservadorValidator from '../validators/ObservadorValidator';
+import { CategoriaAutoService } from '../../categoria/get/findCategoriaAuto.service';
 
 class UsuarioService {
     /**
@@ -24,6 +25,7 @@ class UsuarioService {
         await this.validarDatosComunes(datos);
 
         // 2. Validaciones específicas
+        console.log(datos);
         this.validarDatosEspecificos(tipo, datos);
 
         // 3. Generar identificador
@@ -175,7 +177,7 @@ class UsuarioService {
             participante: {
                 documentos: datos.documentos,
                 datos_tutor: datos.datos_tutor,
-                categoria: datos.categoria
+                categoria:  CategoriaAutoService.encontrarCategoriaAuto(datos),
             },
             entrenador: {
                 certificaciones: datos.certificaciones,

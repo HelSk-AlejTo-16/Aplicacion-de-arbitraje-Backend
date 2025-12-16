@@ -118,11 +118,11 @@ class ParticipanteValidator {
     validarDatosParticipante(datos) {
         const errores = [];
         // Validar documentos
-        this.validarDocumentos(datos.documentos, errores);
+        this.validarDocumentos(datos.datos_especificos.documentos, errores);
         // Validar datos del tutor
-        this.validarDatosTutor(datos.datos_tutor, errores);
+        this.validarDatosTutor(datos.datos_especificos.datos_tutor, errores);
         // Validar categoría (solo formato)
-        this.validarFormatoCategoria(datos.categoria, errores);
+        // this.validarFormatoCategoria(datos.categoria, errores);
         return {
             valido: errores.length === 0,
             errores: errores.length > 0 ? errores : undefined

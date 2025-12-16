@@ -16,6 +16,7 @@ const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidat
 const IdentificadorGenerator_1 = __importDefault(require("./generators/IdentificadorGenerator"));
 const Email_service_1 = __importDefault(require("../../passwordRecovery/Email.service"));
 const ObservadorValidator_1 = __importDefault(require("../validators/ObservadorValidator"));
+const findCategoriaAuto_service_1 = require("../../categoria/get/findCategoriaAuto.service");
 class UsuarioService {
     /**
      * Método principal para crear cualquier tipo de usuario
@@ -25,6 +26,7 @@ class UsuarioService {
         // 1. Validaciones comunes
         await this.validarDatosComunes(datos);
         // 2. Validaciones específicas
+        console.log(datos);
         this.validarDatosEspecificos(tipo, datos);
         // 3. Generar identificador
         var identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
@@ -151,7 +153,7 @@ class UsuarioService {
             participante: {
                 documentos: datos.documentos,
                 datos_tutor: datos.datos_tutor,
-                categoria: datos.categoria
+                categoria: findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datos),
             },
             entrenador: {
                 certificaciones: datos.certificaciones,
