@@ -205,7 +205,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
-};
+};;
 
 export const registrarEntrenador = async (req: Request, res: Response): Promise<void> => {
   req.params.tipo = 'entrenador';

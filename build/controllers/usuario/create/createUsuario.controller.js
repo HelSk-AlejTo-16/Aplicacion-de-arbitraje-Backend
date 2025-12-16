@@ -184,6 +184,7 @@ const registrarParticipante = async (req, res) => {
     }
 };
 exports.registrarParticipante = registrarParticipante;
+;
 const registrarEntrenador = async (req, res) => {
     req.params.tipo = 'entrenador';
     await (0, exports.registrarUsuario)(req, res);
