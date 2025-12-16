@@ -10,7 +10,7 @@ import {
 } from '../../../controllers/usuario/create/createUsuario.controller';
 import { verificarTokenMiddleware,
     requireOrganizador, } from '../../../middleware/auth/auth.middleware';
-
+import {uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
 class UsuarioRoutes {
     public router: Router = Router();
     
@@ -25,7 +25,7 @@ class UsuarioRoutes {
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/observador/registrar',requireOrganizador, registrarObservador);
         this.router.post('/usuarios/organizador/registrar',requireOrganizador, registrarOrganizador);
-        this.router.post('/usuarios/participante/registrar',requireOrganizador, registrarParticipante);
+        this.router.post('/usuarios/participante/registrar',requireOrganizador,uploadDocumentosParticipante, registrarParticipante);
         this.router.post('/usuarios/entrenador/registrar',requireOrganizador, registrarEntrenador);
  
     }

@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.requireCualquieraDe = exports.requireArbitro = exports.requireEntrenador = exports.requireParticipante = exports.requireOrganizador = exports.requireMismaOrganizacion = exports.requireTipoUsuario = exports.verificarTokenMiddleware = void 0;
+exports.requireCualquieraDe = exports.requireArbitro = exports.requireEntrenador = exports.requireParticipante = exports.requireOrganizador = exports.requirePropiaCuentaOAdmin = exports.requireMismaOrganizacion = exports.requireTipoUsuario = exports.verificarTokenMiddleware = void 0;
 const login_user_service_1 = __importDefault(require("../../services/loginService/login_user.service"));
 const verificarTokenMiddleware = async (req, res, next) => {
     try {
@@ -107,6 +107,32 @@ const requireMismaOrganizacion = (req, res, next) => {
     next();
 };
 exports.requireMismaOrganizacion = requireMismaOrganizacion;
+/**
+ * Middleware para verificar si el usuario es dueño de su cuenta o si es organizador
+ */
+const requirePropiaCuentaOAdmin = (req, res, next) => {
+    // 1. Asegurarnos que ya pasó por verificarTokenMiddleware
+    if (!req.usuario) {
+        return res.status(401).json({ success: false, error: 'No autenticado' });
+    }
+    const idDelToken = req.usuario.usuarioId;
+    const rolDelUsuario = req.usuario.tipo;
+    const idAfectado = req.params.id; // El ID que viene en la URL (/desactivar/:id)
+    // A) Si es Organizador (o Admin), puede borrar a quien sea.
+    if (rolDelUsuario === 'organizador') {
+        return next();
+    }
+    // B) Si no es jefe, verificamos si es SU propia cuenta.
+    if (idDelToken === idAfectado) {
+        return next();
+    }
+    // 3. Si no cumple ninguna, bloqueamos
+    return res.status(403).json({
+        success: false,
+        error: 'No tienes permiso para modificar esta cuenta.'
+    });
+};
+exports.requirePropiaCuentaOAdmin = requirePropiaCuentaOAdmin;
 /**
  * Middleware para verificar permisos de administrador/organizador
  */

@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.registrarArbitro = exports.registrarEntrenador = exports.registrarParticipante = exports.registrarObservador = exports.registrarOrganizador = exports.registrarUsuario = void 0;
 const createUsuario_service_1 = __importDefault(require("../../../services/usuario/create/createUsuario.service"));
+const cloudinary_service_1 = require("../../../services/cloudinary/cloudinary.service");
 const registrarUsuario = async (req, res) => {
     try {
         const { tipo } = req.params;
@@ -88,29 +89,47 @@ exports.registrarObservador = registrarObservador;
 // 🆕 Modificado para manejar archivos
 const registrarParticipante = async (req, res) => {
     try {
-        console.log('🟢 PARTICIPANTE - Ejecutando código TypeScript actualizado');
-        console.log('📥 Body ORIGINAL:', JSON.stringify(req.body, null, 2));
-        req.params.tipo = 'participante';
+        console.log('🟢 PARTICIPANTE - Procesando Registro con Cloudinary');
+        // 1. Procesar Archivos con Cloudinary
+        // -----------------------------------------------------
         const files = req.files;
-        console.log('📎 Files:', files);
-        // 🆕 Si ya tiene la estructura correcta (JSON), NO reconstruir
-        if (req.body.datos_personales && typeof req.body.datos_personales === 'object') {
-            console.log('✅ Body ya viene estructurado (JSON), usando directamente');
-            await (0, exports.registrarUsuario)(req, res);
-            return;
-        }
-        // 🆕 Si viene plano (form-data), reconstruir
-        console.log('🔄 Body plano (form-data), reconstruyendo...');
+        const urlsDocumentos = {};
+        let urlFotoPerfil = '';
+        // Función helper para subir solo si el archivo existe
+        const subirSiExiste = async (campo, carpeta) => {
+            if (files && files[campo] && files[campo][0]) {
+                console.log(`📤 Subiendo ${campo} a Cloudinary...`);
+                const resultado = await cloudinary_service_1.CloudinaryService.subirArchivo(files[campo][0].path, carpeta);
+                return resultado.url;
+            }
+            return ''; // Retorna string vacío si no hay archivo
+        };
+        // Subida paralela (opcional, pero recomendado si son muchos) o secuencial
+        urlFotoPerfil = await subirSiExiste('foto', 'participantes/fotos');
+        urlsDocumentos.permiso_tutor = await subirSiExiste('permiso_tutor', 'participantes/documentos');
+        urlsDocumentos.ine_tutor = await subirSiExiste('ine_tutor', 'participantes/documentos');
+        urlsDocumentos.acta_nacimiento = await subirSiExiste('acta_nacimiento', 'participantes/documentos');
+        urlsDocumentos.boleta_calificacion = await subirSiExiste('boleta_calificacion', 'participantes/documentos');
+        urlsDocumentos.RUA = await subirSiExiste('RUA', 'participantes/documentos');
+        // 2. Reconstrucción del Body (Form-Data a Estructura de Modelo)
+        // -----------------------------------------------------
+        console.log('🔄 Reconstruyendo req.body con URLs de Cloudinary...');
+        // NOTA: Sobreescribimos req.body completamente con la estructura que espera tu modelo Mongoose
         req.body = {
+            tipo: 'participante', // Forzamos el tipo
+            clave_organizacion: req.body.clave_organizacion, // Dato raíz
             datos_personales: {
                 nombre: req.body.nombre,
-                apellido_p: req.body.apellido_paterno,
+                apellido_p: req.body.apellido_paterno, // Asegúrate que el frontend mande 'apellido_paterno'
                 apellido_m: req.body.apellido_materno,
                 fecha_nacimiento: req.body.fecha_nacimiento,
                 genero: req.body.genero,
                 telefono: req.body.telefono,
                 correo: req.body.correo,
                 curp: req.body.curp,
+                // Foto de perfil obtenida de Cloudinary
+                foto: urlFotoPerfil,
+                // Dirección (si viene desglosada)
                 calle: req.body.calle,
                 numero_exterior: req.body.numero_exterior,
                 numero_interior: req.body.numero_interior,
@@ -120,29 +139,43 @@ const registrarParticipante = async (req, res) => {
                 pais: req.body.pais || 'México',
                 codigo_postal: req.body.codigo_postal
             },
-            clave_organizacion: req.body.clave_organizacion,
-            documentos: {
-                permiso_tutor: files?.permiso_tutor?.[0]?.path || '',
-                ine_tutor: files?.ine_tutor?.[0]?.path || '',
-                acta_nacimiento: files?.acta_nacimiento?.[0]?.path || '',
-                boleta_calificacion: files?.boleta_calificacion?.[0]?.path || '',
-                RUA: files?.RUA?.[0]?.path || ''
-            },
-            datos_tutor: {
-                nombre_completo: req.body.datos_tutor_nombre_completo,
-                telefono: req.body.datos_tutor_telefono,
-                correo: req.body.datos_tutor_correo,
-                parentesco: req.body.datos_tutor_parentesco
-            },
-            categoria: {
-                id_categoria: req.body.id_categoria
+            // IMPORTANTE: Todo lo exclusivo del participante va aquí dentro
+            datos_especificos: {
+                // 1. Documentos (Usamos las URLs de Cloudinary, NO los paths locales)
+                documentos: {
+                    permiso_tutor: urlsDocumentos.permiso_tutor,
+                    ine_tutor: urlsDocumentos.ine_tutor,
+                    acta_nacimiento: urlsDocumentos.acta_nacimiento,
+                    boleta_calificacion: urlsDocumentos.boleta_calificacion,
+                    RUA: urlsDocumentos.RUA
+                },
+                // 2. Datos del Tutor
+                datos_tutor: {
+                    nombre_completo: req.body.datos_tutor_nombre_completo,
+                    telefono: req.body.datos_tutor_telefono,
+                    correo: req.body.datos_tutor_correo,
+                    parentesco: req.body.datos_tutor_parentesco
+                },
+                // 3. Categoría
+                categoria: {
+                    id_categoria: req.body.id_categoria
+                },
+                // Inicializamos estadísticas en 0 si es necesario
+                estadisticas_generales: {
+                    goles: 0,
+                    tarjetas_amarillas: 0,
+                    tarjetas_rojas: 0,
+                    partidos_jugados: 0
+                }
             }
         };
-        console.log('📤 Body RECONSTRUIDO:', JSON.stringify(req.body, null, 2));
+        console.log('📤 Body Final para registrarUsuario:', JSON.stringify(req.body, null, 2));
+        // 3. Llamar a la función genérica de registro
+        // Esta función guardará el objeto req.body que acabamos de construir
         await (0, exports.registrarUsuario)(req, res);
     }
     catch (error) {
-        console.error('Error en registrarParticipante:', error);
+        console.error('❌ Error en registrarParticipante:', error);
         res.status(500).json({
             success: false,
             message: 'Error al procesar datos del participante',

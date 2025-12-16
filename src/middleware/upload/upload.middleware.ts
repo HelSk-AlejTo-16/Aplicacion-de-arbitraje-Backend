@@ -43,9 +43,19 @@ export const uploadDocumentosParticipante = multer({
   },
   fileFilter: fileFilter
 }).fields([
+  { name: 'foto', maxCount: 1 },
   { name: 'permiso_tutor', maxCount: 1 },
   { name: 'ine_tutor', maxCount: 1 },
   { name: 'acta_nacimiento', maxCount: 1 },
   { name: 'boleta_calificacion', maxCount: 1 },
   { name: 'RUA', maxCount: 1 }
 ]);
+
+
+export const uploadDocumentosEquipo = multer({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024 // 5MB
+    },
+    fileFilter: fileFilter
+}).single('logo_equipo'); // <--- CAMBIO AQUÍ: Usa .single()
