@@ -11,23 +11,7 @@ import {
 } from '../../../controllers/usuario/create/createUsuario.controller';
 import { verificarTokenMiddleware,
     requireOrganizador, } from '../../../middleware/auth/auth.middleware';
-
-// Configura multer aquí o importa desde un archivo de configuración
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, './uploads/');
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + '-' + file.originalname);
-  }
-});
-
-const upload = multer({ 
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB
-});
-
+import {uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
 class UsuarioRoutes {
     public router: Router = Router();
     
@@ -40,6 +24,11 @@ class UsuarioRoutes {
         this.router.post('/usuarios/registrar/:tipo',requireOrganizador, registrarUsuario);
         
         // Rutas específicas para mejor semántica
+        this.router.post('/usuarios/observador/registrar',requireOrganizador, registrarObservador);
+        this.router.post('/usuarios/organizador/registrar',requireOrganizador, registrarOrganizador);
+        this.router.post('/usuarios/participante/registrar',requireOrganizador,uploadDocumentosParticipante, registrarParticipante);
+        this.router.post('/usuarios/entrenador/registrar',requireOrganizador, registrarEntrenador);
+ 
         this.router.post('/usuarios/observador/registrar', registrarObservador);
         this.router.post('/usuarios/organizador/registrar', registrarOrganizador);
         

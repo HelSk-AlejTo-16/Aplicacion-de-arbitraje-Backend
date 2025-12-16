@@ -7,6 +7,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const multer_1 = __importDefault(require("multer")); // Importa multer
 const createUsuario_controller_1 = require("../../../controllers/usuario/create/createUsuario.controller");
+const auth_middleware_1 = require("../../../middleware/auth/auth.middleware");
+const upload_middleware_1 = require("../../../middleware/upload/upload.middleware");
 // Configura multer aquí o importa desde un archivo de configuración
 const storage = multer_1.default.diskStorage({
     destination: (req, file, cb) => {
@@ -28,8 +30,12 @@ class UsuarioRoutes {
     }
     config() {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo', createUsuario_controller_1.registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarUsuario);
         // Rutas específicas para mejor semántica
+        this.router.post('/usuarios/observador/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarObservador);
+        this.router.post('/usuarios/organizador/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarOrganizador);
+        this.router.post('/usuarios/participante/registrar', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosParticipante, createUsuario_controller_1.registrarParticipante);
+        this.router.post('/usuarios/entrenador/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarEntrenador);
         this.router.post('/usuarios/observador/registrar', createUsuario_controller_1.registrarObservador);
         this.router.post('/usuarios/organizador/registrar', createUsuario_controller_1.registrarOrganizador);
         // IMPORTANTE: Agrega multer SOLO a la ruta de participantes

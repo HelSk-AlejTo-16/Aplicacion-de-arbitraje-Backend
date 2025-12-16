@@ -24,13 +24,13 @@ config(): void{
         // -----------------------------------------------------------
 
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
-        this.router.get('/minimal', obtenerTodosLosParticipantes);
+        this.router.get('/minimal', obtenerTodosLosParticipantes,requirePropiaCuentaOAdmin);
 
       
 
         // Búsquedas específicas
-        this.router.get('/correo/:correo', obtenerPorCorreo);
-        this.router.get('/curp/:curp', obtenerPorCURP);
+        this.router.get('/correo/:correo', obtenerPorCorreo,requirePropiaCuentaOAdmin);
+        this.router.get('/curp/:curp', obtenerPorCURP,requirePropiaCuentaOAdmin);
 
         // -----------------------------------------------------------
         // RUTAS GENERALES
@@ -38,7 +38,7 @@ config(): void{
 
         // Listado Paginado Principal
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
-        this.router.get('/', obtenerPorClaveOrganizacionPaginado);
+        this.router.get('/', obtenerPorClaveOrganizacionPaginado,requirePropiaCuentaOAdmin);
   
     
     

@@ -10,6 +10,8 @@ import { actualizarDatosEquipo, actualizarJugador, agregarJugador, eliminarJugad
 import { verificarTokenMiddleware,
     requireOrganizador,
 requirePropiaCuentaOAdmin } from '../../middleware/auth/auth.middleware';
+
+import {uploadDocumentosEquipo} from '../../middleware/upload/upload.middleware';
 // routes/usuario.routes.ts
 import { Router } from 'express';
 
@@ -24,7 +26,7 @@ class EquipoRoutes {
 
     config(): void {
         //Registro de equipo.
-       this.router.post('/equipo/registrar',requireOrganizador, crearEquipo);
+       this.router.post('/equipo/registrar',requireOrganizador,uploadDocumentosEquipo, crearEquipo);
         //Ver todos los equipos.
        this.router.get('/equipo/',requirePropiaCuentaOAdmin, obtenerTodosLosEquipos);
         //Ver todos los equipos id.
@@ -41,7 +43,7 @@ class EquipoRoutes {
 
        ///Update.
 
-       this.router.put('/equipo/:identificador',requirePropiaCuentaOAdmin, actualizarDatosEquipo);
+       this.router.put('/equipo/:identificador',requirePropiaCuentaOAdmin,uploadDocumentosEquipo, actualizarDatosEquipo);
      
           // Gestión de jugadores
     /*this.router.post('/equipo/:identificador/jugador', agregarJugador);
