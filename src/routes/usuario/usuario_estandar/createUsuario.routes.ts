@@ -8,6 +8,8 @@ import {
   registrarArbitro,
   registrarObservador
 } from '../../../controllers/usuario/create/createUsuario.controller';
+import { verificarTokenMiddleware,
+    requireOrganizador, } from '../../../middleware/auth/auth.middleware';
 
 class UsuarioRoutes {
     public router: Router = Router();
@@ -18,13 +20,13 @@ class UsuarioRoutes {
 
     config(): void {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo', registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo',requireOrganizador, registrarUsuario);
         
         // Rutas específicas para mejor semántica
-        this.router.post('/usuarios/observador/registrar', registrarObservador);
-        this.router.post('/usuarios/organizador/registrar', registrarOrganizador);
-        this.router.post('/usuarios/participante/registrar', registrarParticipante);
-        this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);
+        this.router.post('/usuarios/observador/registrar',requireOrganizador, registrarObservador);
+        this.router.post('/usuarios/organizador/registrar',requireOrganizador, registrarOrganizador);
+        this.router.post('/usuarios/participante/registrar',requireOrganizador, registrarParticipante);
+        this.router.post('/usuarios/entrenador/registrar',requireOrganizador, registrarEntrenador);
  
     }
 }

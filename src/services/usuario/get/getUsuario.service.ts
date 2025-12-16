@@ -2,6 +2,22 @@ import Usuario, { IUsuario } from '../../../models/BD/Usuario.model';
 import { Types } from 'mongoose';
 import { UsuarioFactory } from '../../../factories/user_factory/UsuarioFactory.factory';
 
+export interface FiltrosArbitro {
+  estado?: 'activo' | 'inactivo' | 'suspendido';
+  disponible?: boolean;
+  valoracion_min?: number;
+  valoracion_max?: number;
+  experiencia_min?: number;
+  experiencia_max?: number;
+  search?: string;
+}
+
+export interface OpcionesPaginacion {
+  pagina: number;
+  limite: number;
+  ordenarPor?: string;
+  orden?: 'asc' | 'desc';
+}
 class GetUsuarioService {
 
     /**
