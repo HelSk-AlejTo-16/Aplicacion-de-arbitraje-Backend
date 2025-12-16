@@ -56,6 +56,7 @@ class UsuarioRoutes {
         );
         
         this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);
+
     }
 }
 
