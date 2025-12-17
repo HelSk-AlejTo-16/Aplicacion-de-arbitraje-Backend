@@ -6,7 +6,7 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
   try {
     const { tipo } = req.params;
     const datos = req.body.datos ? req.body.datos : req.body;
-    
+
     // Validar tipo de usuario
     const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
     if (!tiposValidos.includes(tipo)) {
@@ -33,7 +33,7 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
     });
   } catch (error: any) {
     console.error('Error al registrar usuario:', error);
-    
+
     // Manejo de errores común
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
@@ -94,19 +94,20 @@ export const registrarObservador = async (req: Request, res: Response): Promise<
 export const registrarParticipante = async (req: Request, res: Response): Promise<void> => {
   try {
     console.log('🟢 PARTICIPANTE - Procesando Registro con Cloudinary');
-    
+
     // 1. Procesar Archivos con Cloudinary
     // -----------------------------------------------------
     const files = req.files as { [fieldname: string]: Express.Multer.File[] };
     const urlsDocumentos: any = {};
     let urlFotoPerfil = '';
+    req.params.tipo = 'participante';
 
     // Función helper para subir solo si el archivo existe
     const subirSiExiste = async (campo: string, carpeta: string) => {
       if (files && files[campo] && files[campo][0]) {
         console.log(`📤 Subiendo ${campo} a Cloudinary...`);
         const resultado = await CloudinaryService.subirArchivo(
-          files[campo][0].path, 
+          files[campo][0].path,
           carpeta
         );
         return resultado.url;
@@ -116,7 +117,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
 
     // Subida paralela (opcional, pero recomendado si son muchos) o secuencial
     urlFotoPerfil = await subirSiExiste('foto', 'participantes/fotos');
-    
+
     urlsDocumentos.permiso_tutor = await subirSiExiste('permiso_tutor', 'participantes/documentos');
     urlsDocumentos.ine_tutor = await subirSiExiste('ine_tutor', 'participantes/documentos');
     urlsDocumentos.acta_nacimiento = await subirSiExiste('acta_nacimiento', 'participantes/documentos');
@@ -132,7 +133,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
     req.body = {
       tipo: 'participante', // Forzamos el tipo
       clave_organizacion: req.body.clave_organizacion, // Dato raíz
-      
+
       datos_personales: {
         nombre: req.body.nombre,
         apellido_p: req.body.apellido_paterno, // Asegúrate que el frontend mande 'apellido_paterno'
@@ -143,22 +144,24 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
         correo: req.body.correo,
         curp: req.body.curp,
         // Foto de perfil obtenida de Cloudinary
-        foto: urlFotoPerfil, 
-        
+        foto: urlFotoPerfil,
+
         // Dirección (si viene desglosada)
-        calle: req.body.calle,
-        numero_exterior: req.body.numero_exterior,
-        numero_interior: req.body.numero_interior,
-        colonia: req.body.colonia,
-        municipio: req.body.municipio,
-        estado: req.body.estado,
-        pais: req.body.pais || 'México',
-        codigo_postal: req.body.codigo_postal
+        lugar_residencia: {
+          calle: req.body.calle,
+          numero_exterior: req.body.numero_exterior,
+          numero_interior: req.body.numero_interior,
+          colonia: req.body.colonia,
+          municipio: req.body.municipio,
+          estado: req.body.estado,
+          pais: req.body.pais || 'México',
+          codigo_postal: req.body.codigo_postal
+        }
       },
 
       // IMPORTANTE: Todo lo exclusivo del participante va aquí dentro
       datos_especificos: {
-        
+
         // 1. Documentos (Usamos las URLs de Cloudinary, NO los paths locales)
         documentos: {
           permiso_tutor: urlsDocumentos.permiso_tutor,
@@ -180,21 +183,19 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
         categoria: {
           id_categoria: req.body.id_categoria
         },
-        
+
         // Inicializamos estadísticas en 0 si es necesario
         estadisticas_generales: {
-            goles: 0,
-            tarjetas_amarillas: 0,
-            tarjetas_rojas: 0,
-            partidos_jugados: 0
+          goles: 0,
+          tarjetas_amarillas: 0,
+          tarjetas_rojas: 0,
+          partidos_jugados: 0
         }
       }
     };
 
     console.log('📤 Body Final para registrarUsuario:', JSON.stringify(req.body, null, 2));
 
-    // 3. Llamar a la función genérica de registro
-    // Esta función guardará el objeto req.body que acabamos de construir
     await registrarUsuario(req, res);
 
   } catch (error: any) {

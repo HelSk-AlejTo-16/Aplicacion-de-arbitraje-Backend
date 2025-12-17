@@ -15,16 +15,16 @@ class CategoriaRoutes{
 
     config():void{
 // GET /api/categorias/activas
-this.router.get('/activas',requirePropiaCuentaOAdmin , obtenerTodasCategorias);
+this.router.get('/activas',requireOrganizador , obtenerTodasCategorias);
 
 // GET /api/categorias/sugerir?edad=10&genero=masculino
-this.router.get('/sugerir',requirePropiaCuentaOAdmin , sugerirCategoria);
+this.router.get('/sugerir',requireOrganizador , sugerirCategoria);
 
 // GET /api/categorias/:id
-this.router.get('/:id',requirePropiaCuentaOAdmin , obtenerPorId);
+this.router.get('/:id',requireOrganizador , obtenerPorId);
 
 // POST /api/categorias/validar
-this.router.post('/validar',requirePropiaCuentaOAdmin , validarParticipanteCategoria);
+this.router.post('/validar',requireOrganizador , validarParticipanteCategoria);
 
         
     }

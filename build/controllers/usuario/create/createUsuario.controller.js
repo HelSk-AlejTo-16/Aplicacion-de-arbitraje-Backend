@@ -95,6 +95,7 @@ const registrarParticipante = async (req, res) => {
         const files = req.files;
         const urlsDocumentos = {};
         let urlFotoPerfil = '';
+        req.params.tipo = 'participante';
         // Función helper para subir solo si el archivo existe
         const subirSiExiste = async (campo, carpeta) => {
             if (files && files[campo] && files[campo][0]) {
@@ -130,14 +131,16 @@ const registrarParticipante = async (req, res) => {
                 // Foto de perfil obtenida de Cloudinary
                 foto: urlFotoPerfil,
                 // Dirección (si viene desglosada)
-                calle: req.body.calle,
-                numero_exterior: req.body.numero_exterior,
-                numero_interior: req.body.numero_interior,
-                colonia: req.body.colonia,
-                municipio: req.body.municipio,
-                estado: req.body.estado,
-                pais: req.body.pais || 'México',
-                codigo_postal: req.body.codigo_postal
+                lugar_residencia: {
+                    calle: req.body.calle,
+                    numero_exterior: req.body.numero_exterior,
+                    numero_interior: req.body.numero_interior,
+                    colonia: req.body.colonia,
+                    municipio: req.body.municipio,
+                    estado: req.body.estado,
+                    pais: req.body.pais || 'México',
+                    codigo_postal: req.body.codigo_postal
+                }
             },
             // IMPORTANTE: Todo lo exclusivo del participante va aquí dentro
             datos_especificos: {
@@ -170,8 +173,6 @@ const registrarParticipante = async (req, res) => {
             }
         };
         console.log('📤 Body Final para registrarUsuario:', JSON.stringify(req.body, null, 2));
-        // 3. Llamar a la función genérica de registro
-        // Esta función guardará el objeto req.body que acabamos de construir
         await (0, exports.registrarUsuario)(req, res);
     }
     catch (error) {

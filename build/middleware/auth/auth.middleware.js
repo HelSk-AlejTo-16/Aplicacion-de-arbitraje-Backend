@@ -10,6 +10,7 @@ const verificarTokenMiddleware = async (req, res, next) => {
         // 1. Obtener token del header
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            console.log("Hola");
             res.status(401).json({
                 success: false,
                 error: 'Token de autenticación no proporcionado'
@@ -26,6 +27,7 @@ const verificarTokenMiddleware = async (req, res, next) => {
                 success: false,
                 error: 'Usuario no encontrado'
             });
+            console.log('Usuario no encontrado');
             return;
         }
         if (usuario.estado !== 'activo') {
@@ -33,6 +35,7 @@ const verificarTokenMiddleware = async (req, res, next) => {
                 success: false,
                 error: `La cuenta está ${usuario.estado}. Contacta al administrador`
             });
+            console.log('La cuenta está ${usuario.estado}. Contacta al administrador');
             return;
         }
         // 4. Agregar datos al request
