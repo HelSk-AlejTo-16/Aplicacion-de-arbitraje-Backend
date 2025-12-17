@@ -11,13 +11,13 @@ class CategoriaRoutes {
     }
     config() {
         // GET /api/categorias/activas
-        this.router.get('/activas', auth_middleware_1.requirePropiaCuentaOAdmin, getCategoria_controller_1.obtenerTodasCategorias);
+        this.router.get('/activas', auth_middleware_1.requireOrganizador, getCategoria_controller_1.obtenerTodasCategorias);
         // GET /api/categorias/sugerir?edad=10&genero=masculino
-        this.router.get('/sugerir', auth_middleware_1.requirePropiaCuentaOAdmin, getCategoria_controller_1.sugerirCategoria);
+        this.router.get('/sugerir', auth_middleware_1.requireOrganizador, getCategoria_controller_1.sugerirCategoria);
         // GET /api/categorias/:id
-        this.router.get('/:id', auth_middleware_1.requirePropiaCuentaOAdmin, getCategoria_controller_1.obtenerPorId);
+        this.router.get('/:id', auth_middleware_1.requireOrganizador, getCategoria_controller_1.obtenerPorId);
         // POST /api/categorias/validar
-        this.router.post('/validar', auth_middleware_1.requirePropiaCuentaOAdmin, getCategoria_controller_1.validarParticipanteCategoria);
+        this.router.post('/validar', auth_middleware_1.requireOrganizador, getCategoria_controller_1.validarParticipanteCategoria);
     }
 }
 const categoriaRoutes = new CategoriaRoutes();
