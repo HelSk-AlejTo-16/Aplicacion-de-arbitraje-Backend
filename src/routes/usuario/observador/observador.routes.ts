@@ -26,7 +26,7 @@ class ObservadorRoutes {
         this.router.put('/observadores/:id', actualizarObservador);
 
         this.router.get('/observadores', requireOrganizador,obtenerTodosLosObservadores);
-        this.router.get('/observadores/:id', requirePropiaCuentaOAdmin, obtenerPorId);
+        this.router.get('/observadores/:id', requireOrganizador, requirePropiaCuentaOAdmin, obtenerPorId);
         this.router.post('/observadores/registrar', requireOrganizador, registrarObservador);
         this.router.get('/observadores/clave/:clave_organizacion', requireOrganizador, obtenerPorClaveOrganizacion);
         this.router.get('/observadores/verificar-correo/:correo', requireOrganizador, obtenerPorCorreo);

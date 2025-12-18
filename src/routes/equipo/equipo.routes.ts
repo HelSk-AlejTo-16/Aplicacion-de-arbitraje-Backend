@@ -28,11 +28,11 @@ class EquipoRoutes {
         //Registro de equipo.
        this.router.post('/equipo/registrar',requireOrganizador,uploadDocumentosEquipo, crearEquipo);
         //Ver todos los equipos.
-       this.router.get('/equipo/',requirePropiaCuentaOAdmin, obtenerTodosLosEquipos);
+       this.router.get('/equipo/',requireOrganizador, requirePropiaCuentaOAdmin, obtenerTodosLosEquipos);
         //Ver todos los equipos id.
-       this.router.get('/equipo/id/:id',requirePropiaCuentaOAdmin,obtenerPorId);
+       this.router.get('/equipo/id/:id',requireOrganizador, requirePropiaCuentaOAdmin,obtenerPorId);
         //Ver equipos por clave.
-       this.router.get('/equipo/clave/:clave_organizacion',requirePropiaCuentaOAdmin,obtenerPorClaveOrganizacion);
+       this.router.get('/equipo/clave/:clave_organizacion',requireOrganizador, requirePropiaCuentaOAdmin,obtenerPorClaveOrganizacion);
         //Ver equipos por nombre
        this.router.get('/equipo/nombre/:nombre',requirePropiaCuentaOAdmin,obtenerPorNombre);
         //Ver equipos por claves del organizador.
