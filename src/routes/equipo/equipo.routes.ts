@@ -28,11 +28,11 @@ class EquipoRoutes {
         //Registro de equipo.
        this.router.post('/equipo/registrar',requireOrganizador,uploadDocumentosEquipo, crearEquipo);
         //Ver todos los equipos.
-       this.router.get('/equipo/',requireOrganizador, requirePropiaCuentaOAdmin, obtenerTodosLosEquipos);
+       this.router.get('/equipo/',requireOrganizador, obtenerTodosLosEquipos);
         //Ver todos los equipos id.
-       this.router.get('/equipo/id/:id',requireOrganizador, requirePropiaCuentaOAdmin,obtenerPorId);
+       this.router.get('/equipo/id/:id',requireOrganizador,obtenerPorId);
         //Ver equipos por clave.
-       this.router.get('/equipo/clave/:clave_organizacion',requireOrganizador, requirePropiaCuentaOAdmin,obtenerPorClaveOrganizacion);
+       this.router.get('/equipo/clave/:clave_organizacion',requireOrganizador,obtenerPorClaveOrganizacion);
         //Ver equipos por nombre
        this.router.get('/equipo/nombre/:nombre',requirePropiaCuentaOAdmin,obtenerPorNombre);
         //Ver equipos por claves del organizador.
@@ -43,7 +43,7 @@ class EquipoRoutes {
 
        ///Update.
 
-       this.router.put('/equipo/:identificador',requirePropiaCuentaOAdmin,uploadDocumentosEquipo, actualizarDatosEquipo);
+       this.router.put('/equipo/:identificador',requireOrganizador,uploadDocumentosEquipo, actualizarDatosEquipo);
      
           // Gestión de jugadores
     /*this.router.post('/equipo/:identificador/jugador', agregarJugador);

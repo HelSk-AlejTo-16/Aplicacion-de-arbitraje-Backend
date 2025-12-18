@@ -17,11 +17,11 @@ class EquipoRoutes {
         //Registro de equipo.
         this.router.post('/equipo/registrar', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosEquipo, crearEquipo_controller_1.crearEquipo);
         //Ver todos los equipos.
-        this.router.get('/equipo/', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerTodosLosEquipos);
+        this.router.get('/equipo/', auth_middleware_1.requireOrganizador, getEquipo_controller_1.obtenerTodosLosEquipos);
         //Ver todos los equipos id.
-        this.router.get('/equipo/id/:id', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorId);
+        this.router.get('/equipo/id/:id', auth_middleware_1.requireOrganizador, getEquipo_controller_1.obtenerPorId);
         //Ver equipos por clave.
-        this.router.get('/equipo/clave/:clave_organizacion', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorClaveOrganizacion);
+        this.router.get('/equipo/clave/:clave_organizacion', auth_middleware_1.requireOrganizador, getEquipo_controller_1.obtenerPorClaveOrganizacion);
         //Ver equipos por nombre
         this.router.get('/equipo/nombre/:nombre', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorNombre);
         //Ver equipos por claves del organizador.
@@ -29,7 +29,7 @@ class EquipoRoutes {
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorIdEntrenador);
         ///Update.
-        this.router.put('/equipo/:identificador', auth_middleware_1.requirePropiaCuentaOAdmin, upload_middleware_1.uploadDocumentosEquipo, putEquipo_controller_1.actualizarDatosEquipo);
+        this.router.put('/equipo/:identificador', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosEquipo, putEquipo_controller_1.actualizarDatosEquipo);
         // Gestión de jugadores
         /*this.router.post('/equipo/:identificador/jugador', agregarJugador);
         this.router.put('/equipo/:identificador/jugador/:idJugador', actualizarJugador);

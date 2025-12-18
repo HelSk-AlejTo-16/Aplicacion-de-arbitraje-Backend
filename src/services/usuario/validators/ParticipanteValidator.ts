@@ -146,10 +146,10 @@ export class ParticipanteValidator {
     const errores: string[] = [];
     
     // Validar documentos
-    this.validarDocumentos(datos.datos_especificos.documentos, errores);
+    this.validarDocumentos(datos.documentos, errores);
     
     // Validar datos del tutor
-    this.validarDatosTutor(datos.datos_especificos.datos_tutor, errores);
+    this.validarDatosTutor(datos.datos_tutor, errores);
     
     // Validar categoría (solo formato)
     // this.validarFormatoCategoria(datos.categoria, errores);

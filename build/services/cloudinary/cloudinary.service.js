@@ -16,12 +16,11 @@ class CloudinaryService {
         try {
             const resultado = await cloudinary_1.default.uploader.upload(filePath, {
                 folder: `BIOPRODE/${carpeta}`,
-                resource_type: 'auto', // Detecta si es imagen o PDF
+                resource_type: 'auto',
                 use_filename: true,
                 unique_filename: true
             });
             // Borramos el archivo local temporal para no llenar el servidor
-            await fs_extra_1.default.unlink(filePath);
             return {
                 url: resultado.secure_url,
                 public_id: resultado.public_id
@@ -37,12 +36,41 @@ class CloudinaryService {
     /**
      * Elimina un archivo de Cloudinary (Útil para updates o deletes)
      */
-    static async eliminarArchivo(public_id) {
+    static async eliminarArchivo(publicId) {
         try {
-            await cloudinary_1.default.uploader.destroy(public_id);
+            if (!publicId)
+                return;
+            console.log('🗑️ Eliminando archivo anterior:', publicId);
+            const result = await cloudinary_1.default.uploader.destroy(publicId);
+            if (result.result != 'ok') {
+                await cloudinary_1.default.uploader.destroy(publicId, { resource_type: 'raw' });
+            }
         }
         catch (error) {
-            console.error('Error eliminando de Cloudinary:', error);
+            console.error('⚠️ Error eliminando imagen de Cloudinary:', error);
+        }
+    }
+    /**
+     * Extrae el Public ID de una URL de Cloudinary
+     */
+    static obtenerPublicIdDeUrl(url) {
+        try {
+            if (!url)
+                return '';
+            // Regex para obtener lo que está después de la versión (v1234...) y antes de la extensión (.jpg)
+            const splitUrl = url.split('/');
+            const filename = splitUrl[splitUrl.length - 1]; // imagen.jpg
+            const nombreSinExt = filename.split('.')[0]; // imagen
+            // OPCIÓN MÁS ROBUSTA:
+            const regex = /BIOPRODE\/(?:v\d+\/)?(.+)\.[a-z]+$/i;
+            const match = url.match(regex);
+            if (match && match[1]) {
+                return `BIOPRODE/${match[1]}`;
+            }
+            return '';
+        }
+        catch (error) {
+            return '';
         }
     }
 }

@@ -208,3 +208,6 @@ export const requireCualquieraDe = (tipos: string[]) => [
   verificarTokenMiddleware,
   requireTipoUsuario(tipos)
 ];
+/**
+ * Middleware para verificar permisos de organizador/entrenador (equipos)
+ */
