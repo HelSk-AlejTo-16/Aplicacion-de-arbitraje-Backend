@@ -14,7 +14,7 @@ class ObservadorRoutes {
     config() {
         this.router.put('/observadores/:id', actualizarObservador_controller_1.actualizarObservador);
         this.router.get('/observadores', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerTodosLosObservadores);
-        this.router.get('/observadores/:id', auth_middleware_1.requirePropiaCuentaOAdmin, obtenerObservador_controller_1.obtenerPorId);
+        this.router.get('/observadores/:id', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, obtenerObservador_controller_1.obtenerPorId);
         this.router.post('/observadores/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarObservador);
         this.router.get('/observadores/clave/:clave_organizacion', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerPorClaveOrganizacion);
         this.router.get('/observadores/verificar-correo/:correo', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerPorCorreo);

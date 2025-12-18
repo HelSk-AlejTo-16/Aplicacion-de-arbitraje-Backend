@@ -3,20 +3,20 @@ import { Types } from 'mongoose';
 import { UsuarioFactory } from '../../../factories/user_factory/UsuarioFactory.factory';
 
 export interface FiltrosArbitro {
-  estado?: 'activo' | 'inactivo' | 'suspendido';
-  disponible?: boolean;
-  valoracion_min?: number;
-  valoracion_max?: number;
-  experiencia_min?: number;
-  experiencia_max?: number;
-  search?: string;
+    estado?: 'activo' | 'inactivo' | 'suspendido';
+    disponible?: boolean;
+    valoracion_min?: number;
+    valoracion_max?: number;
+    experiencia_min?: number;
+    experiencia_max?: number;
+    search?: string;
 }
 
 export interface OpcionesPaginacion {
-  pagina: number;
-  limite: number;
-  ordenarPor?: string;
-  orden?: 'asc' | 'desc';
+    pagina: number;
+    limite: number;
+    ordenarPor?: string;
+    orden?: 'asc' | 'desc';
 }
 class GetUsuarioService {
 
@@ -81,7 +81,7 @@ class GetUsuarioService {
         // Convertir a instancias específicas
         const usuarios = usuariosDocs.map(doc => this.crearInstanciaUsuario(doc));
 
-        const totalPaginas = Math.max(1, Math.ceil(total / limite));
+        const totalPaginas = Math.ceil(total / limite);
 
         return {
             usuarios,

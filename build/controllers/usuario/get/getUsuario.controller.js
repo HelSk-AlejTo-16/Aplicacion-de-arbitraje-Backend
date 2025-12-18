@@ -14,7 +14,7 @@ class GetUsuarioController {
             const { tipo } = req.params;
             const { pagina = 1, limite = 10, estado, busqueda } = req.query;
             // Validar tipo
-            const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];
+            const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
             if (!tiposValidos.includes(tipo)) {
                 res.status(400).json({
                     success: false,
@@ -25,7 +25,15 @@ class GetUsuarioController {
             const resultado = await getUsuario_service_1.default.obtenerTodos(tipo, Number(pagina), Number(limite), estado, busqueda);
             res.status(200).json({
                 success: true,
-                data: resultado.usuarios
+                data: resultado.usuarios,
+                pagination: {
+                    pagina_actual: resultado.pagina,
+                    total_paginas: resultado.totalPaginas,
+                    total_items: resultado.total,
+                    limite: Number(limite),
+                    tiene_siguiente: resultado.pagina < resultado.totalPaginas,
+                    tiene_anterior: resultado.pagina > 1
+                }
             });
         }
         catch (error) {
