@@ -50,7 +50,7 @@ class GetUsuarioService {
         ]);
         // Convertir a instancias específicas
         const usuarios = usuariosDocs.map(doc => this.crearInstanciaUsuario(doc));
-        const totalPaginas = Math.max(1, Math.ceil(total / limite));
+        const totalPaginas = Math.ceil(total / limite);
         return {
             usuarios,
             total,

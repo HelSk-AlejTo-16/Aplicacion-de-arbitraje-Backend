@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import GetUsuarioService from '../../../services/usuario/get/getUsuario.service';
 
 class GetUsuarioController {
-  
+
   /**
    * GET /api/usuarios/:tipo
    * Obtiene todos los usuarios de un tipo específico con paginación
@@ -10,15 +10,15 @@ class GetUsuarioController {
   async obtenerTodos(req: Request, res: Response): Promise<void> {
     try {
       const { tipo } = req.params;
-      const { 
-        pagina = 1, 
-        limite = 10, 
-        estado, 
-        busqueda 
+      const {
+        pagina = 1,
+        limite = 10,
+        estado,
+        busqueda
       } = req.query;
 
       // Validar tipo
-      const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro'];
+      const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
       if (!tiposValidos.includes(tipo)) {
         res.status(400).json({
           success: false,
@@ -37,8 +37,17 @@ class GetUsuarioController {
 
       res.status(200).json({
         success: true,
-        data: resultado.usuarios
+        data: resultado.usuarios,
+        pagination:  {
+          pagina_actual: resultado.pagina,
+          total_paginas: resultado.totalPaginas,
+          total_items: resultado.total,
+          limite: Number(limite),
+          tiene_siguiente: resultado.pagina < resultado.totalPaginas,
+          tiene_anterior: resultado.pagina > 1
+        }
       });
+
     } catch (error: any) {
       res.status(500).json({
         success: false,
@@ -104,10 +113,10 @@ class GetUsuarioController {
     }
   }
 
-    /**
-   * GET /api/usuarios/:tipo/clave/:clave
-   * Obtiene un usuario por clave de organización y tipo
-   */
+  /**
+ * GET /api/usuarios/:tipo/clave/:clave
+ * Obtiene un usuario por clave de organización y tipo
+ */
   async obtenerTodosPorClaveOrganizacion(req: Request, res: Response): Promise<void> {
     try {
       const { tipo, clave } = req.params;
