@@ -4,43 +4,69 @@ export class CategoriaAutoService {
     /**
      * Encuentra la categoría correcta automáticamente basándose en edad y género
      */
-    static async encontrarCategoriaAuto(
-        datos: any
-    ): Promise<{ id_categoria: any; nombre_categoria: string } | null> {
-        try {
-            const fechaNacimiento = new Date(datos.datos_personales.fecha_nacimiento);
-            const edad = this.calcularEdad(fechaNacimiento); 
-            const genero = datos.datos_personales.genero;
+   static async encontrarCategoriaAuto(
+    datos: any
+): Promise<{ id_categoria: any; nombre_categoria: string } | null> {
+    try {
+        const fechaNacimiento = new Date(datos.datos_personales.fecha_nacimiento);
+        const edad = this.calcularEdad(fechaNacimiento); 
+        
+        // 🎯 FIX: Normalizar género para la búsqueda
+        const sexo = datos.datos_personales.sexo; // 'M' o 'F'
+        const generoParaBusqueda = sexo === 'M' ? 'masculino' : 'femenino';
+        
+        console.log('🔍 Buscando categoría automática con:', { edad, sexo, generoParaBusqueda });
+        
+        // Buscar categorías activas que cumplan con edad y género
+        const categorias = await Categoria.find({
+            activa: true,
+            'configuracion_edad.edad_minima': { $lte: edad },
+            'configuracion_edad.edad_maxima': { $gte: edad },
+            $or: [
+                { genero: generoParaBusqueda },
+                { genero: 'mixto' }
+            ]
+        }).sort({ orden: 1 });
+        
+        console.log(`📊 Categorías encontradas: ${categorias.length}`);
+        
+        if (categorias.length === 0) {
+            console.log('⚠️ No se encontró categoría automática para:', { edad, generoParaBusqueda });
             
-            // Buscar categorías activas que cumplan con edad y género
-            const categorias = await Categoria.find({
-                activa: true,
-                'configuracion_edad.edad_minima': { $lte: edad },
-                'configuracion_edad.edad_maxima': { $gte: edad },
-                $or: [
-                    { genero: genero },
-                    { genero: 'mixto' }
-                ]
-            }).sort({ orden: 1 }); // Ordenar por orden ascendente
-
-            if (categorias.length === 0) {
-                return null;
+            // 🎯 FALLBACK: Si no encuentra automáticamente, usar la que viene en datos.categoria
+            if (datos.categoria?.id_categoria) {
+                console.log('📝 Usando categoría proporcionada manualmente');
+                return {
+                    id_categoria: datos.categoria.id_categoria,
+                    nombre_categoria: datos.categoria.nombre_categoria || ''
+                };
             }
-
-            // Tomar la primera categoría que cumple (la de menor orden)
-            const categoria = categorias[0];
-
-            console.log(`✅ Categoría encontrada: ${categoria.nombre_categoria} (${categoria.codigo_categoria})`);
-
-            return {
-                id_categoria: categoria._id,
-                nombre_categoria: categoria.nombre_categoria
-            };
-        } catch (error) {
-            console.error('❌ Error buscando categoría automática:', error);
+            
             return null;
         }
+        
+        // Tomar la primera categoría que cumple (la de menor orden)
+        const categoria = categorias[0];
+        console.log(`✅ Categoría encontrada: ${categoria.nombre_categoria} (${categoria.codigo_categoria})`);
+        
+        return {
+            id_categoria: categoria._id,
+            nombre_categoria: categoria.nombre_categoria
+        };
+    } catch (error) {
+        console.error('❌ Error buscando categoría automática:', error);
+        
+        // 🎯 FALLBACK en caso de error
+        if (datos.categoria?.id_categoria) {
+            return {
+                id_categoria: datos.categoria.id_categoria,
+                nombre_categoria: datos.categoria.nombre_categoria || ''
+            };
+        }
+        
+        return null;
     }
+}
 
     // 🆕 Agrega 'static' aquí
     static calcularEdad(fechaNacimiento: Date): number {

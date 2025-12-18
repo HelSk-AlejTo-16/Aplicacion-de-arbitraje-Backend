@@ -21,7 +21,7 @@ class UsuarioRoutes {
 
     config(): void {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo',requireOrganizador, registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo',requireOrganizador,uploadDocumentosParticipante, registrarUsuario);
         
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/observador/registrar',requireOrganizador, registrarObservador);

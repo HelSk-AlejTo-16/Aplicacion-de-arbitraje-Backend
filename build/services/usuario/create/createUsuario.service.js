@@ -47,6 +47,10 @@ class UsuarioService {
         // ------------------------------------------------
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
+        // 🔍 AGREGA ESTOS LOGS AQUÍ
+        console.log('🔍 ========== DATOS PREPARADOS COMPLETOS ==========');
+        console.log(JSON.stringify(datosPreparados, null, 2));
+        console.log('🔍 ================================================');
         // 5. Crear y guardar usuario
         const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
         try {
@@ -121,6 +125,7 @@ class UsuarioService {
         const contraseñaEncriptada = datos.datos_personales.contraseña
             ? await this.encriptarContraseña(datos.datos_personales.contraseña)
             : undefined;
+        const datosEspecificos = await this.obtenerDatosEspecificos(tipo, datos);
         return {
             clave_organizacion: clave_organizacion,
             id_usuario: identificador,
@@ -136,7 +141,7 @@ class UsuarioService {
                 debe_cambiar_contraseña: true,
                 ultima_actualizacion_pass: new Date()
             },
-            ...this.obtenerDatosEspecificos(tipo, datos),
+            ...datosEspecificos,
             estado: 'activo'
         };
     }
@@ -144,6 +149,10 @@ class UsuarioService {
      * Obtener datos específicos según el tipo
      */
     async obtenerDatosEspecificos(tipo, datos) {
+        console.log('🔍 obtenerDatosEspecificos - TIPO:', tipo);
+        console.log('🔍 obtenerDatosEspecificos - datos.documentos:', datos.documentos);
+        console.log('🔍 obtenerDatosEspecificos - datos.datos_tutor:', datos.datos_tutor);
+        console.log('🔍 obtenerDatosEspecificos - datos.categoria:', datos.categoria);
         const mapeos = {
             organizador: {
                 datos_organizacion: datos.datos_organizacion,
@@ -154,6 +163,18 @@ class UsuarioService {
                 documentos: datos.documentos,
                 datos_tutor: datos.datos_tutor,
                 categoria: await findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datos),
+                estadisticas_generales: {
+                    total_partidos_jugados: 0,
+                    total_goles: 0,
+                    total_asistencias: 0,
+                    total_faltas: 0,
+                    total_tarjetas_amarillas: 0,
+                    total_tarjetas_rojas: 0,
+                    minutos_jugados: 0
+                },
+                estadisticas_por_equipo: [],
+                historial_numeros: [],
+                estado: 'activo'
             },
             entrenador: {
                 certificaciones: datos.certificaciones,
@@ -167,6 +188,8 @@ class UsuarioService {
             },
             observador: {}
         };
+        const resultado = mapeos[tipo];
+        console.log('🔍 obtenerDatosEspecificos - RETORNANDO:', JSON.stringify(resultado, null, 2));
         return mapeos[tipo];
     }
     /**

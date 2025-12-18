@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import ActualizarEquipoService from '../../../services/equipo/update/updateEquipo.service';
+import { CloudinaryService } from '../../../services/cloudinary/cloudinary.service';
+import Equipo from '../../../models/BD/Equipo';
 
 /**
  * Actualiza datos generales del equipo (logo, lugar_residencia)
@@ -10,23 +12,61 @@ export const actualizarDatosEquipo = async (
 ): Promise<void> => {
   try {
     const { identificador } = req.params;
-    const { logo_equipo, datos_equipo, estado } = req.body;
-    const lugar_residencia = datos_equipo.lugar_residencia;
-    console.log(req.body);
 
+    // 1. BUSCAR EL EQUIPO ACTUAL (Para poder borrar la foto vieja)
+    const equipoActual = await Equipo.findById(identificador); 
+    
+    if (!equipoActual) {
+       res.status(404).json({ success: false, message: 'Equipo no encontrado para actualización' });
+       return;
+    }
 
-    if (!lugar_residencia) {
+    // 2. PARSEAR EL BODY (Por si viene como string en form-data)
+    let datosEquipoBody = req.body.datos_equipo;
+    if (typeof datosEquipoBody === 'string') {
+        try {
+            datosEquipoBody = JSON.parse(datosEquipoBody);
+        } catch (e) {
+            datosEquipoBody = {};
+        }
+    } else {
+        datosEquipoBody = datosEquipoBody || {};
+    }
+
+    // Extraemos variables finales
+    const lugar_residencia = datosEquipoBody.lugar_residencia || req.body.lugar_residencia; // Soporte plano y anidado
+    const estado = req.body.estado;
+    let urlLogoFinal = equipoActual.logo_equipo; // Por defecto, se queda el que ya tenía
+
+    // 3. LÓGICA DE CLOUDINARY
+    if (req.file) {
+        console.log('🔄 Detectada nueva imagen, actualizando logo...');
+
+        // A) Borrar logo anterior si existe
+        if (equipoActual.logo_equipo) {
+            const publicIdViejo = CloudinaryService.obtenerPublicIdDeUrl(equipoActual.logo_equipo);
+            await CloudinaryService.eliminarArchivo(publicIdViejo);
+        }
+
+        // B) Subir nuevo logo
+        const resultado = await CloudinaryService.subirArchivo(req.file.path, 'equipos/logos');
+        urlLogoFinal = resultado.url;
+    }
+
+    // 4. VALIDACIÓN FLEXIBLE
+    if (!lugar_residencia && !req.file && !estado) {
       res.status(400).json({
         success: false,
-        message: 'Debe proporcionar al menos un campo para actualizar (lugar_residencia)'
+        message: 'Debe proporcionar al menos un campo para actualizar (lugar_residencia, logo o estado)'
       });
       return;
     }
 
+    // 5. LLAMAR AL SERVICIO
     const equipo = await ActualizarEquipoService.actualizarDatosEquipo(identificador, {
-      logo_equipo,
-     lugar_residencia,
-     estado
+      logo_equipo: urlLogoFinal,
+      lugar_residencia, 
+      estado
     });
 
     res.status(200).json({
@@ -34,6 +74,7 @@ export const actualizarDatosEquipo = async (
       message: 'Equipo actualizado exitosamente',
       data: equipo
     });
+
   } catch (error: any) {
     console.error('Error al actualizar equipo:', error);
 

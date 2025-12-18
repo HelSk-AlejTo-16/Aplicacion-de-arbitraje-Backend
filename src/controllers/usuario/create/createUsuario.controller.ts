@@ -2,11 +2,12 @@
 import { Request, Response } from "express";
 import UsuarioService from "../../../services/usuario/create/createUsuario.service";
 import { CloudinaryService } from '../../../services/cloudinary/cloudinary.service'
+
 export const registrarUsuario = async (req: Request, res: Response): Promise<void> => {
   try {
     const { tipo } = req.params;
     const datos = req.body.datos ? req.body.datos : req.body;
-
+    
     // Validar tipo de usuario
     const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
     if (!tiposValidos.includes(tipo)) {
@@ -33,7 +34,7 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
     });
   } catch (error: any) {
     console.error('Error al registrar usuario:', error);
-
+    
     // Manejo de errores común
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
@@ -62,7 +63,6 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    // 🆕 Manejo de errores de categoría
     if (error.message.includes('edad') || error.message.includes('categoría') || error.message.includes('género')) {
       res.status(400).json({
         success: false,
@@ -90,114 +90,177 @@ export const registrarObservador = async (req: Request, res: Response): Promise<
   await registrarUsuario(req, res);
 };
 
-// 🆕 Modificado para manejar archivos
 export const registrarParticipante = async (req: Request, res: Response): Promise<void> => {
   try {
-    console.log('🟢 PARTICIPANTE - Procesando Registro con Cloudinary');
+    console.log('🟢 PARTICIPANTE - Inicio de Registro Robusto');
+    
+    // -----------------------------------------------------------------------
+    // 0. DIAGNÓSTICO DE ENTRADA
+    // -----------------------------------------------------------------------
+    let body = { ...req.body };
+    
+    if (body.datos && typeof body.datos === 'string') {
+        try {
+            console.log('📦 Detectado JSON stringificado en campo "datos", parseando...');
+            const datosParseados = JSON.parse(body.datos);
+            body = { ...body, ...datosParseados };
+        } catch (e) {
+            console.error('⚠️ Error parseando el campo "datos"', e);
+        }
+    }
 
-    // 1. Procesar Archivos con Cloudinary
-    // -----------------------------------------------------
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    console.log('📨 Body recibido (Claves):', Object.keys(body));
+
+    // -----------------------------------------------------------------------
+    // 1. LÓGICA DE CLOUDINARY (Archivos reales)
+    // -----------------------------------------------------------------------
+    const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
     const urlsDocumentos: any = {};
     let urlFotoPerfil = '';
-    req.params.tipo = 'participante';
 
-    // Función helper para subir solo si el archivo existe
     const subirSiExiste = async (campo: string, carpeta: string) => {
       if (files && files[campo] && files[campo][0]) {
-        console.log(`📤 Subiendo ${campo} a Cloudinary...`);
-        const resultado = await CloudinaryService.subirArchivo(
-          files[campo][0].path,
-          carpeta
-        );
-        return resultado.url;
+        console.log(`📤 Subiendo archivo real: ${campo}...`);
+        const resultado = await CloudinaryService.subirArchivo(files[campo][0].path, carpeta);
+        return resultado.url; 
       }
-      return ''; // Retorna string vacío si no hay archivo
+      return null;
     };
 
-    // Subida paralela (opcional, pero recomendado si son muchos) o secuencial
-    urlFotoPerfil = await subirSiExiste('foto', 'participantes/fotos');
-
+    // Subida de archivos (si existen)
+    urlFotoPerfil = (await subirSiExiste('foto', 'participantes/fotos')) || '';
     urlsDocumentos.permiso_tutor = await subirSiExiste('permiso_tutor', 'participantes/documentos');
     urlsDocumentos.ine_tutor = await subirSiExiste('ine_tutor', 'participantes/documentos');
     urlsDocumentos.acta_nacimiento = await subirSiExiste('acta_nacimiento', 'participantes/documentos');
     urlsDocumentos.boleta_calificacion = await subirSiExiste('boleta_calificacion', 'participantes/documentos');
     urlsDocumentos.RUA = await subirSiExiste('RUA', 'participantes/documentos');
 
+    // -----------------------------------------------------------------------
+    // 2. FUNCIÓN MAESTRA DE BÚSQUEDA DE DATOS
+    // -----------------------------------------------------------------------
+    const encontrarValor = (rutasPosibles: string[]): any => {
+        for (const ruta of rutasPosibles) {
+            // 1. Intenta buscar por notación de puntos directa
+            if (body[ruta] !== undefined && body[ruta] !== null) return body[ruta];
 
-    // 2. Reconstrucción del Body (Form-Data a Estructura de Modelo)
-    // -----------------------------------------------------
-    console.log('🔄 Reconstruyendo req.body con URLs de Cloudinary...');
-
-    // NOTA: Sobreescribimos req.body completamente con la estructura que espera tu modelo Mongoose
-    req.body = {
-      tipo: 'participante', // Forzamos el tipo
-      clave_organizacion: req.body.clave_organizacion, // Dato raíz
-
-      datos_personales: {
-        nombre: req.body.nombre,
-        apellido_p: req.body.apellido_paterno, // Asegúrate que el frontend mande 'apellido_paterno'
-        apellido_m: req.body.apellido_materno,
-        fecha_nacimiento: req.body.fecha_nacimiento,
-        genero: req.body.genero,
-        telefono: req.body.telefono,
-        correo: req.body.correo,
-        curp: req.body.curp,
-        // Foto de perfil obtenida de Cloudinary
-        foto: urlFotoPerfil,
-
-        // Dirección (si viene desglosada)
-        lugar_residencia: {
-          calle: req.body.calle,
-          numero_exterior: req.body.numero_exterior,
-          numero_interior: req.body.numero_interior,
-          colonia: req.body.colonia,
-          municipio: req.body.municipio,
-          estado: req.body.estado,
-          pais: req.body.pais || 'México',
-          codigo_postal: req.body.codigo_postal
+            // 2. Intenta navegar el objeto
+            const partes = ruta.split('.');
+            let valorActual = body;
+            let encontrado = true;
+            
+            for (const parte of partes) {
+                if (valorActual && typeof valorActual === 'object' && parte in valorActual) {
+                    valorActual = valorActual[parte];
+                } else {
+                    encontrado = false;
+                    break;
+                }
+            }
+            if (encontrado && valorActual !== undefined && valorActual !== null) return valorActual;
         }
-      },
-
-      // IMPORTANTE: Todo lo exclusivo del participante va aquí dentro
-      datos_especificos: {
-
-        // 1. Documentos (Usamos las URLs de Cloudinary, NO los paths locales)
-        documentos: {
-          permiso_tutor: urlsDocumentos.permiso_tutor,
-          ine_tutor: urlsDocumentos.ine_tutor,
-          acta_nacimiento: urlsDocumentos.acta_nacimiento,
-          boleta_calificacion: urlsDocumentos.boleta_calificacion,
-          RUA: urlsDocumentos.RUA
-        },
-
-        // 2. Datos del Tutor
-        datos_tutor: {
-          nombre_completo: req.body.datos_tutor_nombre_completo,
-          telefono: req.body.datos_tutor_telefono,
-          correo: req.body.datos_tutor_correo,
-          parentesco: req.body.datos_tutor_parentesco
-        },
-
-        // 3. Categoría
-        categoria: {
-          id_categoria: req.body.id_categoria
-        },
-
-        // Inicializamos estadísticas en 0 si es necesario
-        estadisticas_generales: {
-          goles: 0,
-          tarjetas_amarillas: 0,
-          tarjetas_rojas: 0,
-          partidos_jugados: 0
-        }
-      }
+        return ''; // Si no encuentra nada, devuelve vacío
     };
 
-    console.log('📤 Body Final para registrarUsuario:', JSON.stringify(req.body, null, 2));
+    // Helper específico para Documentos (Prioridad: Archivo > JSON > Vacío)
+    const getUrlDoc = (campo: string) => {
+        // A. Si se subió archivo físico AHORA
+        if (urlsDocumentos[campo]) return urlsDocumentos[campo];
 
+        // B. Si viene la URL en el JSON
+        return encontrarValor([
+            `datos_especificos.documentos.${campo}`,
+            `documentos.${campo}`,
+            campo
+        ]);
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. RECONSTRUCCIÓN DEL BODY (ESTRUCTURA CORRECTA PARA EL SERVICIO)
+    // -----------------------------------------------------------------------
+    console.log('🔄 Reconstruyendo objeto final...');
+
+    // Lógica Género
+    const generoInput = encontrarValor(['datos_personales.genero', 'genero', 'sexo']);
+    const sexoFinal = (generoInput === 'masculino' || generoInput === 'H') ? 'M' : 'F';
+
+    // Lógica Categoría
+    const idCategoria = encontrarValor(['datos_especificos.categoria.id_categoria', 'categoria.id_categoria', 'id_categoria']);
+    const nombreCategoria = encontrarValor(['datos_especificos.categoria.nombre_categoria', 'categoria.nombre_categoria', 'nombre_categoria']);
+
+    // 🎯 ESTRUCTURA CORRECTA: Sacamos documentos, datos_tutor y categoria a nivel raíz
+    req.body = {
+      tipo: 'participante',
+      clave_organizacion: encontrarValor(['clave_organizacion']) || '',
+      
+      datos_personales: {
+        nombre: encontrarValor(['datos_personales.nombre', 'nombre']),
+        apellido_p: encontrarValor(['datos_personales.apellido_p', 'apellido_paterno', 'apellido_p']),
+        apellido_m: encontrarValor(['datos_personales.apellido_m', 'apellido_materno', 'apellido_m']),
+        fecha_nacimiento: encontrarValor(['datos_personales.fecha_nacimiento', 'fecha_nacimiento']),
+        curp: encontrarValor(['datos_personales.curp', 'curp']),
+        correo: encontrarValor(['datos_personales.correo', 'correo']),
+        telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
+        sexo: sexoFinal,
+        lugar_nacimiento: encontrarValor(['datos_personales.lugar_nacimiento', 'lugar_nacimiento', 'municipio']),
+        
+        // Foto: Archivo > URL en JSON > Placeholder
+        foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || 'base64_placeholder', 
+        
+        lugar_residencia: {
+          cp: encontrarValor(['datos_personales.lugar_residencia.codigo_postal', 'lugar_residencia.cp', 'codigo_postal', 'cp']),
+          calle: encontrarValor(['datos_personales.lugar_residencia.calle', 'lugar_residencia.calle', 'calle']),
+          colonia: encontrarValor(['datos_personales.lugar_residencia.colonia', 'lugar_residencia.colonia', 'colonia']),
+          municipio: encontrarValor(['datos_personales.lugar_residencia.municipio', 'lugar_residencia.municipio', 'municipio']),
+          estado: encontrarValor(['datos_personales.lugar_residencia.estado', 'lugar_residencia.estado', 'estado']),
+          pais: encontrarValor(['datos_personales.lugar_residencia.pais', 'lugar_residencia.pais', 'pais']) || 'México'
+        }
+      },
+      
+      configuracion: {
+        notificaciones_email: true,
+        tema_oscuro: false,
+        idioma: 'es'
+      },
+      
+      // 🎯 DOCUMENTOS A NIVEL RAÍZ (el servicio busca datos.documentos)
+      documentos: {
+        permiso_tutor: getUrlDoc('permiso_tutor'),
+        ine_tutor: getUrlDoc('ine_tutor'),
+        acta_nacimiento: getUrlDoc('acta_nacimiento'),
+        boleta_calificacion: getUrlDoc('boleta_calificacion'),
+        RUA: getUrlDoc('RUA')
+      },
+      
+      // 🎯 DATOS_TUTOR A NIVEL RAÍZ (el servicio busca datos.datos_tutor)
+      datos_tutor: {
+        nombre_completo: encontrarValor(['datos_especificos.datos_tutor.nombre_completo', 'datos_tutor.nombre_completo', 'datos_tutor_nombre_completo']),
+        telefono: encontrarValor(['datos_especificos.datos_tutor.telefono', 'datos_tutor.telefono', 'datos_tutor_telefono']),
+        correo: encontrarValor(['datos_especificos.datos_tutor.correo', 'datos_tutor.correo', 'datos_tutor_correo']),
+        parentesco: encontrarValor(['datos_especificos.datos_tutor.parentesco', 'datos_tutor.parentesco', 'datos_tutor_parentesco'])
+      },
+      
+      // 🎯 CATEGORIA A NIVEL RAÍZ (CategoriaAutoService la buscará desde datos)
+      categoria: idCategoria ? {
+        id_categoria: idCategoria,
+        nombre_categoria: nombreCategoria || ''
+      } : null,
+      
+      configuracion_seguridad: {
+        debe_cambiar_contraseña: true
+      },
+      
+      estado: 'activo'
+    };
+console.log('✅ Body reconstruido correctamente');
+    console.log('📄 Documentos:', JSON.stringify(req.body.documentos, null, 2));
+    console.log('👤 Datos tutor:', JSON.stringify(req.body.datos_tutor, null, 2));
+    console.log('📊 Categoría:', JSON.stringify(req.body.categoria, null, 2));
+    
+    // Llamada al servicio original
+    req.params.tipo = 'participante';
     await registrarUsuario(req, res);
 
+    
   } catch (error: any) {
     console.error('❌ Error en registrarParticipante:', error);
     res.status(500).json({
@@ -206,7 +269,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
-};;
+};
 
 export const registrarEntrenador = async (req: Request, res: Response): Promise<void> => {
   req.params.tipo = 'entrenador';

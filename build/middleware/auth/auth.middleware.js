@@ -172,3 +172,6 @@ const requireCualquieraDe = (tipos) => [
     (0, exports.requireTipoUsuario)(tipos)
 ];
 exports.requireCualquieraDe = requireCualquieraDe;
+/**
+ * Middleware para verificar permisos de organizador/entrenador (equipos)
+ */ 
