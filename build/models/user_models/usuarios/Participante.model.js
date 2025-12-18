@@ -8,22 +8,28 @@ class Participante extends UsuarioBase_model_1.UsuarioBase {
         super(datos);
         this.id_organizador = datos.id_organizador;
         this.equipo_actual = datos.equipo_actual ? datos.equipo_actual : null;
+        // 🎯 CAMBIO: Buscar en datos_especificos O a nivel raíz
+        const docs = datos.datos_especificos?.documentos || datos.documentos || {};
         this.documentos = {
-            permiso_tutor: datos.documentos?.permiso_tutor || '',
-            boleta_calificacion: datos.documentos?.boleta_calificacion || '',
-            RUA: datos.documentos?.RUA || '',
-            ine_tutor: datos.documentos?.ine_tutor || '',
-            acta_nacimiento: datos.documentos?.acta_nacimiento || ''
+            permiso_tutor: docs.permiso_tutor || '',
+            boleta_calificacion: docs.boleta_calificacion || '',
+            RUA: docs.RUA || '',
+            ine_tutor: docs.ine_tutor || '',
+            acta_nacimiento: docs.acta_nacimiento || ''
         };
+        // 🎯 CAMBIO: Buscar en datos_especificos O a nivel raíz
+        const tutor = datos.datos_especificos?.datos_tutor || datos.datos_tutor || {};
         this.datos_tutor = {
-            nombre_completo: datos.datos_tutor?.nombre_completo || '',
-            telefono: datos.datos_tutor?.telefono || '',
-            correo: datos.datos_tutor?.correo || '',
-            parentesco: datos.datos_tutor?.parentesco || ''
+            nombre_completo: tutor.nombre_completo || '',
+            telefono: tutor.telefono || '',
+            correo: tutor.correo || '',
+            parentesco: tutor.parentesco || ''
         };
+        // 🎯 CAMBIO: Buscar en datos_especificos O a nivel raíz
+        const cat = datos.datos_especificos?.categoria || datos.categoria || {};
         this.categoria = {
-            id_categoria: datos.categoria?.id_categoria,
-            nombre_categoria: datos.categoria?.nombre_categoria || '',
+            id_categoria: cat.id_categoria,
+            nombre_categoria: cat.nombre_categoria || '',
         };
         this.estadisticas_generales = datos.estadisticas_generales || this.getEstadisticasDefault();
         this.estadisticas_por_equipo = datos.estadisticas_por_equipo || [];

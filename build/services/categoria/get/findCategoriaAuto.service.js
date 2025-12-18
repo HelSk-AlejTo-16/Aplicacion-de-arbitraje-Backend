@@ -13,18 +13,31 @@ class CategoriaAutoService {
         try {
             const fechaNacimiento = new Date(datos.datos_personales.fecha_nacimiento);
             const edad = this.calcularEdad(fechaNacimiento);
-            const genero = datos.datos_personales.genero;
+            // 🎯 FIX: Normalizar género para la búsqueda
+            const sexo = datos.datos_personales.sexo; // 'M' o 'F'
+            const generoParaBusqueda = sexo === 'M' ? 'masculino' : 'femenino';
+            console.log('🔍 Buscando categoría automática con:', { edad, sexo, generoParaBusqueda });
             // Buscar categorías activas que cumplan con edad y género
             const categorias = await Categoria_1.default.find({
                 activa: true,
                 'configuracion_edad.edad_minima': { $lte: edad },
                 'configuracion_edad.edad_maxima': { $gte: edad },
                 $or: [
-                    { genero: genero },
+                    { genero: generoParaBusqueda },
                     { genero: 'mixto' }
                 ]
-            }).sort({ orden: 1 }); // Ordenar por orden ascendente
+            }).sort({ orden: 1 });
+            console.log(`📊 Categorías encontradas: ${categorias.length}`);
             if (categorias.length === 0) {
+                console.log('⚠️ No se encontró categoría automática para:', { edad, generoParaBusqueda });
+                // 🎯 FALLBACK: Si no encuentra automáticamente, usar la que viene en datos.categoria
+                if (datos.categoria?.id_categoria) {
+                    console.log('📝 Usando categoría proporcionada manualmente');
+                    return {
+                        id_categoria: datos.categoria.id_categoria,
+                        nombre_categoria: datos.categoria.nombre_categoria || ''
+                    };
+                }
                 return null;
             }
             // Tomar la primera categoría que cumple (la de menor orden)
@@ -37,6 +50,13 @@ class CategoriaAutoService {
         }
         catch (error) {
             console.error('❌ Error buscando categoría automática:', error);
+            // 🎯 FALLBACK en caso de error
+            if (datos.categoria?.id_categoria) {
+                return {
+                    id_categoria: datos.categoria.id_categoria,
+                    nombre_categoria: datos.categoria.nombre_categoria || ''
+                };
+            }
             return null;
         }
     }
