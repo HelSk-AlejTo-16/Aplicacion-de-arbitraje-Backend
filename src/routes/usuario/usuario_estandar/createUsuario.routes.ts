@@ -11,7 +11,8 @@ import {
 } from '../../../controllers/usuario/create/createUsuario.controller';
 import { verificarTokenMiddleware,
     requireOrganizador, } from '../../../middleware/auth/auth.middleware';
-import {uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
+import {uploadDocumentosOrganizador, uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
+import { parseFormDataToNested } from '../../../middleware/formDataParser.middleware.ts/formDataParser.middleware';
 class UsuarioRoutes {
     public router: Router = Router();
     
@@ -21,12 +22,12 @@ class UsuarioRoutes {
 
     config(): void {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo',requireOrganizador,uploadDocumentosParticipante, registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo',requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, registrarUsuario);
         
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/observador/registrar',requireOrganizador, registrarObservador);
-        this.router.post('/usuarios/organizador/registrar',requireOrganizador, registrarOrganizador);
-        this.router.post('/participantes/registrar',requireOrganizador,uploadDocumentosParticipante, registrarParticipante);
+        this.router.post('/usuarios/organizador/registrar',requireOrganizador,uploadDocumentosOrganizador,parseFormDataToNested, registrarOrganizador);
+        this.router.post('/participantes/registrar',requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, registrarParticipante);
         this.router.post('/usuarios/entrenador/registrar',requireOrganizador, registrarEntrenador);
  
         this.router.post('/usuarios/observador/registrar', registrarObservador);

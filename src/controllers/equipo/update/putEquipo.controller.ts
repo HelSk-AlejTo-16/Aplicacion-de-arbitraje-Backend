@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import ActualizarEquipoService from '../../../services/equipo/update/updateEquipo.service';
-import { CloudinaryService } from '../../../services/cloudinary/cloudinary.service';
+import { FirebaseStorageService } from '../../../services/firebase/firebase.service';
 import Equipo from '../../../models/BD/Equipo';
 
 /**
@@ -44,12 +44,12 @@ export const actualizarDatosEquipo = async (
 
         // A) Borrar logo anterior si existe
         if (equipoActual.logo_equipo) {
-            const publicIdViejo = CloudinaryService.obtenerPublicIdDeUrl(equipoActual.logo_equipo);
-            await CloudinaryService.eliminarArchivo(publicIdViejo);
+            const publicIdViejo = FirebaseStorageService.obtenerPathDeUrl(equipoActual.logo_equipo);
+            await FirebaseStorageService.eliminarArchivo(publicIdViejo);
         }
 
         // B) Subir nuevo logo
-        const resultado = await CloudinaryService.subirArchivo(req.file.path, 'equipos/logos');
+        const resultado = await FirebaseStorageService.subirArchivo(req.file.path, 'equipos/logos');
         urlLogoFinal = resultado.url;
     }
 

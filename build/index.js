@@ -21,6 +21,7 @@ const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbit
 const categoria_routes_1 = __importDefault(require("./routes/categoria/categoria.routes"));
 const observador_routes_1 = __importDefault(require("./routes/usuario/observador/observador.routes"));
 const participante_routes_1 = __importDefault(require("./routes/usuario/participante/participante.routes"));
+const fileCleanup_middleware_1 = require("./middleware/BarrenderoQueBarre/fileCleanup.middleware");
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -33,6 +34,7 @@ class Server {
         this.app.use((0, cors_1.default)());
         this.app.use(express_1.default.json({ limit: '30mb' }));
         this.app.use(express_1.default.urlencoded({ limit: '30mb', extended: false }));
+        this.app.use(fileCleanup_middleware_1.fileCleanupMiddleware);
     }
     routes() {
         this.app.use('/api/password-recovery', PasswordRecovery_routes_1.default);

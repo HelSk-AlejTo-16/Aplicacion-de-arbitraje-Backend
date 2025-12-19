@@ -4,7 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CrearEquipo = exports.crearEquipo = void 0;
-const cloudinary_service_1 = require("../../../services/cloudinary/cloudinary.service");
+const firebase_service_1 = require("../../../services/firebase/firebase.service");
 const createEquipo_service_1 = __importDefault(require("../../../services/equipo/create/createEquipo.service"));
 /**
  * Crea un nuevo equipo.
@@ -15,7 +15,7 @@ const crearEquipo = async (req, res) => {
         let urlLogoEquipo = '';
         if (req.file) {
             console.log('📤 Subiendo logo a Cloudinary...');
-            const resultado = await cloudinary_service_1.CloudinaryService.subirArchivo(req.file.path, 'equipos/logos' // Carpeta en Cloudinary
+            const resultado = await firebase_service_1.FirebaseStorageService.subirArchivo(req.file.path, 'equipos/logos' // Carpeta en Cloudinary
             );
             urlLogoEquipo = resultado.url;
         }

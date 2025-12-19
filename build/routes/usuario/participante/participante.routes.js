@@ -1,9 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
+const upload_middleware_1 = require("../../../middleware/upload/upload.middleware");
 const getParticipante_controller_1 = require("../../../controllers/usuario/Participante/getParticipante.controller");
 const putParticipante_controller_1 = require("../../../controllers/usuario/Participante/putParticipante.controller");
 const auth_middleware_1 = require("../../../middleware/auth/auth.middleware");
+const formDataParser_middleware_1 = require("../../../middleware/formDataParser.middleware.ts/formDataParser.middleware");
 class ParticipanteRoutes {
     constructor() {
         this.router = (0, express_1.Router)();
@@ -27,7 +29,7 @@ class ParticipanteRoutes {
         // Listado Paginado Principal
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
         this.router.get('/clave/paginado', getParticipante_controller_1.obtenerPorClaveOrganizacionPaginado);
-        this.router.put('/:id', auth_middleware_1.requireOrganizador, putParticipante_controller_1.actualizarParticipante);
+        this.router.put('/:id', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosParticipante, formDataParser_middleware_1.parseFormDataToNested, putParticipante_controller_1.actualizarParticipante);
     }
 }
 const participanteRoutes = new ParticipanteRoutes();

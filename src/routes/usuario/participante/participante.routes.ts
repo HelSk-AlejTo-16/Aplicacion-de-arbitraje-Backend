@@ -10,6 +10,7 @@ import {
     verificarTokenMiddleware,
     requireOrganizador, requirePropiaCuentaOAdmin
 } from '../../../middleware/auth/auth.middleware';
+import { parseFormDataToNested } from "../../../middleware/formDataParser.middleware.ts/formDataParser.middleware";
 
 
 class ParticipanteRoutes {
@@ -43,7 +44,8 @@ class ParticipanteRoutes {
         // Listado Paginado Principal
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
         this.router.get('/clave/paginado', obtenerPorClaveOrganizacionPaginado);
-        this.router.put('/:id', requireOrganizador, actualizarParticipante);
+        
+        this.router.put('/:id', requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, actualizarParticipante);
     }
 }
 const participanteRoutes = new ParticipanteRoutes();

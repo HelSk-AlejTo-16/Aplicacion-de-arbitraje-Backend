@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.actualizarDatosEquipo = void 0;
 const updateEquipo_service_1 = __importDefault(require("../../../services/equipo/update/updateEquipo.service"));
-const cloudinary_service_1 = require("../../../services/cloudinary/cloudinary.service");
+const firebase_service_1 = require("../../../services/firebase/firebase.service");
 const Equipo_1 = __importDefault(require("../../../models/BD/Equipo"));
 /**
  * Actualiza datos generales del equipo (logo, lugar_residencia)
@@ -41,11 +41,11 @@ const actualizarDatosEquipo = async (req, res) => {
             console.log('🔄 Detectada nueva imagen, actualizando logo...');
             // A) Borrar logo anterior si existe
             if (equipoActual.logo_equipo) {
-                const publicIdViejo = cloudinary_service_1.CloudinaryService.obtenerPublicIdDeUrl(equipoActual.logo_equipo);
-                await cloudinary_service_1.CloudinaryService.eliminarArchivo(publicIdViejo);
+                const publicIdViejo = firebase_service_1.FirebaseStorageService.obtenerPathDeUrl(equipoActual.logo_equipo);
+                await firebase_service_1.FirebaseStorageService.eliminarArchivo(publicIdViejo);
             }
             // B) Subir nuevo logo
-            const resultado = await cloudinary_service_1.CloudinaryService.subirArchivo(req.file.path, 'equipos/logos');
+            const resultado = await firebase_service_1.FirebaseStorageService.subirArchivo(req.file.path, 'equipos/logos');
             urlLogoFinal = resultado.url;
         }
         // 4. VALIDACIÓN FLEXIBLE
