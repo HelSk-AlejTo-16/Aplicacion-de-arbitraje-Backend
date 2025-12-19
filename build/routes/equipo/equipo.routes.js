@@ -25,7 +25,7 @@ class EquipoRoutes {
         //Ver equipos por nombre
         this.router.get('/equipo/nombre/:nombre', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorNombre);
         //Ver equipos por claves del organizador.
-        this.router.get('/equipo/organizador/:id', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorClaveOrganizacions);
+        this.router.get('/equipo/organizador/:id', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id', auth_middleware_1.requirePropiaCuentaOAdmin, getEquipo_controller_1.obtenerPorIdEntrenador);
         ///Update.

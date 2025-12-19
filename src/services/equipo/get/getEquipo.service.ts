@@ -62,10 +62,9 @@ export class GetEquipoService {
   }
 
   static async obtenerPorClaveOrganizacion(clave: string): Promise<any> {
-    const equipo = await Equipo.findOne({
-      'clave_organizacion': clave.toUpperCase(),
+    const equipo = await Equipo.find({
+      'clave_organizador': clave.toUpperCase(),
     })
-
     if (!equipo) {
       throw new Error("Equipo no encontrado con esa clave");
     }

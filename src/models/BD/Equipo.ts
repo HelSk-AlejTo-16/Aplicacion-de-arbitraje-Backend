@@ -1,27 +1,19 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
-interface IJugadorEquipo { //Relación 1:1;
-  id_jugador: Types.ObjectId;
-  fecha_inscripcion: Date;
-  posicion_principal: string;
-  posiciones_secundarias: string[];
-  numero_camiseta: number;
-  estado: 'activo' | 'inactivo' | 'lesionado' | 'suspendido';
-  fecha_asignacion_numero: Date;
-  historial_numeros: number[];
-}
-
 interface INumeroOcupado {
   numero: number;
   id_jugador: Types.ObjectId;
+  fecha_asignacion: Date;
+  estado: 'activo' | 'inactivo' | 'retirado';
 }
 
 export interface IEquipo extends Document {
-  clave_organizador: string;    // Clave del Organizador (empresa)
-  clave_entrenador: string;     // Clave del Entrenador
-  clave_organizacion: string;   // Clave única del Equipo (EQP-XXX-YYYY)
+  clave_organizador: string;
+  clave_entrenador: string;
+  clave_organizacion: string;
   nombre_equipo: string;
   logo_equipo?: string;
+  
   datos_equipo: {
     fecha_creacion: Date;
     lugar_residencia: {
@@ -29,19 +21,17 @@ export interface IEquipo extends Document {
       municipio?: string;
       estado?: string;
     };
-    numero_licencia?: string; //Extencible para políticas.
+    numero_licencia?: string;
     nombre_franquicia?: string;
-
-    datos_contrato: {
-
-    };
   };
-  jugadores: IJugadorEquipo[];
+  
+  // Solo mantener referencia a los números, NO a los jugadores
   numeros_camiseta: {
     disponibles: number[];
     ocupados: INumeroOcupado[];
     numeros_retirados: number[];
   };
+  
   estadisticas: {
     partidos_jugados: number;
     partidos_ganados: number;
@@ -50,42 +40,16 @@ export interface IEquipo extends Document {
     goles_favor: number;
     goles_contra: number;
     puntos: number;
+    disciplina: {
+      tarjetas_amarillas: number;
+      tarjetas_rojas: number;
+      tarjetas_azules: number;
+      incidencias_publica: number;
+    };
   };
+  
   estado: 'activo' | 'inactivo' | 'suspendido';
 }
-
-const jugadorEquipoSchema = new Schema<IJugadorEquipo>({
-  id_jugador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Participante',
-    required: true
-  },
-  fecha_inscripcion: {
-    type: Date,
-    default: Date.now
-  },
-  posicion_principal: {
-    type: String,
-    required: true
-  },
-  posiciones_secundarias: [String],
-  numero_camiseta: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 99
-  },
-  estado: {
-    type: String,
-    enum: ['activo', 'inactivo', 'lesionado', 'suspendido'],
-    default: 'activo'
-  },
-  fecha_asignacion_numero: {
-    type: Date,
-    default: Date.now
-  },
-  historial_numeros: [Number]
-});
 
 const numeroOcupadoSchema = new Schema<INumeroOcupado>({
   numero: {
@@ -96,6 +60,15 @@ const numeroOcupadoSchema = new Schema<INumeroOcupado>({
     type: Schema.Types.ObjectId,
     ref: 'Participante',
     required: true
+  },
+  fecha_asignacion: {
+    type: Date,
+    default: Date.now
+  },
+  estado: {
+    type: String,
+    enum: ['activo', 'inactivo', 'retirado'],
+    default: 'activo'
   }
 });
 
@@ -103,21 +76,19 @@ const equipoSchema = new Schema<IEquipo>({
   clave_organizador: {
     type: String,
     required: true,
-    index: true  // Índice para búsquedas rápidas por organizador
+    index: true
   },
   clave_entrenador: {
     type: String,
     required: true,
-    index: true  // Índice para búsquedas rápidas por entrenador
+    index: true
   },
   clave_organizacion: {
     type: String,
     required: true,
-    unique: true,  // Clave única del equipo
+    unique: true,
     index: true
   },
-
-
   nombre_equipo: {
     type: String,
     required: true,
@@ -135,22 +106,24 @@ const equipoSchema = new Schema<IEquipo>({
       estado: String,
       comunidad: String
     },
-    numero_licencia: { //checar.
-      type: String,
-      required: false
-    },
-
-    nombre_franquicia: { //checar
-      type: String,
-      required: false
-    }
+    numero_licencia: String,
+    nombre_franquicia: String
   },
-  jugadores: [jugadorEquipoSchema],
+  
   numeros_camiseta: {
-    disponibles: [Number],
+    disponibles: [{
+      type: Number,
+      min: 1,
+      max: 99
+    }],
     ocupados: [numeroOcupadoSchema],
-    numeros_retirados: [Number]
+    numeros_retirados: [{
+      type: Number,
+      min: 1,
+      max: 99
+    }]
   },
+  
   estadisticas: {
     partidos_jugados: { type: Number, default: 0 },
     partidos_ganados: { type: Number, default: 0 },
@@ -158,19 +131,15 @@ const equipoSchema = new Schema<IEquipo>({
     partidos_perdidos: { type: Number, default: 0 },
     goles_favor: { type: Number, default: 0 },
     goles_contra: { type: Number, default: 0 },
-    puntos: { type: Number, default: 0 },  //Cambiar a jornada.
-    disciplina:{
-      tarjetas_amarillas:{ type:Number, default: 0},
-      tarjetas_rojas:{ type:Number, default: 0},
-      tarjetas_azules:{ type:Number, default: 0},
-      incidencias_publica:{ type:Number, default: 0}, // no lo sé
+    puntos: { type: Number, default: 0 },
+    disciplina: {
+      tarjetas_amarillas: { type: Number, default: 0 },
+      tarjetas_rojas: { type: Number, default: 0 },
+      tarjetas_azules: { type: Number, default: 0 },
+      incidencias_publica: { type: Number, default: 0 }
     }
-    
-    
-
-
-
   },
+  
   estado: {
     type: String,
     enum: ['activo', 'inactivo', 'suspendido'],
@@ -179,6 +148,5 @@ const equipoSchema = new Schema<IEquipo>({
 }, {
   timestamps: true
 });
-
 
 export default mongoose.model<IEquipo>('Equipo', equipoSchema);

@@ -8,7 +8,7 @@ import {
     obtenerPorNombre,
     obtenerTodosLosEquipos
 } from '../../controllers/equipo/get/getEquipo.controller';
-import { actualizarDatosEquipo, actualizarJugador, agregarJugador, eliminarJugador } from '../../controllers/equipo/update/putEquipo.controller';
+import { actualizarDatosEquipo } from '../../controllers/equipo/update/putEquipo.controller';
 import {
     verificarTokenMiddleware,
     requireOrganizador,
@@ -40,7 +40,7 @@ class EquipoRoutes {
         //Ver equipos por nombre
         this.router.get('/equipo/nombre/:nombre', requirePropiaCuentaOAdmin, obtenerPorNombre);
         //Ver equipos por claves del organizador.
-        this.router.get('/equipo/organizador/:id', requirePropiaCuentaOAdmin, obtenerPorClaveOrganizacions);
+        this.router.get('/equipo/organizador/:id', requireOrganizador, requirePropiaCuentaOAdmin, obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id', requirePropiaCuentaOAdmin, obtenerPorIdEntrenador);
 

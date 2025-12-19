@@ -104,6 +104,7 @@ const actualizarParticipante = async (req, res) => {
             }
         }
         // Validar que hay datos para actualizar
+        console.log(req.body);
         if (Object.keys(datosActualizar).length === 0) {
             res.status(400).json({
                 success: false,

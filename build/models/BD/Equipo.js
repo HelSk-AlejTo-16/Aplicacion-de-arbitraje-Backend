@@ -34,38 +34,6 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
-const jugadorEquipoSchema = new mongoose_1.Schema({
-    id_jugador: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Participante',
-        required: true
-    },
-    fecha_inscripcion: {
-        type: Date,
-        default: Date.now
-    },
-    posicion_principal: {
-        type: String,
-        required: true
-    },
-    posiciones_secundarias: [String],
-    numero_camiseta: {
-        type: Number,
-        required: true,
-        min: 1,
-        max: 99
-    },
-    estado: {
-        type: String,
-        enum: ['activo', 'inactivo', 'lesionado', 'suspendido'],
-        default: 'activo'
-    },
-    fecha_asignacion_numero: {
-        type: Date,
-        default: Date.now
-    },
-    historial_numeros: [Number]
-});
 const numeroOcupadoSchema = new mongoose_1.Schema({
     numero: {
         type: Number,
@@ -75,23 +43,32 @@ const numeroOcupadoSchema = new mongoose_1.Schema({
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Participante',
         required: true
+    },
+    fecha_asignacion: {
+        type: Date,
+        default: Date.now
+    },
+    estado: {
+        type: String,
+        enum: ['activo', 'inactivo', 'retirado'],
+        default: 'activo'
     }
 });
 const equipoSchema = new mongoose_1.Schema({
     clave_organizador: {
         type: String,
         required: true,
-        index: true // Índice para búsquedas rápidas por organizador
+        index: true
     },
     clave_entrenador: {
         type: String,
         required: true,
-        index: true // Índice para búsquedas rápidas por entrenador
+        index: true
     },
     clave_organizacion: {
         type: String,
         required: true,
-        unique: true, // Clave única del equipo
+        unique: true,
         index: true
     },
     nombre_equipo: {
@@ -111,20 +88,21 @@ const equipoSchema = new mongoose_1.Schema({
             estado: String,
             comunidad: String
         },
-        numero_licencia: {
-            type: String,
-            required: false
-        },
-        nombre_franquicia: {
-            type: String,
-            required: false
-        }
+        numero_licencia: String,
+        nombre_franquicia: String
     },
-    jugadores: [jugadorEquipoSchema],
     numeros_camiseta: {
-        disponibles: [Number],
+        disponibles: [{
+                type: Number,
+                min: 1,
+                max: 99
+            }],
         ocupados: [numeroOcupadoSchema],
-        numeros_retirados: [Number]
+        numeros_retirados: [{
+                type: Number,
+                min: 1,
+                max: 99
+            }]
     },
     estadisticas: {
         partidos_jugados: { type: Number, default: 0 },
@@ -133,12 +111,12 @@ const equipoSchema = new mongoose_1.Schema({
         partidos_perdidos: { type: Number, default: 0 },
         goles_favor: { type: Number, default: 0 },
         goles_contra: { type: Number, default: 0 },
-        puntos: { type: Number, default: 0 }, //Cambiar a jornada.
+        puntos: { type: Number, default: 0 },
         disciplina: {
             tarjetas_amarillas: { type: Number, default: 0 },
             tarjetas_rojas: { type: Number, default: 0 },
             tarjetas_azules: { type: Number, default: 0 },
-            incidencias_publica: { type: Number, default: 0 }, // no lo sé
+            incidencias_publica: { type: Number, default: 0 }
         }
     },
     estado: {

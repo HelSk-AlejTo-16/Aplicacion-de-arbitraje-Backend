@@ -131,6 +131,7 @@ if (datosActualizar.datos_personales?.sexo) {
   }
 }
     // Validar que hay datos para actualizar
+    console.log(req.body);
     if (Object.keys(datosActualizar).length === 0) {
       res.status(400).json({
         success:false, 
@@ -241,11 +242,11 @@ if (datosActualizar.datos_personales?.sexo) {
       });
       return;
     }
-
     res.status(500).json({
       success: false,
       message: 'Error interno del servidor',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+    
   }
 };
