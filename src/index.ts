@@ -18,6 +18,7 @@ import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
 import CategoriaRoutes from './routes/categoria/categoria.routes';
 import ObservadorRoutes from './routes/usuario/observador/observador.routes';
 import ParticipanteRoutes from './routes/usuario/participante/participante.routes';
+import { fileCleanupMiddleware } from './middleware/BarrenderoQueBarre/fileCleanup.middleware';
 class Server {
 
     public app: Application;
@@ -34,6 +35,7 @@ class Server {
         this.app.use(cors());
         this.app.use(express.json({ limit: '30mb' }));
         this.app.use(express.urlencoded({ limit: '30mb', extended: false }));
+        this.app.use(fileCleanupMiddleware);
     }
 
 
