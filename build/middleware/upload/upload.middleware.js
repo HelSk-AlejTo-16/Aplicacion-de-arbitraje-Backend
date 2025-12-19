@@ -49,7 +49,8 @@ exports.uploadDocumentosParticipante = (0, multer_1.default)({
     { name: 'ine_tutor', maxCount: 1 },
     { name: 'acta_nacimiento', maxCount: 1 },
     { name: 'boleta_calificacion', maxCount: 1 },
-    { name: 'RUA', maxCount: 1 }
+    { name: 'RUA', maxCount: 1 },
+    { name: 'ine', maxCount: 1 }
 ]);
 exports.uploadDocumentosEquipo = (0, multer_1.default)({
     storage: storage,

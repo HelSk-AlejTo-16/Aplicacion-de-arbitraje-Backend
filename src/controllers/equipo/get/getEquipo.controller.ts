@@ -83,7 +83,7 @@ export const obtenerPorClaveOrganizacion = async (
         const { clave_organizacion: clave } = req.params;
 
         // Validar formato básico de clave (EQP-XXX-#######)
-    const claveRegex = /^ORG-[A-Z]{3}-\d{7}$/i;
+        const claveRegex = /^ORG-[A-Z]{3}-\d{7}$/i;
         if (!claveRegex.test(clave)) {
             res.status(400).json({
                 success: false,

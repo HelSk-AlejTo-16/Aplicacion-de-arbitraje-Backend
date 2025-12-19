@@ -8,7 +8,7 @@ import { connectDB } from './config/database';
 
 import passwordRecoveryRoutes from './routes/passordRecovery/PasswordRecovery.routes'
 // import registerOrganizadorRoutes from './routes/old_organizador/OrganizadorRoute/Organizador.routes';
-import loginOrganizadorRoutes from './routes/loginOrganizador/loginOrganizador.routes';
+import loginRoutes from './routes/login/login.routes';
 import UsuarioRoutes from './routes/usuario/usuario_estandar/createUsuario.routes';
 import OrganizadorRoutes from './routes/usuario/organizador/organizador.routes';
 import eliminarUsuarioRoutes from './routes/usuario/usuario_estandar/eliminarUsuario.routes';
@@ -41,7 +41,7 @@ class Server {
         this.app.use('/api/password-recovery', passwordRecoveryRoutes);
         // this.app.use('/api/organizadores', registerOrganizadorRoutes);
         this.app.use('/api/participantes', ParticipanteRoutes);
-        this.app.use('/api/auth', loginOrganizadorRoutes);
+        this.app.use('/api/auth', loginRoutes);
         this.app.use('/api', UsuarioRoutes);
         this.app.use('/api', OrganizadorRoutes);
         this.app.use('/api/usuarios', eliminarUsuarioRoutes)

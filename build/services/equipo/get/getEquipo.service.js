@@ -50,8 +50,8 @@ class GetEquipoService {
         return await this.enriquecerEquipoConCategorias(equipo);
     }
     static async obtenerPorClaveOrganizacion(clave) {
-        const equipo = await Equipo_1.default.findOne({
-            'clave_organizacion': clave.toUpperCase(),
+        const equipo = await Equipo_1.default.find({
+            'clave_organizador': clave.toUpperCase(),
         });
         if (!equipo) {
             throw new Error("Equipo no encontrado con esa clave");
