@@ -1,6 +1,6 @@
-//controllers/usuario/Arbitro/actualizarOrganizador.controller.ts
 import { Request, Response } from "express";
 import actualizarObservadorService from "../../../services/usuario/observador/actualizarObservadorservice";
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service"; // 🎯 1. Importar Firebase
 
 export const actualizarObservador = async (
   req: Request<{id: string}, {}, any>,
@@ -8,45 +8,144 @@ export const actualizarObservador = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const datosActualizar = req.body;   
+    let datosActualizar = req.body; // 🎯 2. Cambiado a 'let' para poder modificarlo
+
+    // -----------------------------------------------------------------------
+    // 🎯 3. INICIO LÓGICA FIREBASE (Adaptada del Participante)
+    // -----------------------------------------------------------------------
+    const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
+
+    if (Object.keys(files).length > 0) {
+      console.log('📤 Archivos detectados en Observador, procesando con Firebase...');
+
+      // A. Obtener el observador actual para tener la URL de la foto vieja
+      // ⚠️ Asegúrate de que este método exista en tu servicio, o usa Usuario.findById(id)
+      const observadorActual = await actualizarObservadorService.obtenerObservadorPorId(id);
+
+      if (!observadorActual) {
+        res.status(404).json({
+          success: false,
+          message: 'Observador no encontrado para actualizar imagen'
+        });
+        return;
+      }
+
+      // B. Helper para procesar archivos (Subir nuevo / Borrar viejo)
+      const procesarArchivo = async (
+        nombreCampo: string, 
+        carpeta: string, 
+        urlActual: string
+      ): Promise<string | null> => {
+        if (files?.[nombreCampo]?.[0]) {
+          console.log(`📤 Procesando archivo: ${nombreCampo}`);
+          
+          // Borrar archivo viejo si existe en Firebase
+          if (urlActual) {
+            const pathViejo = FirebaseStorageService.obtenerPathDeUrl(urlActual);
+            if (pathViejo) {
+              await FirebaseStorageService.eliminarArchivo(pathViejo);
+            }
+          }
+          
+          // Subir nuevo archivo
+          const resultado = await FirebaseStorageService.subirArchivo(
+            files[nombreCampo][0].path, 
+            carpeta
+          );
+          
+          return resultado.url;
+        }
+        return null;
+      };
+
+      // C. Procesar Foto de Perfil
+      const fotoNueva = await procesarArchivo(
+        'foto',
+        'observadores/fotos', // 📂 Carpeta específica para observadores
+        observadorActual.datos_personales?.foto || ''
+      );
+
+      if (fotoNueva) {
+        if (!datosActualizar.datos_personales) {
+          datosActualizar.datos_personales = {};
+        }
+        datosActualizar.datos_personales.foto = fotoNueva;
+      }
+
+      // 📝 NOTA: Si el "documento_observador" fuera un archivo PDF/Imagen, 
+      // agregarías aquí la lógica similar a la de los documentos del participante.
+      
+      console.log('✅ Archivos de Observador procesados en Firebase');
+    }
+    // -----------------------------------------------------------------------
+    // FIN LÓGICA FIREBASE
+    // -----------------------------------------------------------------------
+
     // Validar que hay datos para actualizar
     if (Object.keys(datosActualizar).length === 0) {
       res.status(400).json({
-        success:false, 
-        message:"No se proporcionaron datos para actualizar el árbitro."
-        });
-        return;
+        success: false,
+        message: "No se proporcionaron datos para actualizar el observador."
+      });
+      return;
     }
-    // Validaciones básicas
+
+    // --- LÓGICA DE NORMALIZACIÓN DE SEXO/GÉNERO ---
+    if (datosActualizar.datos_personales?.genero) {
+      const genero = datosActualizar.datos_personales.genero.toLowerCase();
+      if (genero === 'h' || genero === 'masculino') {
+        datosActualizar.datos_personales.genero = 'masculino';
+        datosActualizar.datos_personales.sexo = 'H';
+      } else if (genero === 'm' || genero === 'femenino') {
+        datosActualizar.datos_personales.genero = 'femenino';
+        datosActualizar.datos_personales.sexo = 'M';
+      }
+    }
+
+    if (datosActualizar.datos_personales?.sexo) {
+      const sexo = datosActualizar.datos_personales.sexo.toUpperCase();
+      if (sexo === 'H') {
+        datosActualizar.datos_personales.genero = 'masculino';
+        datosActualizar.datos_personales.sexo = 'H';
+      } else if (sexo === 'M') {
+        datosActualizar.datos_personales.genero = 'femenino';
+        datosActualizar.datos_personales.sexo = 'M';
+      }
+    }
+
+    // --- VALIDACIONES ---
     if (datosActualizar.datos_personales?.correo) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(datosActualizar.datos_personales.correo)) {
         res.status(400).json({
-            success: false,
-            message: 'El formato del correo no es válido'
+          success: false,
+          message: 'El formato del correo no es válido'
         });
         return;
       }
     }
+
     if (datosActualizar.datos_personales?.contraseña) {
       if (datosActualizar.datos_personales.contraseña.length < 8) {
-        res.status(400).json({  
-            success: false,
-            message: 'La contraseña debe tener al menos 8 caracteres'
+        res.status(400).json({
+          success: false,
+          message: 'La contraseña debe tener al menos 8 caracteres'
         });
         return;
-      } 
+      }
     }
+
     if (datosActualizar.datos_personales?.sexo) {
-      if (datosActualizar.datos_personales.sexo !== 'H' && 
-          datosActualizar.datos_personales.sexo !== 'M') {  
-            res.status(400).json({
-                success: false,
-                message: 'El sexo debe ser H (Hombre) o M (Mujer)'
-            });
-            return;
-        }
+      if (datosActualizar.datos_personales.sexo !== 'H' &&
+        datosActualizar.datos_personales.sexo !== 'M') {
+        res.status(400).json({
+          success: false,
+          message: 'El sexo debe ser H (Hombre) o M (Mujer)'
+        });
+        return;
+      }
     }
+
     if (datosActualizar.datos_personales?.fecha_nacimiento) {
       const fecha = new Date(datosActualizar.datos_personales.fecha_nacimiento);
       if (isNaN(fecha.getTime())) {
@@ -57,32 +156,36 @@ export const actualizarObservador = async (
         return;
       }
     }
-    if(datosActualizar.documento_observador) {
-      if(typeof datosActualizar.documento_observador !== 'string' || 
-         datosActualizar.documento_observador.trim() === '') {
-          res.status(400).json({
-              success: false,
-              message: 'El documento_observador de árbitro debe ser una cadena no vacía'
-          });
-          return;
-      }
-    }
-     if(datosActualizar.numero_licencia) {
-      if(typeof datosActualizar.numero_licencia !== 'string' || 
-         datosActualizar.numero_licencia.trim() === '') {
-          res.status(400).json({
-              success: false,
-              message: 'El numero_licencia de árbitro debe ser una cadena no vacía'
-          });
-          return;
+
+    if (datosActualizar.documento_observador) {
+      if (typeof datosActualizar.documento_observador !== 'string' ||
+        datosActualizar.documento_observador.trim() === '') {
+        res.status(400).json({
+          success: false,
+          message: 'El documento_observador debe ser una cadena no vacía'
+        });
+        return;
       }
     }
 
-    const ArbitroActualizado = await actualizarObservadorService.actualizarObservador(
+    if (datosActualizar.numero_licencia) {
+      if (typeof datosActualizar.numero_licencia !== 'string' ||
+        datosActualizar.numero_licencia.trim() === '') {
+        res.status(400).json({
+          success: false,
+          message: 'El numero_licencia debe ser una cadena no vacía'
+        });
+        return;
+      }
+    }
+
+    // --- LLAMADA AL SERVICIO ---
+    const ObservadorActualizado = await actualizarObservadorService.actualizarObservador(
       id,
       datosActualizar
     );
-    if(!ArbitroActualizado){
+
+    if (!ObservadorActualizado) {
       res.status(404).json({
         success: false,
         message: 'Observador no encontrado'
@@ -90,17 +193,21 @@ export const actualizarObservador = async (
       return;
     }
 
-    //obtener sin contraseña
+    // Obtener sin contraseña
     const observadorRespuesta = actualizarObservadorService.obtenerUsuarioSinContraseña(
-      ArbitroActualizado
+      ObservadorActualizado
     );
+
     res.status(200).json({
       success: true,
       message: 'Observador actualizado exitosamente',
       data: observadorRespuesta
     });
-  }catch (error: any) {
-    console.error('Error al actualizar árbitro:', error);
+
+  } catch (error: any) {
+    console.error('Error al actualizar observador:', error);
+    
+    // Manejo de errores
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
       res.status(400).json({
@@ -117,9 +224,10 @@ export const actualizarObservador = async (
         message: `Ya existe un usuario con ese ${campo}`
       });
       return;
-    }  if (error.message.includes('Ya existe') || 
-        error.message.includes('no encontrado') ||
-        error.message.includes('inválido')) {
+    }
+    if (error.message.includes('Ya existe') ||
+      error.message.includes('no encontrado') ||
+      error.message.includes('inválido')) {
       const status = error.message.includes('no encontrado') ? 404 : 400;
       res.status(status).json({
         success: false,

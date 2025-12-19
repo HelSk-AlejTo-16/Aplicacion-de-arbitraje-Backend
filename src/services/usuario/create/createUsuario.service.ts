@@ -1,6 +1,6 @@
-import { generarContraseniaTemporal } from './generators/ContraseniaGenerador';
 // services/usuario/UsuarioService.ts
 import bcrypt from 'bcrypt';
+import { generarContraseniaTemporal } from './generators/ContraseniaGenerador';
 import { UsuarioFactory } from '../../../factories/user_factory/UsuarioFactory.factory';
 import Usuario, { IUsuario } from '../../../models/BD/Usuario.model';
 import { CrearUsuarioInput, TipoUsuario } from '../types/UsuarioTypes';
@@ -15,6 +15,7 @@ import ObservadorValidator from '../validators/ObservadorValidator';
 import { CategoriaAutoService } from '../../categoria/get/findCategoriaAuto.service';
 
 class UsuarioService {
+    
     /**
      * Método principal para crear cualquier tipo de usuario
      */
@@ -24,62 +25,83 @@ class UsuarioService {
         // 1. Validaciones comunes
         await this.validarDatosComunes(datos);
 
+        // Validación Extra: Solo si es participante validamos categoría aquí para asegurar integridad
+        if (tipo === 'participante') {
+            await this.validarParticipanteAdicional(datos);
+        }
+
         // 2. Validaciones específicas
-        console.log(datos);
+        console.log(`🔍 Validando datos específicos para: ${tipo}`);
         this.validarDatosEspecificos(tipo, datos);
 
         // 3. Generar identificador
-        var identificador = await IdentificadorGenerator.generar(tipo, datos);
+        const identificador = await IdentificadorGenerator.generar(tipo, datos);
 
-        var clave_organizacion;
-        if (tipo == "organizador") {
+        // ---------------------------------------------------------
+        // 🛠️ LÓGICA DE CLAVE DE ORGANIZACIÓN (UNIFICADA)
+        // ---------------------------------------------------------
+        let clave_organizacion: string;
+
+        if (tipo === "organizador") {
+            // El organizador es su propia jerarquía
             clave_organizacion = identificador;
         } else {
+            // Participantes, Árbitros, Entrenadores y Observadores
+            // deben traer la clave vinculada (inyectada por el controlador o enviada en el body)
             clave_organizacion = datos.clave_organizacion;
         }
 
-        //Generación de contraseña temporal
+        if (!clave_organizacion) {
+            throw new Error(`El campo 'clave_organizacion' es requerido para registrar un ${tipo}.`);
+        }
 
-        //Generación de la contraseña temporal en texto plano para mandarla por correo
-        const passwordTemporal = generarContraseniaTemporal();
+        // ---------------------------------------------------------
+        // 🔐 GESTIÓN DE CONTRASEÑA
+        // ---------------------------------------------------------
+        let passwordFinal = datos.datos_personales.contraseña;
+        let esTemporal = false;
 
-
-        // Asignamos la contraseña plana a los datos para que prepararDatos la encripte
-        if (!datos.datos_personales) datos.datos_personales = {};
-        datos.datos_personales.contraseña = passwordTemporal;
-        // ------------------------------------------------
-
+        // Si NO viene contraseña, generamos una temporal
+        if (!passwordFinal) {
+            passwordFinal = generarContraseniaTemporal();
+            esTemporal = true;
+            if (!datos.datos_personales) datos.datos_personales = {};
+            datos.datos_personales.contraseña = passwordFinal;
+        }
 
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
-// 🔍 AGREGA ESTOS LOGS AQUÍ
-console.log('🔍 ========== DATOS PREPARADOS COMPLETOS ==========');
-console.log(JSON.stringify(datosPreparados, null, 2));
-console.log('🔍 ================================================');
+        
+        console.log('🔍 ========== DATOS PREPARADOS COMPLETOS ==========');
+        // console.log(JSON.stringify(datosPreparados, null, 2)); 
+        console.log(`🆔 ID Generado: ${identificador}`);
+        console.log(`🔑 Clave Org: ${clave_organizacion}`);
+        console.log('🔍 ================================================');
+
         // 5. Crear y guardar usuario
-
         const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
+
+        // 6. Enviar correo (Solo si se generó contraseña temporal)
         try {
-            await EmailService.enviarCorreoBienvenida(
-                datos.datos_personales.correo,
-                datos.datos_personales.nombre,
-                passwordTemporal
-            );
-
-
-            console.log(`📧 (Simulacro) Correo enviado a ${datos.datos_personales.correo} con la clave.`);
-
+            if (esTemporal) {
+                await EmailService.enviarCorreoBienvenida(
+                    datos.datos_personales.correo,
+                    datos.datos_personales.nombre,
+                    passwordFinal
+                );
+                console.log(`📧 Correo enviado a ${datos.datos_personales.correo} con clave temporal.`);
+            }
         } catch (error) {
             console.error('❌ Error enviando correo de bienvenida:', error);
         }
 
         return usuarioGuardado;
     }
+
     /**
      * 🆕 Validaciones adicionales específicas para participantes
      */
     private async validarParticipanteAdicional(datos: any): Promise<void> {
-        // Validación completa con categoría (edad + género + categoría activa)
         const validacionCategoria = await ParticipanteValidator.validarConCategoria(datos);
 
         if (!validacionCategoria.valido) {
@@ -88,65 +110,44 @@ console.log('🔍 ================================================');
 
         // Guardar la categoría completa para usarla después
         if (validacionCategoria.data) {
+            if (!datos.categoria) datos.categoria = {};
             datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
             datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
+            if(validacionCategoria.data.id_categoria) datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
         }
     }
 
-    /**
-     * Validaciones comunes a todos los usuarios
-     */
     private async validarDatosComunes(datos: any): Promise<void> {
         const { datos_personales } = datos;
-
-        // Validar datos personales
         const validacionPersonales = UsuarioValidator.validarDatosPersonales(datos_personales);
         if (!validacionPersonales.valido) {
             throw new Error(validacionPersonales.errores?.join(', '));
         }
-
-        // Verificar existencia
         await this.verificarExistencia(datos_personales.correo, datos_personales.curp);
     }
 
-    /**
-     * Validaciones específicas por tipo
-     */
     private validarDatosEspecificos(tipo: TipoUsuario, datos: any): void {
         let validacion: any;
-
         switch (tipo) {
-            case 'organizador':
-                validacion = OrganizadorValidator.validarDatosOrganizador(datos);
-                break;
-            case 'participante':
-                validacion = ParticipanteValidator.validarDatosParticipante(datos);
-                break;
-            case 'entrenador':
-                validacion = EntrenadorValidator.validarDatosEntrenador(datos);
-                break;
-            case 'arbitro':
-                validacion = ArbitroValidator.validarDatosArbitro(datos);
-                break;
-            case 'observador':
-                validacion = ObservadorValidator.validarDatosObservador(datos);
-                break;
-            default:
-                throw new Error(`Tipo de usuario no válido: ${tipo}`);
+            case 'organizador': validacion = OrganizadorValidator.validarDatosOrganizador(datos); break;
+            case 'participante': validacion = ParticipanteValidator.validarDatosParticipante(datos); break;
+            case 'entrenador': validacion = EntrenadorValidator.validarDatosEntrenador(datos); break;
+            case 'arbitro': validacion = ArbitroValidator.validarDatosArbitro(datos); break;
+            case 'observador': validacion = ObservadorValidator.validarDatosObservador(datos); break;
+            default: throw new Error(`Tipo de usuario no válido: ${tipo}`);
         }
         if (!validacion.valido) {
             throw new Error(validacion.errores?.join(', '));
         }
     }
 
-    /**
-     * Preparar datos para el factory
-     */
     private async prepararDatos(tipo: TipoUsuario, datos: any, clave_organizacion: string, identificador: string): Promise<any> {
-        const contraseñaEncriptada = datos.datos_personales.contraseña
-            ? await this.encriptarContraseña(datos.datos_personales.contraseña)
-            : undefined;
-   const datosEspecificos = await this.obtenerDatosEspecificos(tipo, datos);
+        // Encriptar contraseña (siempre existe en este punto)
+        const contraseñaEncriptada = await this.encriptarContraseña(datos.datos_personales.contraseña);
+        
+        // Obtener datos específicos (Ahora optimizado con switch)
+        const datosEspecificos = await this.obtenerDatosEspecificos(tipo, datos);
+        
         return {
             clave_organizacion: clave_organizacion,
             id_usuario: identificador,
@@ -168,67 +169,65 @@ console.log('🔍 ================================================');
     }
 
     /**
-     * Obtener datos específicos según el tipo
+     * 🔥 CORRECCIÓN MAYOR: Usar SWITCH en lugar de Objeto Literal
+     * Esto evita que se ejecuten promesas (await) de otros roles innecesariamente.
      */
     private async obtenerDatosEspecificos(tipo: TipoUsuario, datos: any): Promise<any> {
         console.log('🔍 obtenerDatosEspecificos - TIPO:', tipo);
-    console.log('🔍 obtenerDatosEspecificos - datos.documentos:', datos.documentos);
-    console.log('🔍 obtenerDatosEspecificos - datos.datos_tutor:', datos.datos_tutor);
-    console.log('🔍 obtenerDatosEspecificos - datos.categoria:', datos.categoria);
-       
-        const mapeos: { [key in TipoUsuario]: any } = {
-            organizador: {
-                datos_organizacion: datos.datos_organizacion,
-                configuracion: datos.configuracion,
-                ine: datos.datos_personales.ine
-            },
-          participante: {
-            documentos: datos.documentos,
-            datos_tutor: datos.datos_tutor,
-            categoria: await CategoriaAutoService.encontrarCategoriaAuto(datos),
-            estadisticas_generales: {
-                total_partidos_jugados: 0,
-                total_goles: 0,
-                total_asistencias: 0,
-                total_faltas: 0,
-                total_tarjetas_amarillas: 0,
-                total_tarjetas_rojas: 0,
-                minutos_jugados: 0
-            },
-            estadisticas_por_equipo: [],
-            historial_numeros: [],
-            estado: 'activo'
-        },
-            entrenador: {
-                certificaciones: datos.certificaciones,
-                equipos_asignados: datos.equipos_asignados || []
-            },
-            arbitro: {
-                numero_licencia: datos.numero_licencia,
-                estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
-                documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
-                disponible: datos.disponible !== undefined ? datos.disponible : true
-            },
-            observador: {}
-        };
-        const resultado = mapeos[tipo];
-         console.log('🔍 obtenerDatosEspecificos - RETORNANDO:', JSON.stringify(resultado, null, 2));
-        return mapeos[tipo];
+
+        switch (tipo) {
+            case 'organizador':
+                return {
+                    datos_organizacion: datos.datos_organizacion,
+                    configuracion: datos.configuracion,
+                    ine: datos.datos_personales.ine
+                };
+
+            case 'participante':
+                // Solo aquí buscamos categoría si no viene ya inyectada
+                const categoria = datos.categoria || await CategoriaAutoService.encontrarCategoriaAuto(datos);
+                return {
+                    documentos: datos.documentos,
+                    datos_tutor: datos.datos_tutor,
+                    categoria: categoria,
+                    estadisticas_generales: {
+                        total_partidos_jugados: 0, total_goles: 0, total_asistencias: 0, total_faltas: 0,
+                        total_tarjetas_amarillas: 0, total_tarjetas_rojas: 0, minutos_jugados: 0
+                    },
+                    estadisticas_por_equipo: [],
+                    historial_numeros: [],
+                    estado: 'activo'
+                };
+
+            case 'entrenador':
+                return {
+                    certificaciones: datos.certificaciones,
+                    equipos_asignados: datos.equipos_asignados || []
+                };
+
+            case 'arbitro':
+                return {
+                    numero_licencia: datos.numero_licencia,
+                    estadisticas: datos.estadisticas || this.getEstadisticasArbitroDefault(),
+                    documento_arbitro: datos.documento_arbitro || datos.datos_especificos?.documento_arbitro,
+                    disponible: datos.disponible !== undefined ? datos.disponible : true
+                };
+
+            case 'observador':
+                // El observador es simple, no requiere datos extra complejos por ahora
+                return {};
+
+            default:
+                return {};
+        }
     }
 
-
-    /**
-     * Guardar usuario en la base de datos
-     */
     private async guardarUsuario(tipo: TipoUsuario, datosPreparados: any): Promise<IUsuario> {
         const usuarioData = UsuarioFactory.crearUsuario(tipo, datosPreparados);
         const nuevoUsuario = new Usuario(usuarioData);
         return await nuevoUsuario.save();
     }
 
-    /**
-     * Métodos auxiliares
-     */
     private getEstadisticasArbitroDefault() {
         return {
             partidos_arbitrados: 0,
@@ -244,31 +243,21 @@ console.log('🔍 ================================================');
 
     async verificarExistencia(correo?: string, curp?: string): Promise<void> {
         if (!correo && !curp) return;
-
         const condiciones: any[] = [];
         if (correo) condiciones.push({ 'datos_personales.correo': correo });
         if (curp) condiciones.push({ 'datos_personales.curp': curp });
-
-        const usuarioExistente = await Usuario.findOne({
-            $or: condiciones
-        });
+        
+        const usuarioExistente = await Usuario.findOne({ $or: condiciones });
 
         if (usuarioExistente) {
-            if (usuarioExistente.datos_personales.correo === correo) {
-                throw new Error('Ya existe un usuario con ese correo');
-            }
-            if (usuarioExistente.datos_personales.curp === curp) {
-                throw new Error('Ya existe un usuario con ese CURP');
-            }
+            if (usuarioExistente.datos_personales.correo === correo) throw new Error('Ya existe un usuario con ese correo');
+            if (usuarioExistente.datos_personales.curp === curp) throw new Error('Ya existe un usuario con ese CURP');
         }
     }
 
-    /**
-     * Obtener usuario sin contraseña
-     */
     obtenerUsuarioSinContraseña(usuario: IUsuario) {
         const user = usuario.toObject();
-        delete user.datos_personales.contraseña;
+        if(user.datos_personales) delete user.datos_personales.contraseña;
         return user;
     }
 }

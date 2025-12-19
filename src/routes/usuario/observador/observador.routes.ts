@@ -14,6 +14,8 @@ import {
     obtenerPorCURP
 } from '../../../controllers/usuario/observador/obtenerObservador.controller';
 import { desactivarCuenta, eliminarPermanentemente, obtenerEstadisticasEliminacion, obtenerEstadoEliminacion, reactivarCuenta } from '../../../controllers/usuario/delete/usuarioDelete.controller';
+import { uploadDocumentosObservador } from '../../../middleware/upload/upload.middleware';
+import { parseFormDataToNested } from '../../../middleware/formDataParser.middleware.ts/formDataParser.middleware';
 
 class ObservadorRoutes {
     public router: Router = Router();
@@ -23,11 +25,11 @@ class ObservadorRoutes {
 
     }
     config(): void {
-        this.router.put('/observadores/:id', actualizarObservador);
+        this.router.put('/observadores/:id',requireOrganizador,uploadDocumentosObservador,parseFormDataToNested, actualizarObservador);
 
         this.router.get('/observadores', requireOrganizador,obtenerTodosLosObservadores);
         this.router.get('/observadores/:id', requireOrganizador, requirePropiaCuentaOAdmin, obtenerPorId);
-        this.router.post('/observadores/registrar', requireOrganizador, registrarObservador);
+        this.router.post('/observadores/registrar', requireOrganizador, uploadDocumentosObservador, registrarObservador);
         this.router.get('/observadores/clave/:clave_organizacion', requireOrganizador, obtenerPorClaveOrganizacion);
         this.router.get('/observadores/verificar-correo/:correo', requireOrganizador, obtenerPorCorreo);
         this.router.get('/observadores/verificar-curp/:curp', requireOrganizador, obtenerPorCURP);
