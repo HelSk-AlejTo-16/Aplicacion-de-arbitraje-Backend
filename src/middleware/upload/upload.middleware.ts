@@ -34,6 +34,11 @@ const fileFilter = (req: Request, file: Express.Multer.File, cb: any) => {
     cb(new Error('Solo se permiten archivos PDF, JPG, JPEG y PNG'));
   }
 };
+const upload = multer({ 
+    storage: storage,
+    limits: { fileSize: 5 * 1024 * 1024 }, // Límite de 5MB
+    fileFilter: fileFilter
+});
 
 // Configuración de multer para documentos de participantes
 export const uploadDocumentosParticipante = multer({
@@ -52,6 +57,15 @@ export const uploadDocumentosParticipante = multer({
   { name: 'ine', maxCount: 1 }
 ]);
 
+export const uploadDocumentosObservador = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB
+  },
+  fileFilter: fileFilter
+}).fields([
+  { name: 'foto', maxCount: 1 } 
+]);
 
 export const uploadDocumentosOrganizador = multer({
   storage: storage,

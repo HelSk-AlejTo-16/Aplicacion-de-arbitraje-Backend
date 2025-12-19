@@ -8,6 +8,8 @@ import { actualizarOrganizador } from '../../../controllers/usuario/organizador/
 import { verificarTokenMiddleware,
     requireOrganizador,
 requirePropiaCuentaOAdmin } from '../../../middleware/auth/auth.middleware';
+import { uploadDocumentosOrganizador } from '../../../middleware/upload/upload.middleware';
+import { parseFormDataToNested } from '../../../middleware/formDataParser.middleware.ts/formDataParser.middleware';
 class OrganizadorRoutes {
     public router: Router = Router();
 
@@ -17,8 +19,8 @@ class OrganizadorRoutes {
 
     config(): void {
         // Actualizar organizador existente (por ID o clave_organizacion)
-       this.router.put('/organizadores/:id',requireOrganizador, actualizarOrganizador);
-        this.router.post('/organizadores/registrar', registrarOrganizador);
+       this.router.put('/organizadores/:id',requireOrganizador,uploadDocumentosOrganizador,parseFormDataToNested, actualizarOrganizador);
+        this.router.post('/organizadores/registrar',uploadDocumentosOrganizador, registrarOrganizador);
     }
 }
 

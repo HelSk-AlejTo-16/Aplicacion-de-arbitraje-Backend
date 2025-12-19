@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.uploadDocumentosEquipo = exports.uploadDocumentosOrganizador = exports.uploadDocumentosParticipante = void 0;
+exports.uploadDocumentosEquipo = exports.uploadDocumentosOrganizador = exports.uploadDocumentosObservador = exports.uploadDocumentosParticipante = void 0;
 // middlewares/upload.middleware.ts
 const multer_1 = __importDefault(require("multer"));
 const path_1 = __importDefault(require("path"));
@@ -36,6 +36,11 @@ const fileFilter = (req, file, cb) => {
         cb(new Error('Solo se permiten archivos PDF, JPG, JPEG y PNG'));
     }
 };
+const upload = (0, multer_1.default)({
+    storage: storage,
+    limits: { fileSize: 5 * 1024 * 1024 }, // Límite de 5MB
+    fileFilter: fileFilter
+});
 // Configuración de multer para documentos de participantes
 exports.uploadDocumentosParticipante = (0, multer_1.default)({
     storage: storage,
@@ -51,6 +56,15 @@ exports.uploadDocumentosParticipante = (0, multer_1.default)({
     { name: 'boleta_calificacion', maxCount: 1 },
     { name: 'RUA', maxCount: 1 },
     { name: 'ine', maxCount: 1 }
+]);
+exports.uploadDocumentosObservador = (0, multer_1.default)({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024 // 5MB
+    },
+    fileFilter: fileFilter
+}).fields([
+    { name: 'foto', maxCount: 1 }
 ]);
 exports.uploadDocumentosOrganizador = (0, multer_1.default)({
     storage: storage,

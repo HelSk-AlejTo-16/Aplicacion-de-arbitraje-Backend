@@ -6,16 +6,18 @@ const auth_middleware_1 = require("../../../middleware/auth/auth.middleware");
 const createUsuario_controller_1 = require("../../../controllers/usuario/create/createUsuario.controller");
 const obtenerObservador_controller_1 = require("../../../controllers/usuario/observador/obtenerObservador.controller");
 const usuarioDelete_controller_1 = require("../../../controllers/usuario/delete/usuarioDelete.controller");
+const upload_middleware_1 = require("../../../middleware/upload/upload.middleware");
+const formDataParser_middleware_1 = require("../../../middleware/formDataParser.middleware.ts/formDataParser.middleware");
 class ObservadorRoutes {
     constructor() {
         this.router = (0, express_1.Router)();
         this.config();
     }
     config() {
-        this.router.put('/observadores/:id', actualizarObservador_controller_1.actualizarObservador);
+        this.router.put('/observadores/:id', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosObservador, formDataParser_middleware_1.parseFormDataToNested, actualizarObservador_controller_1.actualizarObservador);
         this.router.get('/observadores', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerTodosLosObservadores);
         this.router.get('/observadores/:id', auth_middleware_1.requireOrganizador, auth_middleware_1.requirePropiaCuentaOAdmin, obtenerObservador_controller_1.obtenerPorId);
-        this.router.post('/observadores/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarObservador);
+        this.router.post('/observadores/registrar', auth_middleware_1.requireOrganizador, upload_middleware_1.uploadDocumentosObservador, createUsuario_controller_1.registrarObservador);
         this.router.get('/observadores/clave/:clave_organizacion', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerPorClaveOrganizacion);
         this.router.get('/observadores/verificar-correo/:correo', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerPorCorreo);
         this.router.get('/observadores/verificar-curp/:curp', auth_middleware_1.requireOrganizador, obtenerObservador_controller_1.obtenerPorCURP);
