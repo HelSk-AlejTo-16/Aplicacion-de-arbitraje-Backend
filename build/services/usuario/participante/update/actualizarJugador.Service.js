@@ -63,15 +63,20 @@ class PutParticipanteService {
             datosPersonales?.sexo);
     }
     obtenerDatosCompletosParaCURP(datosPersonales, usuario) {
-        return {
+        console.log('🔍 DEBUG CURP - datosPersonales recibidos:', datosPersonales);
+        console.log('🔍 DEBUG CURP - fecha_nacimiento nueva:', datosPersonales?.fecha_nacimiento);
+        console.log('🔍 DEBUG CURP - fecha_nacimiento vieja:', usuario.datos_personales.fecha_nacimiento);
+        const datosCompletos = {
             nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
             apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
             apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
             fecha_nacimiento: datosPersonales?.fecha_nacimiento
-                ? new Date(datosPersonales.fecha_nacimiento)
+                ? new Date(datosPersonales.fecha_nacimiento + 'T12:00:00')
                 : usuario.datos_personales.fecha_nacimiento,
             sexo: datosPersonales?.sexo || usuario.datos_personales.sexo
         };
+        console.log('🔍 DEBUG CURP - datos completos finales:', datosCompletos);
+        return datosCompletos;
     }
     construirActualizacion(datos) {
         const actualizacion = {
@@ -84,16 +89,16 @@ class PutParticipanteService {
             this.aplanarObjeto(datos.datos_personales, 'datos_personales', actualizacion);
         }
         if (datos.datos_tutor) {
-            this.aplanarObjeto(datos.datos_tutor, 'datos_tutor', actualizacion);
+            this.aplanarObjeto(datos.datos_tutor, 'datos_especificos.datos_tutor', actualizacion);
         }
         if (datos.documentos) {
-            this.aplanarObjeto(datos.documentos, 'documentos', actualizacion);
+            this.aplanarObjeto(datos.documentos, 'datos_especificos.documentos', actualizacion);
         }
         if (datos.categoria) {
-            this.aplanarObjeto(datos.categoria, 'categoria', actualizacion);
+            this.aplanarObjeto(datos.categoria, 'datos_especificos.categoria', actualizacion);
         }
         if (datos.configuracion) {
-            this.aplanarObjeto(datos.configuracion, 'configuracion', actualizacion);
+            this.aplanarObjeto(datos.configuracion, 'datos_especificos.configuracion', actualizacion);
         }
         if (datos.datos_especificos) {
             this.aplanarObjeto(datos.datos_especificos, 'datos_especificos', actualizacion);

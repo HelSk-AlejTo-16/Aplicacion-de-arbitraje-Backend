@@ -1,7 +1,7 @@
 // controllers/usuarioController.ts
 import { Request, Response } from "express";
 import UsuarioService from "../../../services/usuario/create/createUsuario.service";
-import { CloudinaryService } from '../../../services/cloudinary/cloudinary.service'
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service";
 
 export const registrarUsuario = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -81,8 +81,139 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
 
 // Controladores específicos
 export const registrarOrganizador = async (req: Request, res: Response): Promise<void> => {
-  req.params.tipo = 'organizador';
-  await registrarUsuario(req, res);
+  try {
+    console.log('🟢 ORGANIZADOR - Inicio de Registro');
+    
+    // -----------------------------------------------------------------------
+    // 0. DIAGNÓSTICO DE ENTRADA
+    // -----------------------------------------------------------------------
+    let body = { ...req.body };
+    
+    if (body.datos && typeof body.datos === 'string') {
+        try {
+            console.log('📦 Detectado JSON stringificado en campo "datos", parseando...');
+            const datosParseados = JSON.parse(body.datos);
+            body = { ...body, ...datosParseados };
+        } catch (e) {
+            console.error('⚠️ Error parseando el campo "datos"', e);
+        }
+    }
+
+    console.log('📨 Body recibido (Claves):', Object.keys(body));
+
+    // -----------------------------------------------------------------------
+    // 1. LÓGICA DE FIREBASE STORAGE (Archivos reales)
+    // -----------------------------------------------------------------------
+    const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
+    let urlFotoPerfil = '';
+    let urlINE = '';
+
+    const subirSiExiste = async (campo: string, carpeta: string) => {
+      if (files && files[campo] && files[campo][0]) {
+        console.log(`📤 Subiendo archivo real: ${campo}...`);
+        const resultado = await FirebaseStorageService.subirArchivo(
+          files[campo][0].path, 
+          carpeta
+        );
+        return resultado.url; 
+      }
+      return null;
+    };
+
+    // Subida de archivos (si existen)
+    urlFotoPerfil = (await subirSiExiste('foto', 'organizadores/fotos')) || '';
+    urlINE = (await subirSiExiste('ine', 'organizadores/documentos')) || '';
+
+    // -----------------------------------------------------------------------
+    // 2. FUNCIÓN MAESTRA DE BÚSQUEDA DE DATOS
+    // -----------------------------------------------------------------------
+    const encontrarValor = (rutasPosibles: string[]): any => {
+        for (const ruta of rutasPosibles) {
+            if (body[ruta] !== undefined && body[ruta] !== null) return body[ruta];
+
+            const partes = ruta.split('.');
+            let valorActual = body;
+            let encontrado = true;
+            
+            for (const parte of partes) {
+                if (valorActual && typeof valorActual === 'object' && parte in valorActual) {
+                    valorActual = valorActual[parte];
+                } else {
+                    encontrado = false;
+                    break;
+                }
+            }
+            if (encontrado && valorActual !== undefined && valorActual !== null) return valorActual;
+        }
+        return '';
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. RECONSTRUCCIÓN DEL BODY
+    // -----------------------------------------------------------------------
+    console.log('🔄 Reconstruyendo objeto final...');
+
+    req.body = {
+      tipo: 'organizador',
+      
+      datos_personales: {
+        nombre: encontrarValor(['datos_personales.nombre', 'nombre']),
+        apellido_p: encontrarValor(['datos_personales.apellido_p', 'apellido_paterno', 'apellido_p']),
+        apellido_m: encontrarValor(['datos_personales.apellido_m', 'apellido_materno', 'apellido_m']),
+        fecha_nacimiento: encontrarValor(['datos_personales.fecha_nacimiento', 'fecha_nacimiento']),
+        curp: encontrarValor(['datos_personales.curp', 'curp']),
+        correo: encontrarValor(['datos_personales.correo', 'correo']),
+        telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
+          sexo: encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']) || 'M',
+  
+        
+        // 🎯 Foto: Archivo > URL en JSON > Placeholder
+        foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
+        
+        // 🎯 INE: Archivo > URL en JSON
+        ine: urlINE || encontrarValor(['datos_personales.ine', 'ine']) || '',
+        
+        lugar_residencia: {
+          cp: encontrarValor(['datos_personales.lugar_residencia.codigo_postal', 'lugar_residencia.cp', 'codigo_postal', 'cp']),
+          calle: encontrarValor(['datos_personales.lugar_residencia.calle', 'lugar_residencia.calle', 'calle']),
+          colonia: encontrarValor(['datos_personales.lugar_residencia.colonia', 'lugar_residencia.colonia', 'colonia']),
+          municipio: encontrarValor(['datos_personales.lugar_residencia.municipio', 'lugar_residencia.municipio', 'municipio']),
+          estado: encontrarValor(['datos_personales.lugar_residencia.estado', 'lugar_residencia.estado', 'estado']),
+          pais: encontrarValor(['datos_personales.lugar_residencia.pais', 'lugar_residencia.pais', 'pais']) || 'México'
+        }
+      },
+      
+      datos_organizacion: {
+        nombre_organizacion: encontrarValor(['datos_organizacion.nombre_organizacion', 'nombre_organizacion']),
+        tipo_organizacion: encontrarValor(['datos_organizacion.tipo_organizacion', 'tipo_organizacion']),
+        descripcion: encontrarValor(['datos_organizacion.descripcion', 'descripcion']) || ''
+      },
+      
+      configuracion: {
+        notificaciones_email: true,
+        tema_oscuro: false,
+        idioma: 'es'
+      },
+      
+      estado: 'activo'
+    };
+
+    console.log('✅ Body reconstruido correctamente');
+    console.log('📄 Foto:', req.body.datos_personales.foto);
+    console.log('📄 INE:', req.body.datos_personales.ine);
+    
+    // Llamada al servicio original
+    req.params.tipo = 'organizador';
+    await registrarUsuario(req, res);
+
+  } catch (error: any) {
+    console.error('❌ Error en registrarOrganizador:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al procesar datos del organizador',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
 };
 
 export const registrarObservador = async (req: Request, res: Response): Promise<void> => {
@@ -112,7 +243,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
     console.log('📨 Body recibido (Claves):', Object.keys(body));
 
     // -----------------------------------------------------------------------
-    // 1. LÓGICA DE CLOUDINARY (Archivos reales)
+    // 1. LÓGICA DE Firebase (Archivos reales)
     // -----------------------------------------------------------------------
     const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
     const urlsDocumentos: any = {};
@@ -121,7 +252,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
     const subirSiExiste = async (campo: string, carpeta: string) => {
       if (files && files[campo] && files[campo][0]) {
         console.log(`📤 Subiendo archivo real: ${campo}...`);
-        const resultado = await CloudinaryService.subirArchivo(files[campo][0].path, carpeta);
+        const resultado = await FirebaseStorageService.subirArchivo(files[campo][0].path, carpeta);
         return resultado.url; 
       }
       return null;
@@ -186,6 +317,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
     // Lógica Categoría
     const idCategoria = encontrarValor(['datos_especificos.categoria.id_categoria', 'categoria.id_categoria', 'id_categoria']);
     const nombreCategoria = encontrarValor(['datos_especificos.categoria.nombre_categoria', 'categoria.nombre_categoria', 'nombre_categoria']);
+     const parentesco = encontrarValor(['datos_especificos.datos_tutor.parentesco', 'datos_tutor.parentesco', 'datos_tutor_parentesco']);
 
     // 🎯 ESTRUCTURA CORRECTA: Sacamos documentos, datos_tutor y categoria a nivel raíz
     req.body = {
@@ -236,7 +368,7 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
         nombre_completo: encontrarValor(['datos_especificos.datos_tutor.nombre_completo', 'datos_tutor.nombre_completo', 'datos_tutor_nombre_completo']),
         telefono: encontrarValor(['datos_especificos.datos_tutor.telefono', 'datos_tutor.telefono', 'datos_tutor_telefono']),
         correo: encontrarValor(['datos_especificos.datos_tutor.correo', 'datos_tutor.correo', 'datos_tutor_correo']),
-        parentesco: encontrarValor(['datos_especificos.datos_tutor.parentesco', 'datos_tutor.parentesco', 'datos_tutor_parentesco'])
+        parentesco: parentesco ? parentesco.toLowerCase() : ''
       },
       
       // 🎯 CATEGORIA A NIVEL RAÍZ (CategoriaAutoService la buscará desde datos)

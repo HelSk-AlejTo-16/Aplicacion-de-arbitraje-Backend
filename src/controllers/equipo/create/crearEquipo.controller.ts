@@ -1,4 +1,4 @@
-import { CloudinaryService } from "../../../services/cloudinary/cloudinary.service";
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service";
 import createEquipoService from "../../../services/equipo/create/createEquipo.service";
 import { Request, Response } from "express";
 
@@ -13,7 +13,7 @@ export const crearEquipo = async (req: Request, res: Response): Promise<void> =>
     let urlLogoEquipo = '';
 if (req.file) {
       console.log('📤 Subiendo logo a Cloudinary...');
-      const resultado = await CloudinaryService.subirArchivo(
+      const resultado = await FirebaseStorageService.subirArchivo(
         req.file.path,
         'equipos/logos' // Carpeta en Cloudinary
       );
