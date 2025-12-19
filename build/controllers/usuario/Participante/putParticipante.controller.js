@@ -5,10 +5,104 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.actualizarParticipante = void 0;
 const actualizarJugador_Service_1 = __importDefault(require("../../../services/usuario/participante/update/actualizarJugador.Service"));
+const firebase_service_1 = require("../../../services/firebase/firebase.service"); // 🎯 NUEVO
 const actualizarParticipante = async (req, res) => {
     try {
         const { id } = req.params;
-        const datosActualizar = req.body;
+        let datosActualizar = req.body;
+        // -----------------------------------------------------------------------
+        // 🎯 NUEVO: MANEJAR ARCHIVOS DE FIREBASE STORAGE (si existen)
+        // -----------------------------------------------------------------------
+        const files = (req.files || {});
+        // Solo procesar archivos SI hay archivos en el request
+        if (Object.keys(files).length > 0) {
+            console.log('📤 Archivos detectados, procesando con Firebase...');
+            // Obtener participante actual para saber qué archivos borrar
+            const participanteActual = await actualizarJugador_Service_1.default.obtenerParticipantePorId(id);
+            if (!participanteActual) {
+                res.status(404).json({
+                    success: false,
+                    message: 'Participante no encontrado'
+                });
+                return;
+            }
+            // Helper para procesar cada archivo
+            const procesarArchivo = async (nombreCampo, carpeta, urlActual) => {
+                if (files?.[nombreCampo]?.[0]) {
+                    console.log(`📤 Procesando: ${nombreCampo}`);
+                    // Borrar archivo viejo si existe
+                    if (urlActual) {
+                        const pathViejo = firebase_service_1.FirebaseStorageService.obtenerPathDeUrl(urlActual);
+                        if (pathViejo) {
+                            await firebase_service_1.FirebaseStorageService.eliminarArchivo(pathViejo);
+                        }
+                    }
+                    // Subir nuevo archivo
+                    const resultado = await firebase_service_1.FirebaseStorageService.subirArchivo(files[nombreCampo][0].path, carpeta);
+                    return resultado.url;
+                }
+                return null; // No hay archivo nuevo
+            };
+            // Procesar foto de perfil
+            const fotoNueva = await procesarArchivo('foto', 'participantes/fotos', participanteActual.datos_personales?.foto || '');
+            if (fotoNueva) {
+                if (!datosActualizar.datos_personales) {
+                    datosActualizar.datos_personales = {};
+                }
+                datosActualizar.datos_personales.foto = fotoNueva;
+            }
+            // Procesar documentos
+            const docsActuales = participanteActual.datos_especificos?.documentos || {};
+            const documentosNuevos = {};
+            const permisoNuevo = await procesarArchivo('permiso_tutor', 'participantes/documentos', docsActuales.permiso_tutor || '');
+            if (permisoNuevo)
+                documentosNuevos.permiso_tutor = permisoNuevo;
+            const ineNuevo = await procesarArchivo('ine_tutor', 'participantes/documentos', docsActuales.ine_tutor || '');
+            if (ineNuevo)
+                documentosNuevos.ine_tutor = ineNuevo;
+            const actaNueva = await procesarArchivo('acta_nacimiento', 'participantes/documentos', docsActuales.acta_nacimiento || '');
+            if (actaNueva)
+                documentosNuevos.acta_nacimiento = actaNueva;
+            const boletaNueva = await procesarArchivo('boleta_calificacion', 'participantes/documentos', docsActuales.boleta_calificacion || '');
+            if (boletaNueva)
+                documentosNuevos.boleta_calificacion = boletaNueva;
+            const ruaNuevo = await procesarArchivo('RUA', 'participantes/documentos', docsActuales.RUA || '');
+            if (ruaNuevo)
+                documentosNuevos.RUA = ruaNuevo;
+            // Agregar documentos actualizados a datosActualizar
+            if (Object.keys(documentosNuevos).length > 0) {
+                datosActualizar.documentos = {
+                    ...(datosActualizar.documentos || {}),
+                    ...documentosNuevos
+                };
+            }
+            console.log('✅ Archivos procesados en Firebase');
+        }
+        // -----------------------------------------------------------------------
+        // FIN NUEVO
+        // -----------------------------------------------------------------------
+        if (datosActualizar.datos_personales?.genero) {
+            const genero = datosActualizar.datos_personales.genero.toLowerCase();
+            if (genero === 'h' || genero === 'masculino') {
+                datosActualizar.datos_personales.genero = 'masculino';
+                datosActualizar.datos_personales.sexo = 'H';
+            }
+            else if (genero === 'm' || genero === 'femenino') {
+                datosActualizar.datos_personales.genero = 'femenino';
+                datosActualizar.datos_personales.sexo = 'M';
+            }
+        }
+        if (datosActualizar.datos_personales?.sexo) {
+            const sexo = datosActualizar.datos_personales.sexo.toUpperCase();
+            if (sexo === 'H') {
+                datosActualizar.datos_personales.genero = 'masculino';
+                datosActualizar.datos_personales.sexo = 'H';
+            }
+            else if (sexo === 'M') {
+                datosActualizar.datos_personales.genero = 'femenino';
+                datosActualizar.datos_personales.sexo = 'M';
+            }
+        }
         // Validar que hay datos para actualizar
         if (Object.keys(datosActualizar).length === 0) {
             res.status(400).json({
