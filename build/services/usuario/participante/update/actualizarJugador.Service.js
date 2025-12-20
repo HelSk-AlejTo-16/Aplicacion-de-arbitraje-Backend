@@ -3,10 +3,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-// services/usuario/update/PutParticipanteService.ts
+// services/usuario/participante/update/PutParticipanteService.ts
+const mongoose_1 = require("mongoose");
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.model"));
 const ParticipanteValidator_1 = __importDefault(require("../../validators/ParticipanteValidator"));
+const findCategoriaAuto_service_1 = require("../../../categoria/get/findCategoriaAuto.service");
 class PutParticipanteService {
     async encriptarContraseña(contraseña) {
         const saltRounds = 12;
@@ -42,6 +44,57 @@ class PutParticipanteService {
         if (datos.datos_personales?.contraseña) {
             datos.datos_personales.contraseña = await this.encriptarContraseña(datos.datos_personales.contraseña);
         }
+        // VALIDACIÓN DE CATEGORÍA SI CAMBIA EDAD O SEXO
+        const cambiaEdadOSexo = datos.datos_personales?.fecha_nacimiento ||
+            datos.datos_personales?.sexo ||
+            datos.categoria?.id_categoria;
+        if (cambiaEdadOSexo) {
+            console.log('🔍 Detectado cambio en edad/sexo/categoría, validando...');
+            // Construir datos completos para validación
+            const datosCompletosParaValidacion = {
+                datos_personales: {
+                    ...usuario.datos_personales,
+                    ...datos.datos_personales
+                },
+                categoria: datos.categoria || usuario.datos_especificos?.categoria
+            };
+            // BUSCAR CATEGORÍA CORRECTA AUTOMÁTICAMENTE
+            const categoriaCorrecta = await findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datosCompletosParaValidacion);
+            if (categoriaCorrecta) {
+                console.log('✅ Categoría automática encontrada:', categoriaCorrecta.nombre_categoria);
+                datos.categoria = {
+                    id_categoria: categoriaCorrecta.id_categoria,
+                    nombre_categoria: categoriaCorrecta.nombre_categoria
+                };
+                datosCompletosParaValidacion.categoria = categoriaCorrecta;
+            }
+            // NORMALIZAR SEXO PARA VALIDACIÓN
+            const sexoOriginal = datosCompletosParaValidacion.datos_personales.sexo;
+            let sexoNormalizado;
+            if (sexoOriginal === 'H') {
+                sexoNormalizado = 'masculino';
+            }
+            else if (sexoOriginal === 'M' || sexoOriginal === 'F') {
+                sexoNormalizado = 'femenino';
+            }
+            else {
+                sexoNormalizado = sexoOriginal;
+            }
+            // Crear copia con sexo normalizado SOLO para validación
+            const datosParaValidacion = {
+                ...datosCompletosParaValidacion,
+                datos_personales: {
+                    ...datosCompletosParaValidacion.datos_personales,
+                    sexo: sexoNormalizado
+                }
+            };
+            console.log('🔍 Validando con sexo normalizado:', sexoNormalizado);
+            const validacionCategoria = await ParticipanteValidator_1.default.validarActualizacionConCategoria(datosParaValidacion, usuario);
+            if (!validacionCategoria.valido) {
+                throw new Error(validacionCategoria.errores?.join(' | '));
+            }
+        }
+        // VALIDACIÓN DE CURP
         if (this.debeValidarCURP(datos.datos_personales)) {
             const datosCompletos = this.obtenerDatosCompletosParaCURP(datos.datos_personales, usuario);
             const curpParaValidar = datos.datos_personales?.curp || usuario.datos_personales.curp;
@@ -50,7 +103,15 @@ class PutParticipanteService {
                 throw new Error(`CURP inválido: ${validacionCURP.errores?.join(', ')}`);
             }
         }
+        // 🆕 CONVERTIR id_categoria A ObjectId ANTES DE CONSTRUIR ACTUALIZACIÓN
+        if (datos.categoria?.id_categoria) {
+            if (typeof datos.categoria.id_categoria === 'string') {
+                console.log('🔄 Convirtiendo id_categoria de string a ObjectId');
+                datos.categoria.id_categoria = new mongoose_1.Types.ObjectId(datos.categoria.id_categoria);
+            }
+        }
         const actualizacion = this.construirActualizacion(datos);
+        console.log('🔍 Actualización final:', JSON.stringify(actualizacion, null, 2));
         const usuarioActualizado = await Usuario_model_1.default.findByIdAndUpdate(usuario._id, { $set: actualizacion }, { new: true, runValidators: true });
         return usuarioActualizado;
     }
@@ -64,15 +125,29 @@ class PutParticipanteService {
     }
     obtenerDatosCompletosParaCURP(datosPersonales, usuario) {
         console.log('🔍 DEBUG CURP - datosPersonales recibidos:', datosPersonales);
-        console.log('🔍 DEBUG CURP - fecha_nacimiento nueva:', datosPersonales?.fecha_nacimiento);
-        console.log('🔍 DEBUG CURP - fecha_nacimiento vieja:', usuario.datos_personales.fecha_nacimiento);
+        let fechaNacimiento;
+        if (datosPersonales?.fecha_nacimiento) {
+            if (datosPersonales.fecha_nacimiento instanceof Date) {
+                fechaNacimiento = datosPersonales.fecha_nacimiento;
+            }
+            else {
+                const fechaStr = datosPersonales.fecha_nacimiento.toString();
+                if (fechaStr.includes('T')) {
+                    fechaNacimiento = new Date(fechaStr);
+                }
+                else {
+                    fechaNacimiento = new Date(fechaStr + 'T12:00:00');
+                }
+            }
+        }
+        else {
+            fechaNacimiento = usuario.datos_personales.fecha_nacimiento;
+        }
         const datosCompletos = {
             nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
             apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
             apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
-            fecha_nacimiento: datosPersonales?.fecha_nacimiento
-                ? new Date(datosPersonales.fecha_nacimiento + 'T12:00:00')
-                : usuario.datos_personales.fecha_nacimiento,
+            fecha_nacimiento: fechaNacimiento,
             sexo: datosPersonales?.sexo || usuario.datos_personales.sexo
         };
         console.log('🔍 DEBUG CURP - datos completos finales:', datosCompletos);
@@ -110,8 +185,10 @@ class PutParticipanteService {
         for (const [key, value] of Object.entries(objeto)) {
             if (value !== undefined && value !== null) {
                 const nuevaClave = `${prefijo}.${key}`;
+                // 🆕 NO APLANAR ObjectIds ni Dates
                 if (typeof value === 'object' &&
                     !(value instanceof Date) &&
+                    !(value instanceof mongoose_1.Types.ObjectId) &&
                     !Array.isArray(value) &&
                     Object.keys(value).length > 0) {
                     this.aplanarObjeto(value, nuevaClave, resultado);

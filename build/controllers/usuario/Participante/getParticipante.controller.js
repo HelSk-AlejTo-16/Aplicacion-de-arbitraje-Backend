@@ -1,16 +1,19 @@
 "use strict";
+// controllers/usuario/Participante/getParticipante.controller.ts
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.obtenerPorCURP = exports.obtenerPorCorreo = exports.obtenerPorId = exports.obtenerTodosLosParticipantes = exports.obtenerPorClaveOrganizacionPaginado = void 0;
+exports.obtenerPorCURP = exports.obtenerPorCorreo = exports.obtenerPorId = exports.obtenerTodosLosParticipantes = exports.obtenerResumenSinEquipo = exports.obtenerPorClaveOrganizacionPaginado = void 0;
 const obtenerParticipante_Service_1 = require("../../../services/usuario/participante/get/obtenerParticipante.Service");
 /**
- * Paginado Principal
+ * Paginado Principal (CON NUEVOS FILTROS)
  */
 const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
     try {
-        // Nota: Participante requiere clave para listar, a diferencia de Organizador global
         const clave = req.query.clave_organizacion;
         if (!clave) {
-            res.status(400).json({ success: false, message: 'Falta clave_organizacion en query params' });
+            res.status(400).json({
+                success: false,
+                message: 'Falta clave_organizacion en query params'
+            });
             return;
         }
         // 1. Paginación y Ordenamiento
@@ -18,7 +21,7 @@ const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
         const limite = parseInt(req.query.limite) || 20;
         const ordenarPor = req.query.ordenarPor || 'nombre';
         const orden = req.query.orden || 'asc';
-        // 2. Filtros
+        // 2. Filtros (ACTUALIZADOS)
         const filtros = {};
         if (req.query.estado) {
             filtros.estado = req.query.estado;
@@ -28,6 +31,54 @@ const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
         }
         if (req.query.search) {
             filtros.search = req.query.search;
+        }
+        // 🆕 NUEVOS FILTROS
+        if (req.query.sin_equipo === 'true') {
+            filtros.sin_equipo = true;
+        }
+        if (req.query.equipo) {
+            filtros.equipo = req.query.equipo;
+        }
+        if (req.query.genero) {
+            const genero = req.query.genero;
+            if (!['H', 'M', 'F'].includes(genero)) {
+                res.status(400).json({
+                    success: false,
+                    message: 'Género inválido. Debe ser: H (Hombre), M (Mujer) o F (Femenino)'
+                });
+                return;
+            }
+            filtros.genero = genero;
+        }
+        if (req.query.edad_minima) {
+            const edad = parseInt(req.query.edad_minima);
+            if (isNaN(edad) || edad < 0) {
+                res.status(400).json({
+                    success: false,
+                    message: 'edad_minima debe ser un número válido mayor o igual a 0'
+                });
+                return;
+            }
+            filtros.edad_minima = edad;
+        }
+        if (req.query.edad_maxima) {
+            const edad = parseInt(req.query.edad_maxima);
+            if (isNaN(edad) || edad < 0) {
+                res.status(400).json({
+                    success: false,
+                    message: 'edad_maxima debe ser un número válido mayor o igual a 0'
+                });
+                return;
+            }
+            filtros.edad_maxima = edad;
+        }
+        // Validar rango de edad
+        if (filtros.edad_minima && filtros.edad_maxima && filtros.edad_minima > filtros.edad_maxima) {
+            res.status(400).json({
+                success: false,
+                message: 'edad_minima no puede ser mayor que edad_maxima'
+            });
+            return;
         }
         // 3. Llamada al Servicio
         const resultado = await obtenerParticipante_Service_1.GetParticipanteService.obtenerPorClaveOrganizacionPaginado(clave, filtros, {
@@ -39,7 +90,6 @@ const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
         // 4. Headers y Respuesta
         res.setHeader('X-Total-Count', resultado.paginacion.total_items.toString());
         res.setHeader('X-Total-Pages', resultado.paginacion.total_paginas.toString());
-        // Cache de 1 minuto para listas grandes
         res.setHeader('Cache-Control', 'public, max-age=60');
         res.status(200).json({
             success: true,
@@ -59,14 +109,48 @@ const obtenerPorClaveOrganizacionPaginado = async (req, res) => {
 };
 exports.obtenerPorClaveOrganizacionPaginado = obtenerPorClaveOrganizacionPaginado;
 /**
+ * 🆕 NUEVO: Obtener resumen de participantes sin equipo por categoría
+ */
+const obtenerResumenSinEquipo = async (req, res) => {
+    try {
+        const clave = req.query.clave_organizacion;
+        if (!clave) {
+            res.status(400).json({
+                success: false,
+                message: 'La clave_organizacion es requerida'
+            });
+            return;
+        }
+        const resumen = await obtenerParticipante_Service_1.GetParticipanteService.obtenerResumenSinEquipoPorCategoria(clave);
+        res.status(200).json({
+            success: true,
+            message: 'Resumen obtenido exitosamente',
+            data: resumen,
+            total_categorias: resumen.length,
+            total_participantes: resumen.reduce((sum, cat) => sum + cat.total, 0)
+        });
+    }
+    catch (error) {
+        console.error('Error al obtener resumen sin equipo:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error al obtener resumen',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+exports.obtenerResumenSinEquipo = obtenerResumenSinEquipo;
+/**
  * Obtener Todos (Lista Ligera/Minimal)
- * Equivalente a: obtenerTodosLosOrganizadores
  */
 const obtenerTodosLosParticipantes = async (req, res) => {
     try {
         const clave = req.query.clave_organizacion;
         if (!clave) {
-            res.status(400).json({ success: false, message: 'La clave_organizacion es requerida' });
+            res.status(400).json({
+                success: false,
+                message: 'La clave_organizacion es requerida'
+            });
             return;
         }
         const participantes = await obtenerParticipante_Service_1.GetParticipanteService.obtenerMinimalPorClaveOrganizacion(clave);
@@ -108,7 +192,6 @@ const obtenerPorId = async (req, res) => {
             });
             return;
         }
-        // Error de ObjectId inválido de Mongo
         if (error.name === 'CastError') {
             res.status(400).json({
                 success: false,
@@ -130,7 +213,6 @@ exports.obtenerPorId = obtenerPorId;
 const obtenerPorCorreo = async (req, res) => {
     try {
         const { correo } = req.params;
-        // Validar formato de correo
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(correo)) {
             res.status(400).json({
@@ -169,7 +251,6 @@ exports.obtenerPorCorreo = obtenerPorCorreo;
 const obtenerPorCURP = async (req, res) => {
     try {
         const { curp } = req.params;
-        // Validar formato de CURP (Regex oficial México)
         const curpRegex = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[0-9A-Z]\d$/;
         if (!curpRegex.test(curp.toUpperCase())) {
             res.status(400).json({
