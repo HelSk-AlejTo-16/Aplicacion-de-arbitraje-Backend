@@ -42,7 +42,7 @@ export class JugadorEquipoController {
     try {
       const { idJugador } = req.params;
       const data = await JugadorEquipoService.obtenerEquipoActualJugador(idJugador);
-      
+
       if (!data) {
         return res.status(404).json({
           success: false,
@@ -69,7 +69,7 @@ export class JugadorEquipoController {
     try {
       const { idEquipo, idJugador } = req.params;
       const data = await JugadorEquipoService.bajaJugadorEquipo(idEquipo, idJugador);
-      
+
       if (!data) {
         return res.status(404).json({
           success: false,
@@ -190,7 +190,7 @@ export class JugadorEquipoController {
     try {
       const { idEquipo } = req.params;
       const data = await JugadorEquipoService.obtenerNumerosDisponibles(idEquipo);
-      
+
       res.json({
         success: true,
         data,
@@ -234,4 +234,69 @@ export class JugadorEquipoController {
     }
   }
 
+  // =====================================================
+  // EDITAR JUGADOR EN EQUIPO
+  // =====================================================
+  static async editarJugadorEquipo(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      const payload = req.body;
+      console.log(req.body);
+
+      if (!id) {
+        return res.status(400).json({
+          success: false,
+          message: 'Se requiere el ID de la relación jugador-equipo'
+        });
+      }
+
+      const data = await JugadorEquipoService.editarJugadorEquipo(id, payload);
+
+      res.json({
+        success: true,
+        message: 'Jugador actualizado exitosamente',
+        data
+      });
+    } catch (error: any) {
+      console.log(error.message);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error al editar jugador'
+      });
+    }
+  }
+
+  // =====================================================
+  // OBTENER JUGADOR-EQUIPO POR ID
+  // =====================================================
+  static async obtenerJugadorEquipoPorId(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+
+      if (!id) {
+        return res.status(400).json({
+          success: false,
+          message: 'Se requiere el ID de la relación jugador-equipo'
+        });
+      }
+
+      const data = await JugadorEquipoService.obtenerJugadorEquipoPorId(id);
+
+      res.json({
+        success: true,
+        data
+      });
+    } catch (error: any) {
+      if (error.message.includes('no encontrada')) {
+        return res.status(404).json({
+          success: false,
+          message: error.message
+        });
+      }
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Error al obtener relación jugador-equipo'
+      });
+    }
+  }
 }

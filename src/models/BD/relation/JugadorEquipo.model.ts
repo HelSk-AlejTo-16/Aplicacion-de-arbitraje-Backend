@@ -37,7 +37,7 @@ export interface IJugadorEquipo extends Document {
 const jugadorEquipoSchema = new Schema<IJugadorEquipo>({
   id_jugador: {
     type: Schema.Types.ObjectId,
-    ref: 'Participante',
+    ref: 'Usuario',
     required: true,
     index: true
   },

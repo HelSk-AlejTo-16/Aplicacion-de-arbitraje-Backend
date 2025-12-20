@@ -4,7 +4,7 @@ const mongoose_1 = require("mongoose");
 const jugadorEquipoSchema = new mongoose_1.Schema({
     id_jugador: {
         type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Participante',
+        ref: 'Usuario',
         required: true,
         index: true
     },

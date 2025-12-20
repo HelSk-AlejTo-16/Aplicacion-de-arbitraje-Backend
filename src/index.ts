@@ -19,6 +19,7 @@ import CategoriaRoutes from './routes/categoria/categoria.routes';
 import ObservadorRoutes from './routes/usuario/observador/observador.routes';
 import ParticipanteRoutes from './routes/usuario/participante/participante.routes';
 import { fileCleanupMiddleware } from './middleware/BarrenderoQueBarre/fileCleanup.middleware';
+import jugadorEquipoRoutes from './routes/jugadorequipo/jugadorEquipo.routes';
 class Server {
 
     public app: Application;
@@ -52,6 +53,7 @@ class Server {
         this.app.use('/api',EquipoRoutes);
         this.app.use('/api/categorias',CategoriaRoutes);
         this.app.use('/api', ObservadorRoutes);
+        this.app.use('/api/jugadores-equipo/', jugadorEquipoRoutes);
         
 
     }
