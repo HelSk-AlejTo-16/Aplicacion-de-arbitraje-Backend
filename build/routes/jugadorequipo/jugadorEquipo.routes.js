@@ -22,14 +22,18 @@ class JugadorEquipoRoutes {
          * GET /jugadores/:idJugador/equipo
          * ============================================
          */
-        this.router.get('/jugadores/:idJugador/equipo', auth_middleware_1.verificarTokenMiddleware, jugadorEquipo_controller_1.JugadorEquipoController.obtenerEquipoJugador);
+        this.router.get('/jugadores/:idJugador/equipo', 
+        // verificarTokenMiddleware,
+        jugadorEquipo_controller_1.JugadorEquipoController.obtenerEquipoJugador);
         /**
          * ============================================
          * Alta / Edición de jugador en equipo
          * POST /equipos/:idEquipo/jugadores/:idJugador
          * ============================================
          */
-        this.router.post('/equipos/:idEquipo/jugadores/:idJugador', auth_middleware_1.verificarTokenMiddleware, jugadorEquipo_controller_1.JugadorEquipoController.altaJugador);
+        this.router.post('/equipos/:idEquipo/jugadores/:idJugador', 
+        // verificarTokenMiddleware,
+        jugadorEquipo_controller_1.JugadorEquipoController.altaJugador);
         /**
          * ============================================
          * Baja de jugador del equipo
@@ -65,6 +69,20 @@ class JugadorEquipoRoutes {
          * ============================================
          */
         this.router.post('/equipos/:idEquipo/retirar-numero', auth_middleware_1.verificarTokenMiddleware, jugadorEquipo_controller_1.JugadorEquipoController.retirarNumero);
+        /**
+         * ============================================
+         * Editar jugador en equipo (incluye cambio de equipo)
+         * PUT /jugadores-equipo/:id
+         * ============================================
+         */
+        this.router.put('/:id', auth_middleware_1.verificarTokenMiddleware, jugadorEquipo_controller_1.JugadorEquipoController.editarJugadorEquipo);
+        /**
+         * ============================================
+         * Obtener jugador-equipo por ID
+         * GET /jugadores-equipo/:id
+         * ============================================
+         */
+        this.router.get('/:id', auth_middleware_1.verificarTokenMiddleware, jugadorEquipo_controller_1.JugadorEquipoController.obtenerJugadorEquipoPorId);
     }
 }
 const jugadorEquipoRoutes = new JugadorEquipoRoutes();

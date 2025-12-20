@@ -31,7 +31,7 @@ class JugadorEquipoRoutes {
      */
     this.router.get(
       '/jugadores/:idJugador/equipo',
-      verificarTokenMiddleware,
+      // verificarTokenMiddleware,
       JugadorEquipoController.obtenerEquipoJugador
     );
 
@@ -43,7 +43,7 @@ class JugadorEquipoRoutes {
      */
     this.router.post(
       '/equipos/:idEquipo/jugadores/:idJugador',
-      verificarTokenMiddleware,
+      // verificarTokenMiddleware,
       JugadorEquipoController.altaJugador
     );
 
@@ -106,6 +106,31 @@ class JugadorEquipoRoutes {
       verificarTokenMiddleware,
       JugadorEquipoController.retirarNumero
     );
+
+    /**
+     * ============================================
+     * Editar jugador en equipo (incluye cambio de equipo)
+     * PUT /jugadores-equipo/:id
+     * ============================================
+     */
+    this.router.put(
+      '/:id',
+      verificarTokenMiddleware,
+      JugadorEquipoController.editarJugadorEquipo
+    );
+
+    /**
+     * ============================================
+     * Obtener jugador-equipo por ID
+     * GET /jugadores-equipo/:id
+     * ============================================
+     */
+    this.router.get(
+      '/:id',
+      verificarTokenMiddleware,
+      JugadorEquipoController.obtenerJugadorEquipoPorId
+    );
+
   }
 }
 

@@ -201,5 +201,63 @@ class JugadorEquipoController {
             });
         }
     }
+    // =====================================================
+    // EDITAR JUGADOR EN EQUIPO
+    // =====================================================
+    static async editarJugadorEquipo(req, res) {
+        try {
+            const { id } = req.params;
+            const payload = req.body;
+            if (!id) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Se requiere el ID de la relación jugador-equipo'
+                });
+            }
+            const data = await jugadorEquipo_service_1.JugadorEquipoService.editarJugadorEquipo(id, payload);
+            res.json({
+                success: true,
+                message: 'Jugador actualizado exitosamente',
+                data
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message || 'Error al editar jugador'
+            });
+        }
+    }
+    // =====================================================
+    // OBTENER JUGADOR-EQUIPO POR ID
+    // =====================================================
+    static async obtenerJugadorEquipoPorId(req, res) {
+        try {
+            const { id } = req.params;
+            if (!id) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Se requiere el ID de la relación jugador-equipo'
+                });
+            }
+            const data = await jugadorEquipo_service_1.JugadorEquipoService.obtenerJugadorEquipoPorId(id);
+            res.json({
+                success: true,
+                data
+            });
+        }
+        catch (error) {
+            if (error.message.includes('no encontrada')) {
+                return res.status(404).json({
+                    success: false,
+                    message: error.message
+                });
+            }
+            res.status(500).json({
+                success: false,
+                message: error.message || 'Error al obtener relación jugador-equipo'
+            });
+        }
+    }
 }
 exports.JugadorEquipoController = JugadorEquipoController;
