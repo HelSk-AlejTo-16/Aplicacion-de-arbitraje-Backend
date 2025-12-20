@@ -1,7 +1,7 @@
-//controllers/usuario/Arbitro/actualizarOrganizador.controller.ts
+// controllers/usuario/Participante/putParticipante.controller.ts
 import { Request, Response } from "express";
 import PutJugadorService from "../../../services/usuario/participante/update/actualizarJugador.Service";
-import { FirebaseStorageService } from "../../../services/firebase/firebase.service";  // 🎯 NUEVO
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service";
 
 export const actualizarParticipante = async (
   req: Request<{id: string}, {}, any>,
@@ -9,18 +9,28 @@ export const actualizarParticipante = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    let datosActualizar = req.body;
     
     // -----------------------------------------------------------------------
-    // 🎯 NUEVO: MANEJAR ARCHIVOS DE FIREBASE STORAGE (si existen)
+    // 0. HELPER PARA BUSCAR VALORES
+    // -----------------------------------------------------------------------
+    let body = { ...req.body };
+    
+    const encontrarValor = (rutasPosibles: string[]): any => {
+      for (const ruta of rutasPosibles) {
+        if (body[ruta] !== undefined && body[ruta] !== null) return body[ruta];
+      }
+      return undefined;
+    };
+    
+    // -----------------------------------------------------------------------
+    // 1. FIREBASE STORAGE (Procesar archivos PRIMERO)
     // -----------------------------------------------------------------------
     const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
+    const archivosNuevos: any = {};
     
-    // Solo procesar archivos SI hay archivos en el request
     if (Object.keys(files).length > 0) {
       console.log('📤 Archivos detectados, procesando con Firebase...');
       
-      // Obtener participante actual para saber qué archivos borrar
       const participanteActual = await PutJugadorService.obtenerParticipantePorId(id);
       
       if (!participanteActual) {
@@ -31,7 +41,7 @@ export const actualizarParticipante = async (
         return;
       }
       
-      // Helper para procesar cada archivo
+      // Helper para procesar archivo
       const procesarArchivo = async (
         nombreCampo: string, 
         carpeta: string, 
@@ -40,7 +50,6 @@ export const actualizarParticipante = async (
         if (files?.[nombreCampo]?.[0]) {
           console.log(`📤 Procesando: ${nombreCampo}`);
           
-          // Borrar archivo viejo si existe
           if (urlActual) {
             const pathViejo = FirebaseStorageService.obtenerPathDeUrl(urlActual);
             if (pathViejo) {
@@ -48,7 +57,6 @@ export const actualizarParticipante = async (
             }
           }
           
-          // Subir nuevo archivo
           const resultado = await FirebaseStorageService.subirArchivo(
             files[nombreCampo][0].path, 
             carpeta
@@ -56,123 +64,223 @@ export const actualizarParticipante = async (
           
           return resultado.url;
         }
-        
-        return null; // No hay archivo nuevo
+        return null;
       };
       
-      // Procesar foto de perfil
+      // Foto de perfil
       const fotoNueva = await procesarArchivo(
         'foto',
         'participantes/fotos',
         participanteActual.datos_personales?.foto || ''
       );
+      if (fotoNueva) archivosNuevos.foto = fotoNueva;
       
-      if (fotoNueva) {
-        if (!datosActualizar.datos_personales) {
-          datosActualizar.datos_personales = {};
-        }
-        datosActualizar.datos_personales.foto = fotoNueva;
-      }
-      
-      // Procesar documentos
+      // Documentos
       const docsActuales = participanteActual.datos_especificos?.documentos || {};
-      const documentosNuevos: any = {};
       
       const permisoNuevo = await procesarArchivo('permiso_tutor', 'participantes/documentos', docsActuales.permiso_tutor || '');
-      if (permisoNuevo) documentosNuevos.permiso_tutor = permisoNuevo;
+      if (permisoNuevo) {
+        if (!archivosNuevos.documentos) archivosNuevos.documentos = {};
+        archivosNuevos.documentos.permiso_tutor = permisoNuevo;
+      }
       
       const ineNuevo = await procesarArchivo('ine_tutor', 'participantes/documentos', docsActuales.ine_tutor || '');
-      if (ineNuevo) documentosNuevos.ine_tutor = ineNuevo;
+      if (ineNuevo) {
+        if (!archivosNuevos.documentos) archivosNuevos.documentos = {};
+        archivosNuevos.documentos.ine_tutor = ineNuevo;
+      }
       
       const actaNueva = await procesarArchivo('acta_nacimiento', 'participantes/documentos', docsActuales.acta_nacimiento || '');
-      if (actaNueva) documentosNuevos.acta_nacimiento = actaNueva;
+      if (actaNueva) {
+        if (!archivosNuevos.documentos) archivosNuevos.documentos = {};
+        archivosNuevos.documentos.acta_nacimiento = actaNueva;
+      }
       
       const boletaNueva = await procesarArchivo('boleta_calificacion', 'participantes/documentos', docsActuales.boleta_calificacion || '');
-      if (boletaNueva) documentosNuevos.boleta_calificacion = boletaNueva;
+      if (boletaNueva) {
+        if (!archivosNuevos.documentos) archivosNuevos.documentos = {};
+        archivosNuevos.documentos.boleta_calificacion = boletaNueva;
+      }
       
       const ruaNuevo = await procesarArchivo('RUA', 'participantes/documentos', docsActuales.RUA || '');
-      if (ruaNuevo) documentosNuevos.RUA = ruaNuevo;
-      
-      // Agregar documentos actualizados a datosActualizar
-      if (Object.keys(documentosNuevos).length > 0) {
-        datosActualizar.documentos = {
-          ...(datosActualizar.documentos || {}),
-          ...documentosNuevos
-        };
+      if (ruaNuevo) {
+        if (!archivosNuevos.documentos) archivosNuevos.documentos = {};
+        archivosNuevos.documentos.RUA = ruaNuevo;
       }
       
       console.log('✅ Archivos procesados en Firebase');
     }
-    // -----------------------------------------------------------------------
-    // FIN NUEVO
-    // -----------------------------------------------------------------------
     
- if (datosActualizar.datos_personales?.genero) {
-  const genero = datosActualizar.datos_personales.genero.toLowerCase();
-  
-  if (genero === 'h' || genero === 'masculino') {
-    datosActualizar.datos_personales.genero = 'masculino';
-    datosActualizar.datos_personales.sexo = 'H';
-  } else if (genero === 'm' || genero === 'femenino') {
-    datosActualizar.datos_personales.genero = 'femenino';
-    datosActualizar.datos_personales.sexo = 'M';
-  }
-}
-
-if (datosActualizar.datos_personales?.sexo) {
-  const sexo = datosActualizar.datos_personales.sexo.toUpperCase();
-  
-  if (sexo === 'H') {
-    datosActualizar.datos_personales.genero = 'masculino';
-    datosActualizar.datos_personales.sexo = 'H';
-  } else if (sexo === 'M') {
-    datosActualizar.datos_personales.genero = 'femenino';
-    datosActualizar.datos_personales.sexo = 'M';
-  }
-}
-    // Validar que hay datos para actualizar
-    console.log(req.body);
-    if (Object.keys(datosActualizar).length === 0) {
-      res.status(400).json({
-        success:false, 
-        message:"No se proporcionaron datos para actualizar el árbitro."
-        });
-        return;
-    }
-
-    // Validaciones básicas
-    if (datosActualizar.datos_personales?.correo) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(datosActualizar.datos_personales.correo)) {
+    // -----------------------------------------------------------------------
+    // 2. ESTRUCTURAR DATOS CORRECTAMENTE
+    // -----------------------------------------------------------------------
+    const datosActualizar: any = {};
+    
+    // 2.1 DATOS PERSONALES
+    const datosPersonales: any = {};
+    
+    const nombre = encontrarValor(['nombre', 'datos_personales.nombre']);
+    if (nombre !== undefined) datosPersonales.nombre = nombre;
+    
+    const apellido_p = encontrarValor(['apellido_paterno', 'apellido_p', 'datos_personales.apellido_p']);
+    if (apellido_p !== undefined) datosPersonales.apellido_p = apellido_p;
+    
+    const apellido_m = encontrarValor(['apellido_materno', 'apellido_m', 'datos_personales.apellido_m']);
+    if (apellido_m !== undefined) datosPersonales.apellido_m = apellido_m;
+    
+    const fecha_nacimiento = encontrarValor(['fecha_nacimiento', 'datos_personales.fecha_nacimiento']);
+    if (fecha_nacimiento !== undefined) datosPersonales.fecha_nacimiento = fecha_nacimiento;
+    
+    const curp = encontrarValor(['curp', 'datos_personales.curp']);
+    if (curp !== undefined) datosPersonales.curp = curp;
+    
+    const correo = encontrarValor(['correo', 'datos_personales.correo']);
+    if (correo !== undefined) datosPersonales.correo = correo;
+    
+    const telefono = encontrarValor(['telefono', 'datos_personales.telefono']);
+    if (telefono !== undefined) datosPersonales.telefono = telefono;
+    
+    const lugar_nacimiento = encontrarValor(['lugar_nacimiento', 'datos_personales.lugar_nacimiento']);
+    if (lugar_nacimiento !== undefined) datosPersonales.lugar_nacimiento = lugar_nacimiento;
+    
+    // 🔥 SEXO (normalizado)
+    const sexoInput = encontrarValor(['sexo', 'datos_personales.sexo']);
+    if (sexoInput !== undefined) {
+      const s = sexoInput.toString().toLowerCase().trim();
+      if (['h', 'hombre', 'masculino', 'man'].includes(s)) {
+        datosPersonales.sexo = 'H';
+      } else if (['m', 'mujer', 'femenino', 'f', 'woman'].includes(s)) {
+        datosPersonales.sexo = 'M';
+      } else {
         res.status(400).json({
-            success: false,
-            message: 'El formato del correo no es válido'
+          success: false,
+          message: 'El sexo debe ser: H (Hombre), M (Mujer) o F (Femenino)'
         });
         return;
       }
     }
-
-    if (datosActualizar.datos_personales?.contraseña) {
-      if (datosActualizar.datos_personales.contraseña.length < 8) {
-        res.status(400).json({  
-            success: false,
-            message: 'La contraseña debe tener al menos 8 caracteres'
+    
+    // 🔥 FOTO (de archivo o del body)
+    if (archivosNuevos.foto) {
+      datosPersonales.foto = archivosNuevos.foto;
+    } else {
+      const foto = encontrarValor(['foto', 'datos_personales.foto']);
+      if (foto !== undefined) datosPersonales.foto = foto;
+    }
+    
+    // 🎯 LUGAR DE RESIDENCIA (aquí va el estado GEOGRÁFICO)
+    const lugarResidencia: any = {};
+    
+    const cp = encontrarValor(['cp', 'codigo_postal', 'datos_personales.lugar_residencia.cp']);
+    if (cp !== undefined) lugarResidencia.cp = cp;
+    
+    const calle = encontrarValor(['calle', 'datos_personales.lugar_residencia.calle']);
+    if (calle !== undefined) lugarResidencia.calle = calle;
+    
+    const colonia = encontrarValor(['colonia', 'datos_personales.lugar_residencia.colonia']);
+    if (colonia !== undefined) lugarResidencia.colonia = colonia;
+    
+    const municipio = encontrarValor(['municipio', 'datos_personales.lugar_residencia.municipio']);
+    if (municipio !== undefined) lugarResidencia.municipio = municipio;
+    
+    const estadoGeo = encontrarValor(['estado', 'datos_personales.lugar_residencia.estado']);
+    if (estadoGeo !== undefined) lugarResidencia.estado = estadoGeo;
+    
+    const pais = encontrarValor(['pais', 'datos_personales.lugar_residencia.pais']);
+    if (pais !== undefined) lugarResidencia.pais = pais;
+    
+    if (Object.keys(lugarResidencia).length > 0) {
+      datosPersonales.lugar_residencia = lugarResidencia;
+    }
+    
+    if (Object.keys(datosPersonales).length > 0) {
+      datosActualizar.datos_personales = datosPersonales;
+    }
+    
+    // 2.2 DATOS DEL TUTOR
+    const datosTutor: any = {};
+    
+    const tutor_nombre = encontrarValor(['datos_tutor_nombre_completo', 'datos_tutor.nombre_completo']);
+    if (tutor_nombre !== undefined) datosTutor.nombre_completo = tutor_nombre;
+    
+    const tutor_telefono = encontrarValor(['datos_tutor_telefono', 'datos_tutor.telefono']);
+    if (tutor_telefono !== undefined) datosTutor.telefono = tutor_telefono;
+    
+    const tutor_correo = encontrarValor(['datos_tutor_correo', 'datos_tutor.correo']);
+    if (tutor_correo !== undefined) datosTutor.correo = tutor_correo;
+    
+    const tutor_parentesco = encontrarValor(['datos_tutor_parentesco', 'datos_tutor.parentesco']);
+    if (tutor_parentesco !== undefined) datosTutor.parentesco = tutor_parentesco.toLowerCase();
+    
+    if (Object.keys(datosTutor).length > 0) {
+      datosActualizar.datos_tutor = datosTutor;
+    }
+    
+    // 2.3 DOCUMENTOS (de archivos o del body)
+    if (archivosNuevos.documentos) {
+      datosActualizar.documentos = {
+        ...(body.documentos || {}),
+        ...archivosNuevos.documentos
+      };
+    } else if (body.documentos) {
+      datosActualizar.documentos = body.documentos;
+    }
+    
+    // 2.4 CATEGORÍA
+    const categoria: any = {};
+    
+    const id_categoria = encontrarValor(['id_categoria', 'categoria.id_categoria']);
+    if (id_categoria !== undefined) categoria.id_categoria = id_categoria;
+    
+    const nombre_categoria = encontrarValor(['nombre_categoria', 'categoria.nombre_categoria']);
+    if (nombre_categoria !== undefined) categoria.nombre_categoria = nombre_categoria;
+    
+    if (Object.keys(categoria).length > 0) {
+      datosActualizar.categoria = categoria;
+    }
+    
+    // 2.5 ESTADO DE ACTIVIDAD (si viene explícitamente como 'estado_actividad')
+    const estadoActividad = encontrarValor(['estado_actividad', 'estado_usuario']);
+    if (estadoActividad !== undefined) {
+      if (['activo', 'inactivo', 'suspendido'].includes(estadoActividad)) {
+        datosActualizar.estado = estadoActividad;
+      }
+    }
+    
+    console.log('🔍 DEBUG - Datos estructurados:', JSON.stringify(datosActualizar, null, 2));
+    
+    // -----------------------------------------------------------------------
+    // 3. VALIDACIONES
+    // -----------------------------------------------------------------------
+    if (Object.keys(datosActualizar).length === 0) {
+      res.status(400).json({
+        success: false,
+        message: 'No se proporcionaron datos para actualizar'
+      });
+      return;
+    }
+    
+    if (datosActualizar.datos_personales?.correo) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(datosActualizar.datos_personales.correo)) {
+        res.status(400).json({
+          success: false,
+          message: 'El formato del correo no es válido'
         });
         return;
-      } 
+      }
     }
-
-    if (datosActualizar.datos_personales?.sexo) {
-      if (datosActualizar.datos_personales.sexo !== 'H' && 
-          datosActualizar.datos_personales.sexo !== 'M') {  
-            res.status(400).json({
-                success: false,
-                message: 'El sexo debe ser H (Hombre) o M (Mujer)'
-            });
-            return;
-        }
+    
+    if (datosActualizar.datos_personales?.contraseña) {
+      if (datosActualizar.datos_personales.contraseña.length < 8) {
+        res.status(400).json({
+          success: false,
+          message: 'La contraseña debe tener al menos 8 caracteres'
+        });
+        return;
+      }
     }
-
+    
     if (datosActualizar.datos_personales?.fecha_nacimiento) {
       const fecha = new Date(datosActualizar.datos_personales.fecha_nacimiento);
       if (isNaN(fecha.getTime())) {
@@ -183,35 +291,35 @@ if (datosActualizar.datos_personales?.sexo) {
         return;
       }
     }
-
-    console.log(datosActualizar);
     
-    const ArbitroActualizado = await PutJugadorService.actualizarParticipante(
+    // -----------------------------------------------------------------------
+    // 4. ACTUALIZAR
+    // -----------------------------------------------------------------------
+    const participanteActualizado = await PutJugadorService.actualizarParticipante(
       id,
       datosActualizar
     );
-
-    if(!ArbitroActualizado){
+    
+    if (!participanteActualizado) {
       res.status(404).json({
         success: false,
-        message: 'Árbitro no encontrado'
+        message: 'Participante no encontrado'
       });
       return;
     }
-
-    //obtener sin contraseña
-    const arbitroRespuesta = PutJugadorService.obtenerUsuarioSinContraseña(
-      ArbitroActualizado
+    
+    const participanteRespuesta = PutJugadorService.obtenerUsuarioSinContraseña(
+      participanteActualizado
     );
-
+    
     res.status(200).json({
       success: true,
-      message: 'Árbitro actualizado exitosamente',
-      data: arbitroRespuesta
+      message: 'Participante actualizado exitosamente',
+      data: participanteRespuesta
     });
-
-  }catch (error: any) {
-    console.error('Error al actualizar árbitro:', error);
+    
+  } catch (error: any) {
+    console.error('Error al actualizar participante:', error);
     
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
@@ -222,7 +330,7 @@ if (datosActualizar.datos_personales?.sexo) {
       });
       return;
     }
-
+    
     if (error.code === 11000) {
       const campo = Object.keys(error.keyPattern)[0];
       res.status(409).json({
@@ -231,10 +339,11 @@ if (datosActualizar.datos_personales?.sexo) {
       });
       return;
     }
-
-    if (error.message.includes('Ya existe') || 
+    
+    if (error.message.includes('Ya existe') ||
         error.message.includes('no encontrado') ||
-        error.message.includes('inválido')) {
+        error.message.includes('inválido') ||
+        error.message.includes('CURP')) {
       const status = error.message.includes('no encontrado') ? 404 : 400;
       res.status(status).json({
         success: false,
@@ -242,11 +351,11 @@ if (datosActualizar.datos_personales?.sexo) {
       });
       return;
     }
+    
     res.status(500).json({
       success: false,
       message: 'Error interno del servidor',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
-    
   }
 };

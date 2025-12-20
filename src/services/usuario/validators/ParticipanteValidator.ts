@@ -178,9 +178,10 @@ export class ParticipanteValidator {
         errores.push('La contraseña debe tener al menos 8 caracteres');
       }
 
-      if (datos.datos_personales.genero && !['masculino', 'femenino'].includes(datos.datos_personales.genero)) {
-        errores.push('El género debe ser: masculino o femenino');
-      }
+       if (datos.datos_personales.sexo && 
+        !['H', 'M', 'F'].includes(datos.datos_personales.sexo)) {
+      errores.push('El sexo debe ser: H (Hombre), M (Mujer) o F (Femenino)');
+    }
 
       if (datos.datos_personales.fecha_nacimiento) {
         const fecha = new Date(datos.datos_personales.fecha_nacimiento);
@@ -326,9 +327,9 @@ export class ParticipanteValidator {
         ? new Date(datos.datos_personales.fecha_nacimiento)
         : new Date(datosActuales.datos_personales.fecha_nacimiento);
       
-      const genero = datos.datos_personales?.genero 
-        ? datos.datos_personales.genero
-        : datosActuales.datos_personales.genero;
+      const sexo = datos.datos_personales?.sexo 
+        ? datos.datos_personales.sexo
+        : datosActuales.datos_personales.sexo;
       
       const id_categoria = datos.categoria?.id_categoria 
         ? datos.categoria.id_categoria
@@ -339,7 +340,7 @@ export class ParticipanteValidator {
       const validacion = await CategoriaService.validarParticipanteCategoria(
         id_categoria,
         edad,
-        genero
+        sexo
       );
 
       if (!validacion.valido && validacion.errores) {
@@ -424,7 +425,7 @@ export class ParticipanteValidator {
 
     try {
       const edad = this.calcularEdad(new Date(datos.datos_personales.fecha_nacimiento));
-      const genero = datos.datos_personales.genero;
+      const sexo = datos.datos_personales.sexo;
       const id_categoria = datos.categoria.id_categoria;
 
       if (edad < 5) {
@@ -434,7 +435,7 @@ export class ParticipanteValidator {
       const validacion = await CategoriaService.validarParticipanteCategoria(
         id_categoria,
         edad,
-        genero
+        sexo
       );
 
       if (!validacion.valido && validacion.errores) {

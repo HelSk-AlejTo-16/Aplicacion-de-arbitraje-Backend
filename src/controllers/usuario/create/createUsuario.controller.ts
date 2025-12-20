@@ -195,7 +195,7 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
         idioma: 'es'
       },
 
-      estado: 'activo'
+     
     };
 
     console.log('✅ Body reconstruido correctamente');
@@ -372,7 +372,7 @@ export const registrarObservador = async (req: Request, res: Response): Promise<
         idioma: 'es'
       },
 
-      estado: 'activo'
+ 
     };
 
     console.log('✅ Body de Observador reconstruido correctamente');
@@ -484,8 +484,18 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
     console.log('🔄 Reconstruyendo objeto final...');
 
     // Lógica Género
-    const generoInput = encontrarValor(['datos_personales.genero', 'genero', 'sexo']);
-    const sexoFinal = (generoInput === 'masculino' || generoInput === 'H') ? 'M' : 'F';
+    const generoInput = encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']);
+let sexoFinal = 'H'; // Valor por defecto
+
+if (generoInput) {
+    const s = generoInput.toString().toLowerCase().trim();
+    if (['femenino', 'mujer', 'f', 'woman'].includes(s)) {
+        sexoFinal = 'M';
+    } else if (['masculino', 'hombre', 'h', 'man'].includes(s)) {
+        sexoFinal = 'H';
+    }
+}
+console.log('🔍 DEBUG CONTROLLER - sexoFinal asignado:', sexoFinal);  // ← AGREGAR
 
     // Lógica Categoría
     const idCategoria = encontrarValor(['datos_especificos.categoria.id_categoria', 'categoria.id_categoria', 'id_categoria']);
@@ -494,9 +504,10 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
 
     // 🎯 ESTRUCTURA CORRECTA: Sacamos documentos, datos_tutor y categoria a nivel raíz
     req.body = {
-      tipo: 'participante',
-      clave_organizacion: encontrarValor(['clave_organizacion']) || '',
 
+      tipo: 'participante',
+        sexo: sexoFinal,
+      clave_organizacion: encontrarValor(['clave_organizacion']) || '',
       datos_personales: {
         nombre: encontrarValor(['datos_personales.nombre', 'nombre']),
         apellido_p: encontrarValor(['datos_personales.apellido_p', 'apellido_paterno', 'apellido_p']),
@@ -554,8 +565,12 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
         debe_cambiar_contraseña: true
       },
 
-      estado: 'activo'
+     
     };
+     console.log('🔍 DEBUG CONTROLLER - req.body.datos_personales.sexo:', req.body.datos_personales.sexo);
+    console.log('🔍 DEBUG CONTROLLER - req.body completo:', JSON.stringify(req.body, null, 2));
+    
+    console.log('✅ Body reconstruido correctamente');
     console.log('✅ Body reconstruido correctamente');
     console.log('📄 Documentos:', JSON.stringify(req.body.documentos, null, 2));
     console.log('👤 Datos tutor:', JSON.stringify(req.body.datos_tutor, null, 2));

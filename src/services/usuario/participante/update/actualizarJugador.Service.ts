@@ -1,7 +1,9 @@
-// services/usuario/update/PutParticipanteService.ts
+// services/usuario/participante/update/PutParticipanteService.ts
+import { Types } from 'mongoose'; 
 import bcrypt from 'bcrypt';
 import Usuario, { IUsuario } from '../../../../models/BD/Usuario.model';
 import ParticipanteValidator from '../../validators/ParticipanteValidator';
+import { CategoriaAutoService } from '../../../categoria/get/findCategoriaAuto.service';
 
 class PutParticipanteService {
 
@@ -52,6 +54,71 @@ class PutParticipanteService {
       );
     }
 
+    // VALIDACIÓN DE CATEGORÍA SI CAMBIA EDAD O SEXO
+    const cambiaEdadOSexo = datos.datos_personales?.fecha_nacimiento || 
+                            datos.datos_personales?.sexo ||
+                            datos.categoria?.id_categoria;
+    
+    if (cambiaEdadOSexo) {
+      console.log('🔍 Detectado cambio en edad/sexo/categoría, validando...');
+      
+      // Construir datos completos para validación
+      const datosCompletosParaValidacion = {
+        datos_personales: {
+          ...usuario.datos_personales,
+          ...datos.datos_personales
+        },
+        categoria: datos.categoria || usuario.datos_especificos?.categoria
+      };
+      
+      // BUSCAR CATEGORÍA CORRECTA AUTOMÁTICAMENTE
+      const categoriaCorrecta = await CategoriaAutoService.encontrarCategoriaAuto(
+        datosCompletosParaValidacion
+      );
+      
+      if (categoriaCorrecta) {
+        console.log('✅ Categoría automática encontrada:', categoriaCorrecta.nombre_categoria);
+        datos.categoria = {
+          id_categoria: categoriaCorrecta.id_categoria,
+          nombre_categoria: categoriaCorrecta.nombre_categoria
+        };
+        datosCompletosParaValidacion.categoria = categoriaCorrecta;
+      }
+      
+      // NORMALIZAR SEXO PARA VALIDACIÓN
+      const sexoOriginal = datosCompletosParaValidacion.datos_personales.sexo;
+      let sexoNormalizado: string;
+      
+      if (sexoOriginal === 'H') {
+        sexoNormalizado = 'masculino';
+      } else if (sexoOriginal === 'M' || sexoOriginal === 'F') {
+        sexoNormalizado = 'femenino';
+      } else {
+        sexoNormalizado = sexoOriginal;
+      }
+      
+      // Crear copia con sexo normalizado SOLO para validación
+      const datosParaValidacion = {
+        ...datosCompletosParaValidacion,
+        datos_personales: {
+          ...datosCompletosParaValidacion.datos_personales,
+          sexo: sexoNormalizado
+        }
+      };
+      
+      console.log('🔍 Validando con sexo normalizado:', sexoNormalizado);
+      
+      const validacionCategoria = await ParticipanteValidator.validarActualizacionConCategoria(
+        datosParaValidacion,
+        usuario
+      );
+      
+      if (!validacionCategoria.valido) {
+        throw new Error(validacionCategoria.errores?.join(' | '));
+      }
+    }
+
+    // VALIDACIÓN DE CURP
     if (this.debeValidarCURP(datos.datos_personales)) {
       const datosCompletos = this.obtenerDatosCompletosParaCURP(datos.datos_personales, usuario);
       const curpParaValidar = datos.datos_personales?.curp || usuario.datos_personales.curp;
@@ -70,7 +137,17 @@ class PutParticipanteService {
       }
     }
 
+    // 🆕 CONVERTIR id_categoria A ObjectId ANTES DE CONSTRUIR ACTUALIZACIÓN
+    if (datos.categoria?.id_categoria) {
+      if (typeof datos.categoria.id_categoria === 'string') {
+        console.log('🔄 Convirtiendo id_categoria de string a ObjectId');
+        datos.categoria.id_categoria = new Types.ObjectId(datos.categoria.id_categoria);
+      }
+    }
+
     const actualizacion = this.construirActualizacion(datos);
+    
+    console.log('🔍 Actualización final:', JSON.stringify(actualizacion, null, 2));
 
     const usuarioActualizado = await Usuario.findByIdAndUpdate(
       usuario._id,
@@ -92,26 +169,38 @@ class PutParticipanteService {
     );
   }
 
- private obtenerDatosCompletosParaCURP(datosPersonales: any, usuario: IUsuario) {
-   console.log('🔍 DEBUG CURP - datosPersonales recibidos:', datosPersonales);
-  console.log('🔍 DEBUG CURP - fecha_nacimiento nueva:', datosPersonales?.fecha_nacimiento);
-  console.log('🔍 DEBUG CURP - fecha_nacimiento vieja:', usuario.datos_personales.fecha_nacimiento);
-  
-  const datosCompletos = {
-    nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
-    apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
-    apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
-fecha_nacimiento: datosPersonales?.fecha_nacimiento
-  ? new Date(datosPersonales.fecha_nacimiento + 'T12:00:00') 
-  : usuario.datos_personales.fecha_nacimiento,
-    sexo: datosPersonales?.sexo || usuario.datos_personales.sexo as 'H' | 'M'
-  };
-  
-  console.log('🔍 DEBUG CURP - datos completos finales:', datosCompletos);
-  
-  return datosCompletos;
+  private obtenerDatosCompletosParaCURP(datosPersonales: any, usuario: IUsuario) {
+    console.log('🔍 DEBUG CURP - datosPersonales recibidos:', datosPersonales);
+    
+    let fechaNacimiento: Date;
+    
+    if (datosPersonales?.fecha_nacimiento) {
+      if (datosPersonales.fecha_nacimiento instanceof Date) {
+        fechaNacimiento = datosPersonales.fecha_nacimiento;
+      } else {
+        const fechaStr = datosPersonales.fecha_nacimiento.toString();
+        if (fechaStr.includes('T')) {
+          fechaNacimiento = new Date(fechaStr);
+        } else {
+          fechaNacimiento = new Date(fechaStr + 'T12:00:00');
+        }
+      }
+    } else {
+      fechaNacimiento = usuario.datos_personales.fecha_nacimiento;
+    }
+    
+    const datosCompletos = {
+      nombre: datosPersonales?.nombre || usuario.datos_personales.nombre,
+      apellido_p: datosPersonales?.apellido_p || usuario.datos_personales.apellido_p,
+      apellido_m: datosPersonales?.apellido_m || usuario.datos_personales.apellido_m,
+      fecha_nacimiento: fechaNacimiento,
+      sexo: datosPersonales?.sexo || usuario.datos_personales.sexo as 'H' | 'M'
+    };
+    
+    console.log('🔍 DEBUG CURP - datos completos finales:', datosCompletos);
+    
+    return datosCompletos;
   }
-
 
   private construirActualizacion(datos: any): any {
     const actualizacion: any = {
@@ -156,8 +245,10 @@ fecha_nacimiento: datosPersonales?.fecha_nacimiento
       if (value !== undefined && value !== null) {
         const nuevaClave = `${prefijo}.${key}`;
         
+        // 🆕 NO APLANAR ObjectIds ni Dates
         if (typeof value === 'object' && 
             !(value instanceof Date) && 
+            !(value instanceof Types.ObjectId) &&
             !Array.isArray(value) && 
             Object.keys(value).length > 0) {
           this.aplanarObjeto(value, nuevaClave, resultado);
