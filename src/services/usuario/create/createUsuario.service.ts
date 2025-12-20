@@ -191,7 +191,7 @@ class UsuarioService {
         
         // Obtener datos específicos (Ahora optimizado con switch)
         const datosEspecificos = await this.obtenerDatosEspecificos(tipo, datos);
-        
+         console.log('🔍 PREPARAR DATOS - datosEspecificos devuelto:', JSON.stringify(datosEspecificos, null, 2));
         return {
             clave_organizacion: clave_organizacion,
             id_usuario: identificador,
@@ -222,9 +222,10 @@ class UsuarioService {
         switch (tipo) {
             case 'organizador':
                 return {
-                    datos_organizacion: datos.datos_organizacion,
-                    configuracion: datos.configuracion,
-                    ine: datos.datos_personales.ine
+                    datos_especificos: {
+                    datos_organizacion: datos.datos_organizacion
+                }
+                   
                 };
 
             case 'participante':
