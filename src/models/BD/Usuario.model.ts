@@ -16,7 +16,7 @@ export interface IUsuario extends Document {
     telefono?: string;
     sexo?: 'M' | 'F' | 'H';
     foto?: string;
-    lugar_nacimiento?: string;
+    lugar_nacimiento: string;
     lugar_residencia?: {
       cp?: string;
       calle?: string;
