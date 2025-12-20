@@ -152,7 +152,10 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
         telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
         sexo: encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']) || 'M',
         foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
-
+        lugar_nacimiento: encontrarValor([
+          'datos_personales.lugar_nacimiento', 
+          'lugar_nacimiento'
+        ]) || '',
         lugar_residencia: {
           cp: encontrarValor(['datos_personales.lugar_residencia.codigo_postal', 'lugar_residencia.cp', 'codigo_postal', 'cp']),
           calle: encontrarValor(['datos_personales.lugar_residencia.calle', 'lugar_residencia.calle', 'calle']),

@@ -201,7 +201,10 @@ class UsuarioService {
                 fecha_nacimiento: new Date(datos.datos_personales.fecha_nacimiento),
                 ...(datos.datos_personales.lugar_residencia && {
                     lugar_residencia: datos.datos_personales.lugar_residencia
-                })
+                }),
+                 ...(datos.datos_personales.lugar_nacimiento && {
+                lugar_nacimiento: datos.datos_personales.lugar_nacimiento
+            }),
             },
             configuracion_seguridad: {
                 debe_cambiar_contraseña: true,
