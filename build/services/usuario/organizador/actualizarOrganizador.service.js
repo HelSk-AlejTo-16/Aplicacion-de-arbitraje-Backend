@@ -77,7 +77,7 @@ class ActualizarOrganizadorService {
         // 🔹 DATOS PERSONALES
         const camposDatosPersonales = [
             'nombre', 'apellido_paterno', 'apellido_materno', 'apellido_p', 'apellido_m',
-            'fecha_nacimiento', 'curp', 'correo', 'telefono', 'sexo', 'foto', 'contraseña'
+            'fecha_nacimiento', 'curp', 'correo', 'telefono', 'sexo', 'foto', 'contraseña', 'lugar_nacimiento'
         ];
         const datosPersonales = {};
         let tieneAlgunCampoPersonal = false;
