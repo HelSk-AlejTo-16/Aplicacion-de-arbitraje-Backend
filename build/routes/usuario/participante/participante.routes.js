@@ -17,6 +17,9 @@ class ParticipanteRoutes {
         // -----------------------------------------------------------
         // RUTAS ESPECÍFICAS (Deben ir PRIMERO)
         // -----------------------------------------------------------
+        // Resumen sin equipo
+        // GET /api/participantes/resumen-sin-equipo?clave_organizacion=ORG-001
+        this.router.get('/resumen-sin-equipo', getParticipante_controller_1.obtenerResumenSinEquipo);
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
         this.router.get('/minimal', getParticipante_controller_1.obtenerTodosLosParticipantes, auth_middleware_1.requirePropiaCuentaOAdmin);
         // Búsquedas específicas

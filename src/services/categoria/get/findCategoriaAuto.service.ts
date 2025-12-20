@@ -4,16 +4,25 @@ export class CategoriaAutoService {
     /**
      * Encuentra la categoría correcta automáticamente basándose en edad y género
      */
-   static async encontrarCategoriaAuto(
+ static async encontrarCategoriaAuto(
     datos: any
 ): Promise<{ id_categoria: any; nombre_categoria: string } | null> {
     try {
         const fechaNacimiento = new Date(datos.datos_personales.fecha_nacimiento);
         const edad = this.calcularEdad(fechaNacimiento); 
         
-        // 🎯 FIX: Normalizar género para la búsqueda
-        const sexo = datos.datos_personales.sexo; // 'M' o 'F'
-        const generoParaBusqueda = sexo === 'M' ? 'masculino' : 'femenino';
+        // ✅ CORRECCIÓN: Normalizar género correctamente
+        const sexo = datos.datos_personales.sexo; // 'H', 'M', o 'F'
+        
+        let generoParaBusqueda: string;
+        if (sexo === 'H') {
+            generoParaBusqueda = 'masculino';
+        } else if (sexo === 'M' || sexo === 'F') {
+            generoParaBusqueda = 'femenino';
+        } else {
+            // Fallback por si acaso
+            generoParaBusqueda = 'masculino';
+        }
         
         console.log('🔍 Buscando categoría automática con:', { edad, sexo, generoParaBusqueda });
         
@@ -28,6 +37,7 @@ export class CategoriaAutoService {
             ]
         }).sort({ orden: 1 });
         
+        // ✅ CORRECCIÓN: Sintaxis del console.log
         console.log(`📊 Categorías encontradas: ${categorias.length}`);
         
         if (categorias.length === 0) {

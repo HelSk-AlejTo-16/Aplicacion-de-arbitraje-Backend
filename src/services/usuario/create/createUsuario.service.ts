@@ -21,6 +21,9 @@ class UsuarioService {
      */
     async crearUsuario(input: CrearUsuarioInput): Promise<IUsuario> {
         const { tipo, datos } = input;
+    console.log('🔍 DEBUG SERVICIO - datos recibidos:', JSON.stringify(datos, null, 2));
+    console.log('🔍 DEBUG SERVICIO - datos.datos_personales:', datos.datos_personales);
+    console.log('🔍 DEBUG SERVICIO - datos.datos_personales.sexo:', datos.datos_personales?.sexo);
 
         // 1. Validaciones comunes
         await this.validarDatosComunes(datos);
@@ -101,21 +104,62 @@ class UsuarioService {
     /**
      * 🆕 Validaciones adicionales específicas para participantes
      */
-    private async validarParticipanteAdicional(datos: any): Promise<void> {
-        const validacionCategoria = await ParticipanteValidator.validarConCategoria(datos);
-
-        if (!validacionCategoria.valido) {
-            throw new Error(validacionCategoria.errores?.join(' | '));
+   private async validarParticipanteAdicional(datos: any): Promise<void> {
+    
+    // 🔥 NUEVA LÓGICA: Buscar categoría correcta PRIMERO
+    console.log('🔍 Buscando categoría automática ANTES de validar...');
+    
+    const categoriaCorrecta = await CategoriaAutoService.encontrarCategoriaAuto(datos);
+    
+    if (categoriaCorrecta) {
+        console.log('✅ Categoría automática encontrada:', categoriaCorrecta.nombre_categoria);
+        datos.categoria = {
+            id_categoria: categoriaCorrecta.id_categoria,
+            nombre_categoria: categoriaCorrecta.nombre_categoria
+        };
+    } else if (!datos.categoria?.id_categoria) {
+        throw new Error('No se pudo determinar la categoría para este participante');
+    }
+    
+    // 🔥 NORMALIZAR SEXO TEMPORALMENTE PARA LA VALIDACIÓN
+    const sexoOriginal = datos.datos_personales.sexo;
+    let sexoNormalizado: string;
+    
+    if (sexoOriginal === 'H') {
+        sexoNormalizado = 'masculino';
+    } else if (sexoOriginal === 'M' || sexoOriginal === 'F') {
+        sexoNormalizado = 'femenino';
+    } else {
+        sexoNormalizado = sexoOriginal; // por si acaso
+    }
+    
+    // Crear copia temporal con sexo normalizado SOLO para validación
+    const datosParaValidacion = {
+        ...datos,
+        datos_personales: {
+            ...datos.datos_personales,
+            sexo: sexoNormalizado  // ← Usar 'masculino'/'femenino' para validar
         }
+    };
+    
+    // AHORA SÍ validar con la categoría correcta Y sexo normalizado
+    const validacionCategoria = await ParticipanteValidator.validarConCategoria(datosParaValidacion);
 
-        // Guardar la categoría completa para usarla después
-        if (validacionCategoria.data) {
-            if (!datos.categoria) datos.categoria = {};
-            datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
-            datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
-            if(validacionCategoria.data.id_categoria) datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
+    if (!validacionCategoria.valido) {
+        throw new Error(validacionCategoria.errores?.join(' | '));
+    }
+
+    // Guardar la categoría completa para usarla después
+    if (validacionCategoria.data) {
+        datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
+        datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
+        if(validacionCategoria.data.id_categoria) {
+            datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
         }
     }
+    
+    // IMPORTANTE: datos.datos_personales.sexo sigue siendo 'H' (el original)
+}
 
     private async validarDatosComunes(datos: any): Promise<void> {
         const { datos_personales } = datos;
@@ -196,7 +240,7 @@ class UsuarioService {
                     },
                     estadisticas_por_equipo: [],
                     historial_numeros: [],
-                    estado: 'activo'
+                   
                 };
 
             case 'entrenador':

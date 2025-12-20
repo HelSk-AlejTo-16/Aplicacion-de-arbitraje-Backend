@@ -3,7 +3,8 @@ import { registrarParticipante } from "../../../controllers/usuario/create/creat
 import { uploadDocumentosParticipante } from "../../../middleware/upload/upload.middleware";
 import {
     obtenerTodosLosParticipantes, obtenerPorCorreo, obtenerPorCURP,
-    obtenerPorClaveOrganizacionPaginado, obtenerPorId
+    obtenerPorClaveOrganizacionPaginado, obtenerPorId,
+    obtenerResumenSinEquipo
 } from "../../../controllers/usuario/Participante/getParticipante.controller";
 import { actualizarParticipante } from "../../../controllers/usuario/Participante/putParticipante.controller";
 import {
@@ -26,7 +27,10 @@ class ParticipanteRoutes {
         // -----------------------------------------------------------
         // RUTAS ESPECÍFICAS (Deben ir PRIMERO)
         // -----------------------------------------------------------
-
+        // Resumen sin equipo
+        // GET /api/participantes/resumen-sin-equipo?clave_organizacion=ORG-001
+        this.router.get('/resumen-sin-equipo', obtenerResumenSinEquipo);
+        
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
         this.router.get('/minimal', obtenerTodosLosParticipantes,requirePropiaCuentaOAdmin);
 
@@ -40,6 +44,9 @@ class ParticipanteRoutes {
         // -----------------------------------------------------------
         // RUTAS GENERALES
         // -----------------------------------------------------------
+
+
+
 
         // Listado Paginado Principal
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1

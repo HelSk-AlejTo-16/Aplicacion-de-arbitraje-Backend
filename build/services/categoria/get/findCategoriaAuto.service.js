@@ -13,9 +13,19 @@ class CategoriaAutoService {
         try {
             const fechaNacimiento = new Date(datos.datos_personales.fecha_nacimiento);
             const edad = this.calcularEdad(fechaNacimiento);
-            // 🎯 FIX: Normalizar género para la búsqueda
-            const sexo = datos.datos_personales.sexo; // 'M' o 'F'
-            const generoParaBusqueda = sexo === 'M' ? 'masculino' : 'femenino';
+            // ✅ CORRECCIÓN: Normalizar género correctamente
+            const sexo = datos.datos_personales.sexo; // 'H', 'M', o 'F'
+            let generoParaBusqueda;
+            if (sexo === 'H') {
+                generoParaBusqueda = 'masculino';
+            }
+            else if (sexo === 'M' || sexo === 'F') {
+                generoParaBusqueda = 'femenino';
+            }
+            else {
+                // Fallback por si acaso
+                generoParaBusqueda = 'masculino';
+            }
             console.log('🔍 Buscando categoría automática con:', { edad, sexo, generoParaBusqueda });
             // Buscar categorías activas que cumplan con edad y género
             const categorias = await Categoria_1.default.find({
@@ -27,6 +37,7 @@ class CategoriaAutoService {
                     { genero: 'mixto' }
                 ]
             }).sort({ orden: 1 });
+            // ✅ CORRECCIÓN: Sintaxis del console.log
             console.log(`📊 Categorías encontradas: ${categorias.length}`);
             if (categorias.length === 0) {
                 console.log('⚠️ No se encontró categoría automática para:', { edad, generoParaBusqueda });
