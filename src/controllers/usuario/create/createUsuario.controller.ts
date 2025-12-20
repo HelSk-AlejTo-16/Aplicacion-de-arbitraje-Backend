@@ -80,18 +80,16 @@ export const registrarUsuario = async (req: Request, res: Response): Promise<voi
 };
 
 // Controladores específicos
+
+
 export const registrarOrganizador = async (req: Request, res: Response): Promise<void> => {
   try {
     console.log('🟢 ORGANIZADOR - Inicio de Registro');
 
-    // -----------------------------------------------------------------------
-    // 0. DIAGNÓSTICO DE ENTRADA
-    // -----------------------------------------------------------------------
     let body = { ...req.body };
 
     if (body.datos && typeof body.datos === 'string') {
       try {
-        console.log('📦 Detectado JSON stringificado en campo "datos", parseando...');
         const datosParseados = JSON.parse(body.datos);
         body = { ...body, ...datosParseados };
       } catch (e) {
@@ -99,18 +97,13 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
       }
     }
 
-    console.log('📨 Body recibido (Claves):', Object.keys(body));
-
-    // -----------------------------------------------------------------------
-    // 1. LÓGICA DE FIREBASE STORAGE (Archivos reales)
-    // -----------------------------------------------------------------------
+    // Firebase Storage
     const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
     let urlFotoPerfil = '';
     let urlINE = '';
 
     const subirSiExiste = async (campo: string, carpeta: string) => {
       if (files && files[campo] && files[campo][0]) {
-        console.log(`📤 Subiendo archivo real: ${campo}...`);
         const resultado = await FirebaseStorageService.subirArchivo(
           files[campo][0].path,
           carpeta
@@ -120,13 +113,10 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
       return null;
     };
 
-    // Subida de archivos (si existen)
     urlFotoPerfil = (await subirSiExiste('foto', 'organizadores/fotos')) || '';
     urlINE = (await subirSiExiste('ine', 'organizadores/documentos')) || '';
 
-    // -----------------------------------------------------------------------
-    // 2. FUNCIÓN MAESTRA DE BÚSQUEDA DE DATOS
-    // -----------------------------------------------------------------------
+    // Función de búsqueda
     const encontrarValor = (rutasPosibles: string[]): any => {
       for (const ruta of rutasPosibles) {
         if (body[ruta] !== undefined && body[ruta] !== null) return body[ruta];
@@ -148,11 +138,7 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
       return '';
     };
 
-    // -----------------------------------------------------------------------
-    // 3. RECONSTRUCCIÓN DEL BODY
-    // -----------------------------------------------------------------------
-    console.log('🔄 Reconstruyendo objeto final...');
-
+    // Reconstrucción
     req.body = {
       tipo: 'organizador',
 
@@ -165,13 +151,7 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
         correo: encontrarValor(['datos_personales.correo', 'correo']),
         telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
         sexo: encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']) || 'M',
-
-
-        // 🎯 Foto: Archivo > URL en JSON > Placeholder
         foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
-
-        // 🎯 INE: Archivo > URL en JSON
-        ine: urlINE || encontrarValor(['datos_personales.ine', 'ine']) || '',
 
         lugar_residencia: {
           cp: encontrarValor(['datos_personales.lugar_residencia.codigo_postal', 'lugar_residencia.cp', 'codigo_postal', 'cp']),
@@ -183,26 +163,32 @@ export const registrarOrganizador = async (req: Request, res: Response): Promise
         }
       },
 
+      // ✅ DATOS_ORGANIZACION CON INE DENTRO
       datos_organizacion: {
         nombre_organizacion: encontrarValor(['datos_organizacion.nombre_organizacion', 'nombre_organizacion']),
-        tipo_organizacion: encontrarValor(['datos_organizacion.tipo_organizacion', 'tipo_organizacion']),
-        descripcion: encontrarValor(['datos_organizacion.descripcion', 'descripcion']) || ''
+        fecha_creacion_organizacion: encontrarValor(['datos_organizacion.fecha_creacion_organizacion', 'fecha_creacion_organizacion']) || new Date(),
+        rfc: encontrarValor(['datos_organizacion.rfc', 'rfc']) || '',
+        giro: encontrarValor(['datos_organizacion.giro', 'giro']) || '',
+        telefono_empresa: encontrarValor(['datos_organizacion.telefono_empresa', 'telefono_empresa']) || '',
+        pagina_web: encontrarValor(['datos_organizacion.pagina_web', 'pagina_web']) || '',
+        redes_sociales: {
+          facebook: encontrarValor(['datos_organizacion.redes_sociales.facebook', 'redes_sociales.facebook', 'facebook']) || '',
+          twitter: encontrarValor(['datos_organizacion.redes_sociales.twitter', 'redes_sociales.twitter', 'twitter']) || '',
+          instagram: encontrarValor(['datos_organizacion.redes_sociales.instagram', 'redes_sociales.instagram', 'instagram']) || ''
+        },
+        ine: urlINE || encontrarValor(['datos_organizacion.ine', 'ine']) || ''  // ✅ INE DENTRO
       },
 
       configuracion: {
         notificaciones_email: true,
         tema_oscuro: false,
         idioma: 'es'
-      },
-
-     
+      }
     };
 
     console.log('✅ Body reconstruido correctamente');
-    console.log('📄 Foto:', req.body.datos_personales.foto);
-    console.log('📄 INE:', req.body.datos_personales.ine);
+    console.log('📄 Datos Organización:', JSON.stringify(req.body.datos_organizacion, null, 2));
 
-    // Llamada al servicio original
     req.params.tipo = 'organizador';
     await registrarUsuario(req, res);
 
