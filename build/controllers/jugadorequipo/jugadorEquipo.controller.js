@@ -208,6 +208,7 @@ class JugadorEquipoController {
         try {
             const { id } = req.params;
             const payload = req.body;
+            console.log(req.body);
             if (!id) {
                 return res.status(400).json({
                     success: false,
@@ -222,7 +223,8 @@ class JugadorEquipoController {
             });
         }
         catch (error) {
-            res.status(400).json({
+            console.log(error.message);
+            res.status(500).json({
                 success: false,
                 message: error.message || 'Error al editar jugador'
             });

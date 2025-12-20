@@ -19,7 +19,7 @@ class JugadorEquipoRoutes {
      */
     this.router.get(
       '/equipos/:idEquipo/jugadores',
-      verificarTokenMiddleware,
+      // verificarTokenMiddleware,
       JugadorEquipoController.obtenerJugadoresEquipo
     );
 

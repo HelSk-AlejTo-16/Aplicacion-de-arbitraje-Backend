@@ -116,7 +116,8 @@ class JugadorEquipoService {
     // Agrega o actualiza a un jugador en un equipo con configuración específica
     static async altaJugadorEquipo(idEquipo, idJugador, payload) {
         try {
-            const { numero_camiseta, ...configuracion } = payload;
+            const { ...confi } = payload;
+            const configuracion = confi.configuracion;
             const equipo = await Equipo_1.default.findById(idEquipo);
             if (!equipo) {
                 throw new Error('Equipo no encontrado');
@@ -125,11 +126,11 @@ class JugadorEquipoService {
             if (!jugador) {
                 throw new Error('Jugador no encontrado');
             }
-            const numeroDisponible = equipo.numeros_camiseta.disponibles.includes(numero_camiseta);
-            const numeroOcupado = equipo.numeros_camiseta.ocupados.some((ocupado) => ocupado.numero === numero_camiseta && ocupado.estado === 'activo');
-            const numeroRetirado = equipo.numeros_camiseta.numeros_retirados.includes(numero_camiseta);
+            const numeroDisponible = equipo.numeros_camiseta.disponibles.includes(configuracion.numero_camiseta);
+            const numeroOcupado = equipo.numeros_camiseta.ocupados.some((ocupado) => ocupado.numero === configuracion.numero_camiseta && ocupado.estado === 'activo');
+            const numeroRetirado = equipo.numeros_camiseta.numeros_retirados.includes(configuracion.numero_camiseta);
             if (!numeroDisponible || numeroOcupado || numeroRetirado) {
-                throw new Error(`El número ${numero_camiseta} no está disponible`);
+                throw new Error(`El número ${configuracion.numero_camiseta} no está disponible`);
             }
             const relacionExistente = await JugadorEquipo_model_1.default.findOne({
                 id_jugador: idJugador,
@@ -151,12 +152,11 @@ class JugadorEquipoService {
                         fecha_baja: null,
                         configuracion: {
                             ...configuracion,
-                            numero_camiseta
                         }
                     },
                     $push: {
                         historial_numeros: {
-                            numero: numero_camiseta,
+                            numero: configuracion.numero_camiseta,
                             temporada: new Date().getFullYear().toString(),
                             fecha_asignacion: new Date()
                         }
@@ -170,8 +170,7 @@ class JugadorEquipoService {
                     fecha_inscripcion: new Date(),
                     estado: 'activo',
                     configuracion: {
-                        ...configuracion,
-                        numero_camiseta
+                        ...configuracion
                     },
                     estadisticas: {
                         partidos_jugados: 0,
@@ -183,7 +182,7 @@ class JugadorEquipoService {
                         minutos_jugados: 0
                     },
                     historial_numeros: [{
-                            numero: numero_camiseta,
+                            numero: configuracion.numero_camiseta,
                             temporada: new Date().getFullYear().toString(),
                             fecha_asignacion: new Date()
                         }]
@@ -191,10 +190,10 @@ class JugadorEquipoService {
                 await jugadorEquipo.save();
             }
             await Equipo_1.default.findByIdAndUpdate(idEquipo, {
-                $pull: { 'numeros_camiseta.disponibles': numero_camiseta },
+                $pull: { 'numeros_camiseta.disponibles': configuracion.numero_camiseta },
                 $push: {
                     'numeros_camiseta.ocupados': {
-                        numero: numero_camiseta,
+                        numero: configuracion.numero_camiseta,
                         id_jugador: idJugador,
                         fecha_asignacion: new Date(),
                         estado: 'activo'
