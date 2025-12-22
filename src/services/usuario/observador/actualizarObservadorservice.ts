@@ -34,12 +34,12 @@ class PutObservadorService {
     }
 
     const nuevoCorreo = datos.datos_personales?.correo;
-          console.log(nuevoCorreo);
-            console.log(usuario.datos_personales.correo);
+    console.log(nuevoCorreo);
+    console.log(usuario.datos_personales.correo);
 
     if (nuevoCorreo !== undefined &&
-        nuevoCorreo !== usuario.datos_personales.correo) {
-      
+      nuevoCorreo !== usuario.datos_personales.correo) {
+
       const correoExiste = await Usuario.findOne({
         'datos_personales.correo': nuevoCorreo,
         _id: { $ne: usuario._id }
@@ -59,7 +59,7 @@ class PutObservadorService {
     if (this.debeValidarCURP(datos.datos_personales)) {
       const datosCompletos = this.obtenerDatosCompletosParaCURP(datos.datos_personales, usuario);
       const curpParaValidar = datos.datos_personales?.curp || usuario.datos_personales.curp;
-      
+
       const validacionCURP = ObservadorValidator.validarCURPCompleto(
         curpParaValidar,
         datosCompletos.nombre,
@@ -87,11 +87,11 @@ class PutObservadorService {
 
   private debeValidarCURP(datosPersonales: any): boolean {
     return !!(datosPersonales?.curp ||
-          datosPersonales?.nombre ||
-          datosPersonales?.apellido_p ||
-          datosPersonales?.apellido_m ||
-          datosPersonales?.fecha_nacimiento ||
-          datosPersonales?.sexo);
+      datosPersonales?.nombre ||
+      datosPersonales?.apellido_p ||
+      datosPersonales?.apellido_m ||
+      datosPersonales?.fecha_nacimiento ||
+      datosPersonales?.sexo);
   }
 
   private obtenerDatosCompletosParaCURP(datosPersonales: any, usuario: IUsuario) {
@@ -102,7 +102,8 @@ class PutObservadorService {
       fecha_nacimiento: datosPersonales?.fecha_nacimiento
         ? new Date(datosPersonales.fecha_nacimiento)
         : usuario.datos_personales.fecha_nacimiento,
-      sexo: datosPersonales?.sexo || usuario.datos_personales.sexo as 'H' | 'M'
+      sexo: datosPersonales?.sexo || usuario.datos_personales.sexo as 'H' | 'M',
+      lugar_nacimiento: datosPersonales?.lugar_nacimiento || usuario.datos_personales.lugar_nacimiento
     };
   }
 
@@ -132,7 +133,7 @@ class PutObservadorService {
     for (const [key, value] of Object.entries(objeto)) {
       if (value !== undefined && value !== null) {
         const nuevaClave = `${prefijo}.${key}`;
-        
+
         if (typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value) && Object.keys(value).length > 0) {
           this.aplanarObjeto(value, nuevaClave, resultado);
         } else {

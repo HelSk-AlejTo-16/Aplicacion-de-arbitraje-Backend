@@ -72,7 +72,8 @@ class PutObservadorService {
             fecha_nacimiento: datosPersonales?.fecha_nacimiento
                 ? new Date(datosPersonales.fecha_nacimiento)
                 : usuario.datos_personales.fecha_nacimiento,
-            sexo: datosPersonales?.sexo || usuario.datos_personales.sexo
+            sexo: datosPersonales?.sexo || usuario.datos_personales.sexo,
+            lugar_nacimiento: datosPersonales?.lugar_nacimiento || usuario.datos_personales.lugar_nacimiento
         };
     }
     construirActualizacion(datos) {
