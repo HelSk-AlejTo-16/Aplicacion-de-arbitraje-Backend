@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GetParticipanteService = void 0;
+const mongoose_1 = __importDefault(require("mongoose"));
 const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.model"));
 class GetParticipanteService {
     static async obtenerPorClaveOrganizacionPaginado(clave, filtros = {}, opciones) {
@@ -240,10 +241,20 @@ class GetParticipanteService {
     }
     // MÉTODOS EXISTENTES (sin cambios)
     static async obtenerPorId(id) {
-        const participante = await Usuario_model_1.default.findOne({
-            id_usuario: id,
-            tipo: 'participante'
-        })
+        const objectId = mongoose_1.default.Types.ObjectId.isValid(id)
+            ? new mongoose_1.default.Types.ObjectId(id)
+            : null;
+        const query = {
+            tipo: 'participante',
+            $or: [
+                { id_usuario: id }
+            ]
+        };
+        // Solo agregar búsqueda por _id si es un ObjectId válido
+        if (objectId) {
+            query.$or.push({ _id: objectId });
+        }
+        const participante = await Usuario_model_1.default.findOne(query)
             .select('-datos_personales.contraseña')
             .lean();
         if (!participante) {

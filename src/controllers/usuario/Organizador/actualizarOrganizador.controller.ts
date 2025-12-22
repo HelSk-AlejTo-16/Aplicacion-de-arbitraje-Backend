@@ -1,15 +1,42 @@
 // controllers/actualizarOrganizador.controller.ts
 import { Request, Response } from "express";
 import actualizarOrganizadorService from "../../../services/usuario/organizador/actualizarOrganizador.service";
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service";
 
 
 export const actualizarOrganizador = async (
-  req: Request<{id: string}, {}, any>,
+  req: Request<{ id: string }, {}, any>,
   res: Response
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const datosActualizar = req.body;
+    const datosActualizar = { ...req.body };
+
+    const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
+
+    const subirSiExiste = async (campo: string, carpeta: string) => {
+      if (files && files[campo] && files[campo][0]) {
+        console.log(`📤 Subiendo ${campo} a Firebase...`);
+        const resultado = await FirebaseStorageService.subirArchivo(
+          files[campo][0].path,
+          carpeta
+        );
+        return resultado.url;
+      }
+      return null;
+    };
+
+    // 🔥 CORRECCIÓN: Solo asignar si existe una URL nueva
+    const urlFoto = await subirSiExiste('foto', 'organizadores/fotos');
+    if (urlFoto) {
+      datosActualizar.foto = urlFoto;
+    }
+
+    const urlIne = await subirSiExiste('ine', 'organizadores/documentos');
+    if (urlIne) {
+      datosActualizar.ine = urlIne;
+    }
+
 
     // Validar que hay datos para actualizar
     if (Object.keys(datosActualizar).length === 0) {
@@ -43,8 +70,8 @@ export const actualizarOrganizador = async (
     }
 
     if (datosActualizar.datos_personales?.sexo) {
-      if (datosActualizar.datos_personales.sexo !== 'H' && 
-          datosActualizar.datos_personales.sexo !== 'M') {
+      if (datosActualizar.datos_personales.sexo !== 'H' &&
+        datosActualizar.datos_personales.sexo !== 'M') {
         res.status(400).json({
           success: false,
           message: 'El sexo debe ser H (Hombre) o M (Mujer)'
@@ -122,9 +149,9 @@ export const actualizarOrganizador = async (
       return;
     }
 
-    if (error.message.includes('Ya existe') || 
-        error.message.includes('no encontrado') ||
-        error.message.includes('inválido')) {
+    if (error.message.includes('Ya existe') ||
+      error.message.includes('no encontrado') ||
+      error.message.includes('inválido')) {
       const status = error.message.includes('no encontrado') ? 404 : 400;
       res.status(status).json({
         success: false,

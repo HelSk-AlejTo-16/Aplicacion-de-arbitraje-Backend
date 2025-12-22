@@ -136,8 +136,6 @@ class GetUsuarioController {
         tipo as 'organizador' | 'participante' | 'entrenador' | 'arbitro'
       );
 
-      console.log(usuario);
-
       res.status(200).json({
         success: true,
         data: usuario

@@ -218,7 +218,7 @@ export class ObservadorValidator {
         }
       }
   
-      if (datos.estado && !['activo', 'inactivo', 'suspendido'].includes(datos.estado)) {
+      if (datos.estado_usuario && !['activo', 'inactivo', 'suspendido'].includes(datos.estado_usuario)) {
         errores.push('El estado debe ser: activo, inactivo o suspendido');
       }
   
