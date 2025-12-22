@@ -79,8 +79,8 @@ class PutObservadorService {
         const actualizacion = {
             fecha_actualizacion: new Date()
         };
-        if (datos.estado) {
-            actualizacion.estado = datos.estado;
+        if (datos.estado_usuario) {
+            actualizacion.estado = datos.estado_usuario;
         }
         if (datos.datos_personales) {
             this.aplanarObjeto(datos.datos_personales, `datos_personales`, actualizacion);

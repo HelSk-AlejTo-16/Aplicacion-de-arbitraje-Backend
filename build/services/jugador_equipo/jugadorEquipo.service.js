@@ -77,13 +77,26 @@ class JugadorEquipoService {
     }
     // Obtiene el equipo actual activo de un jugador específico
     static async obtenerEquipoActualJugador(idJugador) {
-        return JugadorEquipo_model_1.default.findOne({
+        // 1. Intentamos buscar el que esté 'activo'
+        let jugadorEquipo = await JugadorEquipo_model_1.default.findOne({
             id_jugador: idJugador,
             estado: 'activo'
         })
             .populate('id_equipo')
             .populate('id_jugador')
             .lean();
+        // 2. Si no hay uno activo, buscamos el último inactivo (por fecha de baja)
+        if (!jugadorEquipo) {
+            jugadorEquipo = await JugadorEquipo_model_1.default.findOne({
+                id_jugador: idJugador,
+                estado: 'inactivo'
+            })
+                .sort({ fecha_baja: -1 }) // Trae el más reciente primero
+                .populate('id_equipo')
+                .populate('id_jugador')
+                .lean();
+        }
+        return jugadorEquipo;
     }
     // Da de baja a un jugador de un equipo, marcándolo como inactivo
     static async bajaJugadorEquipo(idEquipo, idJugador) {
@@ -94,17 +107,28 @@ class JugadorEquipoService {
                 estado: 'activo'
             });
             if (!jugadorEquipo) {
-                throw new Error('Jugador no encontrado en el equipo o ya está inactivo');
+                const jugadorEquipo = await JugadorEquipo_model_1.default.findOne({
+                    id_equipo: idEquipo,
+                    id_jugador: idJugador,
+                    estado: 'inactivo'
+                });
+                if (!jugadorEquipo) {
+                    throw new Error('Jugador no encontrado en el equipo o ya está inactivo');
+                }
+                return jugadorEquipo;
             }
             const numeroCamiseta = jugadorEquipo.configuracion.numero_camiseta;
             const jugadorActualizado = await JugadorEquipo_model_1.default.findOneAndUpdate({ id_equipo: idEquipo, id_jugador: idJugador }, { estado: 'inactivo', fecha_baja: new Date() }, { new: true });
+            // Separar las actualizaciones para evitar conflictos
             await Equipo_1.default.findByIdAndUpdate(idEquipo, {
-                $pull: { 'numeros_camiseta.ocupados': { id_jugador: idJugador } },
+                $pull: { 'numeros_camiseta.ocupados': { id_jugador: idJugador } }
+            });
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
                 $addToSet: { 'numeros_camiseta.disponibles': numeroCamiseta }
             });
             await Usuario_model_1.default.findByIdAndUpdate(idJugador, {
                 $set: {
-                    'datos_especificos.equipo_actual': null
+                    'datos_especificos.equipo_actual.estado': "inactivo"
                 }
             });
             return jugadorActualizado;
@@ -189,8 +213,11 @@ class JugadorEquipoService {
                 });
                 await jugadorEquipo.save();
             }
+            // Separar las actualizaciones para evitar conflictos
             await Equipo_1.default.findByIdAndUpdate(idEquipo, {
-                $pull: { 'numeros_camiseta.disponibles': configuracion.numero_camiseta },
+                $pull: { 'numeros_camiseta.disponibles': configuracion.numero_camiseta }
+            });
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
                 $push: {
                     'numeros_camiseta.ocupados': {
                         numero: configuracion.numero_camiseta,
@@ -226,8 +253,11 @@ class JugadorEquipoService {
             if (relacionActual) {
                 const idEquipoActual = relacionActual.id_equipo;
                 numeroAnterior = relacionActual.configuracion.numero_camiseta;
+                // Separar las actualizaciones
                 await Equipo_1.default.findByIdAndUpdate(idEquipoActual, {
-                    $pull: { 'numeros_camiseta.ocupados': { id_jugador: idJugador } },
+                    $pull: { 'numeros_camiseta.ocupados': { id_jugador: idJugador } }
+                });
+                await Equipo_1.default.findByIdAndUpdate(idEquipoActual, {
                     $addToSet: { 'numeros_camiseta.disponibles': numeroAnterior }
                 });
                 await JugadorEquipo_model_1.default.findByIdAndUpdate(relacionActual._id, {
@@ -269,6 +299,7 @@ class JugadorEquipoService {
                 throw new Error('Jugador no encontrado en el equipo');
             }
             const numeroAnterior = jugadorEquipo.configuracion.numero_camiseta;
+            // 1. Actualizar el jugador-equipo
             await JugadorEquipo_model_1.default.findByIdAndUpdate(jugadorEquipo._id, {
                 $set: { 'configuracion.numero_camiseta': nuevoNumero },
                 $push: {
@@ -280,12 +311,20 @@ class JugadorEquipoService {
                     }
                 }
             });
+            // 2. Liberar el número anterior del equipo (separar operaciones)
             await Equipo_1.default.findByIdAndUpdate(idEquipo, {
-                $pull: {
-                    'numeros_camiseta.ocupados': { id_jugador: idJugador },
-                    'numeros_camiseta.disponibles': nuevoNumero
-                },
-                $addToSet: { 'numeros_camiseta.disponibles': numeroAnterior },
+                $pull: { 'numeros_camiseta.ocupados': { id_jugador: idJugador } }
+            });
+            // 3. Agregar el número anterior a disponibles
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
+                $addToSet: { 'numeros_camiseta.disponibles': numeroAnterior }
+            });
+            // 4. Quitar el nuevo número de disponibles
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
+                $pull: { 'numeros_camiseta.disponibles': nuevoNumero }
+            });
+            // 5. Agregar el nuevo número a ocupados
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
                 $push: {
                     'numeros_camiseta.ocupados': {
                         numero: nuevoNumero,
@@ -324,11 +363,14 @@ class JugadorEquipoService {
             if (numeroOcupado) {
                 throw new Error(`El número ${numero} está actualmente ocupado`);
             }
+            // Separar las operaciones para evitar conflictos
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
+                $pull: { 'numeros_camiseta.disponibles': numero }
+            });
+            await Equipo_1.default.findByIdAndUpdate(idEquipo, {
+                $pull: { 'numeros_camiseta.ocupados': { numero: numero } }
+            });
             const equipoActualizado = await Equipo_1.default.findByIdAndUpdate(idEquipo, {
-                $pull: {
-                    'numeros_camiseta.disponibles': numero,
-                    'numeros_camiseta.ocupados': { numero: numero }
-                },
                 $addToSet: { 'numeros_camiseta.numeros_retirados': numero }
             }, { new: true });
             return equipoActualizado;
@@ -352,9 +394,7 @@ class JugadorEquipoService {
     static async editarJugadorEquipo(idJugadorEquipo, payload) {
         try {
             // 1. Buscar la relación existente
-            const jugadorEquipoExistente = await JugadorEquipo_model_1.default.findById(idJugadorEquipo)
-                .populate('id_equipo')
-                .populate('id_jugador');
+            const jugadorEquipoExistente = await JugadorEquipo_model_1.default.findById(idJugadorEquipo);
             if (!jugadorEquipoExistente) {
                 throw new Error('Relación jugador-equipo no encontrada');
             }
@@ -363,6 +403,7 @@ class JugadorEquipoService {
             const idNuevoEquipo = payload.id_equipo || idEquipoOriginal;
             const numeroNuevo = payload.configuracion?.numero_camiseta;
             const numeroOriginal = jugadorEquipoExistente.configuracion.numero_camiseta;
+            const estadoActual = jugadorEquipoExistente.estado;
             // 2. Verificar si está cambiando de equipo
             const estaCambiandoEquipo = idEquipoOriginal !== idNuevoEquipo;
             if (estaCambiandoEquipo) {
@@ -374,27 +415,50 @@ class JugadorEquipoService {
             }
             else {
                 // 3. Solo edición de configuración en el mismo equipo
-                const equipo = await Equipo_1.default.findById(idEquipoOriginal);
                 // 3a. Verificar si cambia el número de camiseta
                 const estaCambiandoNumero = numeroNuevo && numeroNuevo !== numeroOriginal;
                 if (estaCambiandoNumero) {
-                    this.cambiarNumeroCamiseta(idEquipoOriginal, idJugador, numeroNuevo);
+                    // Usar await aquí
+                    await this.cambiarNumeroCamiseta(idEquipoOriginal, idJugador, numeroNuevo);
                 }
-                // 3b. Actualizar la configuración
+                // 3b. Actualizar la configuración (excluyendo número de camiseta si ya fue cambiado)
                 const updateData = {
-                    estado: payload.estado || jugadorEquipoExistente.estado,
-                    configuracion: {
+                    estado: payload.estado || jugadorEquipoExistente.estado
+                };
+                if (payload.estado == 'activo' && estadoActual == 'inactivo') {
+                    await Usuario_model_1.default.findByIdAndUpdate(idJugador, {
+                        $set: {
+                            'datos_especificos.equipo_actual.estado': "activo"
+                        }
+                    });
+                    updateData.fecha_baja = null;
+                }
+                // Solo actualizar configuración si no estamos cambiando el número
+                if (!estaCambiandoNumero) {
+                    updateData.configuracion = {
                         ...jugadorEquipoExistente.configuracion,
                         ...payload.configuracion
-                    },
-                    estadisticas: {
+                    };
+                }
+                else {
+                    // Si ya cambiamos el número, mantener el nuevo número
+                    updateData.configuracion = {
+                        ...jugadorEquipoExistente.configuracion,
+                        ...payload.configuracion,
+                        numero_camiseta: numeroNuevo
+                    };
+                }
+                // Agregar estadísticas si están en el payload
+                if (payload.estadisticas) {
+                    updateData.estadisticas = {
                         ...jugadorEquipoExistente.estadisticas,
                         ...payload.estadisticas
-                    },
-                    ...(payload.historial_numeros && {
-                        historial_numeros: payload.historial_numeros
-                    })
-                };
+                    };
+                }
+                // Agregar historial de números si está en el payload
+                if (payload.historial_numeros) {
+                    updateData.historial_numeros = payload.historial_numeros;
+                }
                 const jugadorEquipoActualizado = await JugadorEquipo_model_1.default.findByIdAndUpdate(idJugadorEquipo, { $set: updateData }, { new: true, runValidators: true })
                     .populate('id_equipo')
                     .populate('id_jugador');
@@ -402,6 +466,7 @@ class JugadorEquipoService {
             }
         }
         catch (error) {
+            console.error('Error en editarJugadorEquipo:', error);
             throw error;
         }
     }

@@ -5,10 +5,29 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.actualizarOrganizador = void 0;
 const actualizarOrganizador_service_1 = __importDefault(require("../../../services/usuario/organizador/actualizarOrganizador.service"));
+const firebase_service_1 = require("../../../services/firebase/firebase.service");
 const actualizarOrganizador = async (req, res) => {
     try {
         const { id } = req.params;
-        const datosActualizar = req.body;
+        const datosActualizar = { ...req.body };
+        const files = (req.files || {});
+        const subirSiExiste = async (campo, carpeta) => {
+            if (files && files[campo] && files[campo][0]) {
+                console.log(`📤 Subiendo ${campo} a Firebase...`);
+                const resultado = await firebase_service_1.FirebaseStorageService.subirArchivo(files[campo][0].path, carpeta);
+                return resultado.url;
+            }
+            return null;
+        };
+        // 🔥 CORRECCIÓN: Solo asignar si existe una URL nueva
+        const urlFoto = await subirSiExiste('foto', 'organizadores/fotos');
+        if (urlFoto) {
+            datosActualizar.foto = urlFoto;
+        }
+        const urlIne = await subirSiExiste('ine', 'organizadores/documentos');
+        if (urlIne) {
+            datosActualizar.ine = urlIne;
+        }
         // Validar que hay datos para actualizar
         if (Object.keys(datosActualizar).length === 0) {
             res.status(400).json({

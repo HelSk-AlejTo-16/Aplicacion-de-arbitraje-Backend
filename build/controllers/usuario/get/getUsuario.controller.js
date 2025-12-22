@@ -110,7 +110,6 @@ class GetUsuarioController {
                 return;
             }
             const usuario = await getUsuario_service_1.default.obtenerTodosPorClaveYTipo(clave, tipo);
-            console.log(usuario);
             res.status(200).json({
                 success: true,
                 data: usuario

@@ -241,8 +241,6 @@ export class JugadorEquipoController {
     try {
       const { id } = req.params;
       const payload = req.body;
-      console.log(req.body);
-
       if (!id) {
         return res.status(400).json({
           success: false,

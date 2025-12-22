@@ -111,8 +111,8 @@ class PutObservadorService {
       fecha_actualizacion: new Date()
     };
 
-    if (datos.estado) {
-      actualizacion.estado = datos.estado;
+    if (datos.estado_usuario) {
+      actualizacion.estado = datos.estado_usuario;
     }
 
     if (datos.datos_personales) {

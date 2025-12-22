@@ -23,12 +23,9 @@ class ActualizarOrganizadorService {
     identificador: string,
     datosOriginales: any
   ): Promise<IUsuario | null> {
-    console.log('🔍 ACTUALIZAR ORGANIZADOR - Datos ORIGINALES recibidos:', JSON.stringify(datosOriginales, null, 2));
-
-    // 🔥 RECONSTRUIR estructura correcta desde datos planos
+ // 🔥 RECONSTRUIR estructura correcta desde datos planos
     const datos = this.reconstruirEstructura(datosOriginales);
-    
-    console.log('🔍 ACTUALIZAR ORGANIZADOR - Datos RECONSTRUIDOS:', JSON.stringify(datos, null, 2));
+  
 
     // 1. Buscar organizador
     const usuario = await this.obtenerOrganizadorPorId(identificador);
@@ -87,8 +84,6 @@ class ActualizarOrganizadorService {
 
     // 6. Construir y aplicar actualización
     const actualizacion = this.construirActualizacion(datos);
-    
-    console.log('🔍 ACTUALIZACIÓN FINAL:', JSON.stringify(actualizacion, null, 2));
 
     const usuarioActualizado = await Usuario.findByIdAndUpdate(
       usuario._id,

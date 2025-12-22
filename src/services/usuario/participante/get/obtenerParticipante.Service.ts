@@ -1,5 +1,6 @@
 // services/usuario/participante/get/getParticipante.service.ts
 
+import mongoose from 'mongoose';
 import Usuario, { IUsuario } from '../../../../models/BD/Usuario.model';
 
 export interface FiltrosParticipante {
@@ -35,7 +36,7 @@ export class GetParticipanteService {
     };
 
     // 2. APLICAR FILTROS
-    
+
     // Filtro de Estado
     if (filtros.estado) {
       query.estado = filtros.estado;
@@ -76,7 +77,7 @@ export class GetParticipanteService {
         { 'datos_personales.apellido_m': { $regex: filtros.search, $options: 'i' } },
         { 'datos_personales.curp': { $regex: filtros.search, $options: 'i' } }
       ];
-      
+
       // Si ya existe $or (por sin_equipo), convertimos a $and
       if (query.$or) {
         query.$and = [
@@ -112,7 +113,7 @@ export class GetParticipanteService {
 
       const campo = opciones.ordenarPor || '';
       const mongoField = fieldMap[campo] || 'createdAt';
-      
+
       sort[mongoField] = direccionOrden;
     }
 
@@ -151,11 +152,11 @@ export class GetParticipanteService {
   ): Promise<any> {
     const hoy = new Date();
     const skip = (opciones.pagina - 1) * opciones.limite;
-    
+
     const pipeline: any[] = [
       { $match: query }
     ];
-    
+
     // Agregar campo calculado de edad
     pipeline.push({
       $addFields: {
@@ -169,7 +170,7 @@ export class GetParticipanteService {
         }
       }
     });
-    
+
     // Filtrar por edad
     const matchEdad: any = {};
     if (filtros.edad_minima !== undefined) {
@@ -182,15 +183,15 @@ export class GetParticipanteService {
         matchEdad.edad = { $lte: filtros.edad_maxima };
       }
     }
-    
+
     if (Object.keys(matchEdad).length > 0) {
       pipeline.push({ $match: matchEdad });
     }
-    
+
     // Ordenamiento
     const sort: any = {};
     const direccionOrden = opciones.orden === 'desc' ? -1 : 1;
-    
+
     if (opciones.ordenarPor === 'nombre') {
       sort['datos_personales.nombre'] = direccionOrden;
     } else if (opciones.ordenarPor === 'edad') {
@@ -198,7 +199,7 @@ export class GetParticipanteService {
     } else {
       sort.createdAt = direccionOrden;
     }
-    
+
     // Facet para obtener total y datos paginados
     pipeline.push({
       $facet: {
@@ -211,13 +212,13 @@ export class GetParticipanteService {
         ]
       }
     });
-    
+
     const resultado = await Usuario.aggregate(pipeline);
-    
+
     const total = resultado[0].metadata[0]?.total || 0;
     const participantes = resultado[0].data || [];
     const totalPaginas = Math.ceil(total / opciones.limite);
-    
+
     return {
       data: participantes,
       paginacion: {
@@ -283,17 +284,30 @@ export class GetParticipanteService {
         }
       }
     ]);
-    
+
     return resultado;
   }
 
   // MÉTODOS EXISTENTES (sin cambios)
-  
+
   static async obtenerPorId(id: string): Promise<any> {
-    const participante = await Usuario.findOne({
-      id_usuario: id,
-      tipo: 'participante'
-    })
+    const objectId = mongoose.Types.ObjectId.isValid(id)
+      ? new mongoose.Types.ObjectId(id)
+      : null;
+
+    const query: any = {
+      tipo: 'participante',
+      $or: [
+        { id_usuario: id }
+      ]
+    };
+
+    // Solo agregar búsqueda por _id si es un ObjectId válido
+    if (objectId) {
+      query.$or.push({ _id: objectId });
+    }
+
+    const participante = await Usuario.findOne(query)
       .select('-datos_personales.contraseña')
       .lean();
 

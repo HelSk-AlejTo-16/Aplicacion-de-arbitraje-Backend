@@ -22,10 +22,8 @@ class ActualizarOrganizadorService {
         });
     }
     async actualizarOrganizador(identificador, datosOriginales) {
-        console.log('🔍 ACTUALIZAR ORGANIZADOR - Datos ORIGINALES recibidos:', JSON.stringify(datosOriginales, null, 2));
         // 🔥 RECONSTRUIR estructura correcta desde datos planos
         const datos = this.reconstruirEstructura(datosOriginales);
-        console.log('🔍 ACTUALIZAR ORGANIZADOR - Datos RECONSTRUIDOS:', JSON.stringify(datos, null, 2));
         // 1. Buscar organizador
         const usuario = await this.obtenerOrganizadorPorId(identificador);
         if (!usuario) {
@@ -65,7 +63,6 @@ class ActualizarOrganizadorService {
         }
         // 6. Construir y aplicar actualización
         const actualizacion = this.construirActualizacion(datos);
-        console.log('🔍 ACTUALIZACIÓN FINAL:', JSON.stringify(actualizacion, null, 2));
         const usuarioActualizado = await Usuario_model_1.default.findByIdAndUpdate(usuario._id, { $set: actualizacion }, { new: true, runValidators: true });
         return usuarioActualizado;
     }

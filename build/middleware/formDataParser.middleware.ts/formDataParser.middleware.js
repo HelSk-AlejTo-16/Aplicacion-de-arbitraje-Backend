@@ -10,6 +10,7 @@ const parseFormDataToNested = (req, res, next) => {
         return next();
     }
     console.log('🔄 Convirtiendo form-data plano a objetos anidados...');
+    console.log(req.body);
     const nested = {};
     for (const key in req.body) {
         if (key.includes('.')) {
@@ -32,7 +33,6 @@ const parseFormDataToNested = (req, res, next) => {
         }
     }
     req.body = nested;
-    console.log('✅ Conversión completa. Nuevas claves:', Object.keys(req.body));
     next();
 };
 exports.parseFormDataToNested = parseFormDataToNested;
