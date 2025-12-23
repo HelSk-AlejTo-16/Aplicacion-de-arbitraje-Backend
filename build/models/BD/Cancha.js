@@ -36,90 +36,28 @@ Object.defineProperty(exports, "__esModule", { value: true });
 // models/Cancha.ts
 const mongoose_1 = __importStar(require("mongoose"));
 const canchaSchema = new mongoose_1.Schema({
-    id_organizador: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Organizador',
-        required: true
-    },
-    nombre_lugar: {
+    id_complejo: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Complejo', required: true },
+    numero_cancha: { type: Number, required: true },
+    deporte: {
         type: String,
+        enum: ['futbol_5', 'futbol_7', 'futbol_11', 'rapido', 'futsal'],
         required: true
     },
-    numero_cancha: {
-        type: Number,
+    material: {
+        type: String,
+        enum: ['concreto', 'pasto_sintetico', 'pasto_natural', 'duela', 'tierra'],
         required: true
-    },
-    direccion: {
-        calle: {
-            type: String,
-            required: true
-        },
-        numero: {
-            type: String,
-            required: true
-        },
-        colonia: {
-            type: String,
-            required: true
-        },
-        municipio: {
-            type: String,
-            required: true
-        },
-        estado: {
-            type: String,
-            required: true
-        },
-        pais: {
-            type: String,
-            required: true
-        },
-        codigo_postal: {
-            type: String,
-            required: true
-        }
     },
     caracteristicas: {
-        tipo_superficie: {
-            type: String,
-            required: true
-        },
-        medidas: {
-            type: String,
-            required: true
-        },
-        capacidad_espectadores: {
-            type: Number,
-            required: true
-        },
-        iluminacion: {
-            type: Boolean,
-            default: false
-        },
-        vestidores: {
-            type: Boolean,
-            default: false
-        },
-        estacionamiento: {
-            type: Boolean,
-            default: false
-        }
+        medidas: String,
+        techada: { type: Boolean, default: false },
+        iluminacion: { type: Boolean, default: true }
     },
-    disponibilidad: {
-        lunes: [String],
-        martes: [String],
-        miercoles: [String],
-        jueves: [String],
-        viernes: [String],
-        sabado: [String],
-        domingo: [String]
+    turnos_disponibles: {
+        lunes: [String], martes: [String], miercoles: [String],
+        jueves: [String], viernes: [String], sabado: [String], domingo: [String]
     },
-    estado: {
-        type: String,
-        enum: ['activa', 'inactiva', 'mantenimiento'],
-        default: 'activa'
-    }
-}, {
-    timestamps: true
-});
+    precio_por_turno: { type: Number, required: true },
+    estado: { type: String, enum: ['activa', 'inactiva', 'mantenimiento'], default: 'activa' }
+}, { timestamps: true });
 exports.default = mongoose_1.default.model('Cancha', canchaSchema);

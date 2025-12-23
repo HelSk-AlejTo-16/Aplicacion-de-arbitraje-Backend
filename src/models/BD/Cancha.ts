@@ -1,28 +1,23 @@
 // models/Cancha.ts
-import mongoose, { Document, Schema, Types } from 'mongoose';
+import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ICancha extends Document {
-  id_organizador: Types.ObjectId;
-  nombre_lugar: string;
-  numero_cancha: number;
-  direccion: {
-    calle: string;
-    numero: string;
-    colonia: string;
-    municipio: string;
-    estado: string;
-    pais: string;
-    codigo_postal: string;
-  };
+  id_complejo: mongoose.Types.ObjectId;
+  numero_cancha: number; // Ej: Cancha 1, Cancha 2
+  
+  // Catálogo de Deporte y Material
+  deporte: 'futbol_5' | 'futbol_7' | 'futbol_11' | 'rapido' | 'futsal';
+  material: 'concreto' | 'pasto_sintetico' | 'pasto_natural' | 'duela' | 'tierra';
+  
   caracteristicas: {
-    tipo_superficie: string;
-    medidas: string;
-    capacidad_espectadores: number;
+    medidas: string; // Ej: "20x40m"
+    techada: boolean;
     iluminacion: boolean;
-    vestidores: boolean;
-    estacionamiento: boolean;
   };
-  disponibilidad: {
+
+  // Horarios de servicio disponibles (Catálogo de turnos)
+  // Ejemplo: ["08:00 - 09:00", "09:00 - 10:00"]
+  turnos_disponibles: {
     lunes: string[];
     martes: string[];
     miercoles: string[];
@@ -31,95 +26,39 @@ export interface ICancha extends Document {
     sabado: string[];
     domingo: string[];
   };
+  
+  precio_por_turno: number;
   estado: 'activa' | 'inactiva' | 'mantenimiento';
 }
 
 const canchaSchema = new Schema<ICancha>({
-  id_organizador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Organizador',
-    required: true
+  id_complejo: { type: Schema.Types.ObjectId, ref: 'Complejo', required: true },
+  numero_cancha: { type: Number, required: true },
+  
+  deporte: { 
+    type: String, 
+    enum: ['futbol_5', 'futbol_7', 'futbol_11', 'rapido', 'futsal'],
+    required: true 
   },
-  nombre_lugar: {
-    type: String,
-    required: true
+  material: { 
+    type: String, 
+    enum: ['concreto', 'pasto_sintetico', 'pasto_natural', 'duela', 'tierra'],
+    required: true 
   },
-  numero_cancha: {
-    type: Number,
-    required: true
-  },
-  direccion: {
-    calle: {
-      type: String,
-      required: true
-    },
-    numero: {
-      type: String,
-      required: true
-    },
-    colonia: {
-      type: String,
-      required: true
-    },
-    municipio: {
-      type: String,
-      required: true
-    },
-    estado: {
-      type: String,
-      required: true
-    },
-    pais: {
-      type: String,
-      required: true
-    },
-    codigo_postal: {
-      type: String,
-      required: true
-    }
-  },
+
   caracteristicas: {
-    tipo_superficie: {
-      type: String,
-      required: true
-    },
-    medidas: {
-      type: String,
-      required: true
-    },
-    capacidad_espectadores: {
-      type: Number,
-      required: true
-    },
-    iluminacion: {
-      type: Boolean,
-      default: false
-    },
-    vestidores: {
-      type: Boolean,
-      default: false
-    },
-    estacionamiento: {
-      type: Boolean,
-      default: false
-    }
+    medidas: String,
+    techada: { type: Boolean, default: false },
+    iluminacion: { type: Boolean, default: true }
   },
-  disponibilidad: {
-    lunes: [String],
-    martes: [String],
-    miercoles: [String],
-    jueves: [String],
-    viernes: [String],
-    sabado: [String],
-    domingo: [String]
+
+  turnos_disponibles: {
+    lunes: [String], martes: [String], miercoles: [String],
+    jueves: [String], viernes: [String], sabado: [String], domingo: [String]
   },
-  estado: {
-    type: String,
-    enum: ['activa', 'inactiva', 'mantenimiento'],
-    default: 'activa'
-  }
-}, {
-  timestamps: true
-});
+
+  precio_por_turno: { type: Number, required: true },
+  estado: { type: String, enum: ['activa', 'inactiva', 'mantenimiento'], default: 'activa' }
+}, { timestamps: true });
 
 export default mongoose.model<ICancha>('Cancha', canchaSchema);
