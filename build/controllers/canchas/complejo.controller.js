@@ -31,14 +31,26 @@ class ComplejoController {
         try {
             const { idComplejo, datosComplejo, idCancha, datosCancha } = req.body;
             const resultados = {};
-            if (idComplejo)
+            console.log(req.body);
+            // 1. Actualizar Complejo
+            if (idComplejo && datosComplejo) {
                 resultados.complejo = await complejo_service_1.complejoService.actualizarComplejo(idComplejo, datosComplejo);
-            if (idCancha)
-                resultados.cancha = await complejo_service_1.complejoService.actualizarCancha(idCancha, datosCancha);
+            }
+            // 2. Lógica de Cancha (Actualizar O Insertar)
+            if (datosCancha) {
+                if (idCancha) {
+                    // Si hay ID, actualizamos
+                    resultados.cancha = await complejo_service_1.complejoService.actualizarCancha(idCancha, idComplejo, datosCancha);
+                }
+                else {
+                    // Si NO hay ID, insertamos
+                    resultados.cancha = await complejo_service_1.complejoService.insertarCancha(idComplejo, datosCancha);
+                }
+            }
             res.json({ success: true, message: "Actualización procesada", data: resultados });
         }
         catch (error) {
-            res.status(500).json({ success: false, message: error.message, data: null });
+            res.status(500).json({ success: false, message: error.message });
         }
     }
     // GET: Detalle complejo + sus canchas

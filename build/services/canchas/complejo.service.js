@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.complejoService = void 0;
 const Cancha_1 = __importDefault(require("../../models/BD/Cancha"));
-const Complejo_1 = __importDefault(require("../../models/Complejo"));
+const Complejo_1 = __importDefault(require("../../models/BD/Complejo"));
 class ComplejoService {
     /**
      * Genera un array de strings con rangos de una hora.
@@ -55,11 +55,42 @@ class ComplejoService {
     async actualizarComplejo(id, data) {
         return await Complejo_1.default.findByIdAndUpdate(id, data, { new: true });
     }
-    /**
-     * Actualiza los datos técnicos o estado de una cancha específica.
-     */
-    async actualizarCancha(id, data) {
-        return await Cancha_1.default.findByIdAndUpdate(id, data, { new: true });
+    async actualizarCancha(id, idComplejo, data) {
+        const canchaExistente = await Cancha_1.default.findById(id);
+        if (!canchaExistente)
+            throw new Error("Cancha no encontrada");
+        const config = data.configuracion_horarios || {};
+        const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+        const turnosActualizados = { ...canchaExistente.turnos_disponibles };
+        dias.forEach(dia => {
+            if (config[dia]) {
+                turnosActualizados[dia] = this.generarIntervalos(config[dia].inicio, config[dia].fin);
+            }
+        });
+        const canchasProcesadas = {
+            ...data,
+            id_complejo: idComplejo,
+            turnos_disponibles: turnosActualizados
+        };
+        return await Cancha_1.default.findByIdAndUpdate(id, canchasProcesadas, { new: true });
+    }
+    async insertarCancha(idComplejo, data) {
+        const config = data.configuracion_horarios || {};
+        const turnos = {
+            lunes: config.lunes ? this.generarIntervalos(config.lunes.inicio, config.lunes.fin) : [],
+            martes: config.martes ? this.generarIntervalos(config.martes.inicio, config.martes.fin) : [],
+            miercoles: config.miercoles ? this.generarIntervalos(config.miercoles.inicio, config.miercoles.fin) : [],
+            jueves: config.jueves ? this.generarIntervalos(config.jueves.inicio, config.jueves.fin) : [],
+            viernes: config.viernes ? this.generarIntervalos(config.viernes.inicio, config.viernes.fin) : [],
+            sabado: config.sabado ? this.generarIntervalos(config.sabado.inicio, config.sabado.fin) : [],
+            domingo: config.domingo ? this.generarIntervalos(config.domingo.inicio, config.domingo.fin) : []
+        };
+        const canchasProcesadas = {
+            ...data,
+            id_complejo: idComplejo,
+            turnos_disponibles: turnos
+        };
+        return await Cancha_1.default.insertMany(canchasProcesadas);
     }
     /**
      * Obtiene la información de un complejo y lista todas sus canchas asociadas.
