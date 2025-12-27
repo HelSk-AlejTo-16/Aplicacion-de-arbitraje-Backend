@@ -71,7 +71,6 @@ class CategoriaAutoService {
             return null;
         }
     }
-    // 🆕 Agrega 'static' aquí
     static calcularEdad(fechaNacimiento) {
         const hoy = new Date();
         let edad = hoy.getFullYear() - fechaNacimiento.getFullYear();
