@@ -37,8 +37,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
 const ligaSchema = new mongoose_1.Schema({
     id_organizador: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Organizador',
+        type: String,
         required: true
     },
     nombre_liga: {
@@ -89,16 +88,37 @@ const ligaSchema = new mongoose_1.Schema({
         },
         reglamento_especial: String
     },
-    categorias_permitidas: [String],
+    categorias_permitidas: [{
+            type: String,
+            ref: 'categorias',
+            required: true
+        }],
+    tipo_calendario: {
+        type: String,
+        enum: ['fin_de_semana', 'entre_semana', 'mixto'],
+        default: 'fin_de_semana'
+    },
+    arbitros_inscritos: [{
+            type: String,
+            //ref: 'arbitros', //Tipo_Usuario, corregir después
+            default: ['']
+        }],
+    canchas_previstas: [{
+            type: String,
+            // ref: 'canchas',
+            default: ['']
+        }],
     estado: {
         type: String,
         enum: ['activa', 'inactiva', 'finalizada', 'en_progreso'],
         default: 'activa'
     },
     equipos_inscritos: [{
-            type: mongoose_1.Schema.Types.ObjectId,
-            ref: 'Equipo'
-        }]
+            type: String,
+            //ref: 'Equipo',
+            default: [''],
+            require: false
+        }],
 }, {
     timestamps: true
 });

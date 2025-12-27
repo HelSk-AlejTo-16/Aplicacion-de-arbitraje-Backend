@@ -2,7 +2,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface ILiga extends Document {
-  id_organizador: Types.ObjectId;
+  id_organizador: string;
   nombre_liga: string;
   temporada: string;
   ubicacion: {
@@ -23,15 +23,20 @@ export interface ILiga extends Document {
     duracion_partido_minutos: number;
     reglamento_especial?: string;
   };
-  categorias_permitidas: string[];
+  
   estado: 'activa' | 'inactiva' | 'finalizada' | 'en_progreso';
-  equipos_inscritos: Types.ObjectId[];
+  equipos_inscritos?: string,//Types.ObjectId[]; //¿Cuántos equipos jugarán?
+  categorias_permitidas:string,// Types.ObjectId[]; //¿qué categorías son permitidas?
+  arbitros_inscritos:string,// Types.ObjectId[]; // ¿Qué árbitros estarán para esta Liga?
+  canchas_previstas :string, //¿Que canchas se podrán usar en toda la liga?
+  tipo_calendario: 'fin_de_semana' | 'entre_semana' | 'mixto';
+
 }
 
 const ligaSchema = new Schema<ILiga>({
   id_organizador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Organizador',
+    type: String,
+   
     required: true
   },
   nombre_liga: {
@@ -82,18 +87,44 @@ const ligaSchema = new Schema<ILiga>({
     },
     reglamento_especial: String
   },
-  categorias_permitidas: [String],
+  categorias_permitidas: [{
+    type: String,
+    ref: 'categorias',
+    required: true
+  }],
+  tipo_calendario: {
+      type: String,
+      enum: ['fin_de_semana', 'entre_semana', 'mixto'],
+      default: 'fin_de_semana'
+    },
+
+  arbitros_inscritos:[{
+    type: String,
+    //ref: 'arbitros', //Tipo_Usuario, corregir después
+    default:['']
+  }],
+  canchas_previstas:[{
+    type: String,
+   // ref: 'canchas',
+     default:['']
+  }],
+
   estado: {
     type: String,
     enum: ['activa', 'inactiva', 'finalizada', 'en_progreso'],
     default: 'activa'
   },
   equipos_inscritos: [{
-    type: Schema.Types.ObjectId,
-    ref: 'Equipo'
-  }]
+    type: String,
+    //ref: 'Equipo',
+     default:[''],
+    require:false
+  }],
+
+
 }, {
   timestamps: true
 });
+
 
 export default mongoose.model<ILiga>('Liga', ligaSchema);
