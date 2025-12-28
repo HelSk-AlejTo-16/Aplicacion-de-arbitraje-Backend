@@ -8,7 +8,7 @@ class LigaCreateService {
     async crearLiga(datos) {
         try {
             const nuevaLiga = new Liga_1.default({
-                id_organizador: datos.clave_organizador,
+                id_organizador: datos.id_organizador,
                 nombre_liga: datos.nombre_liga,
                 temporada: datos.temporada,
                 ubicacion: datos.ubicacion,

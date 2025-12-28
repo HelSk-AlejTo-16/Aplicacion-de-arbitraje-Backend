@@ -10,6 +10,7 @@ class LigaController {
     // POST: Crear liga vacía
     static async crearLiga(req, res) {
         try {
+            console.log(req.body);
             const data = await createLigas_service_1.default.crearLiga(req.body);
             res.status(201).json({
                 success: true,
@@ -18,6 +19,7 @@ class LigaController {
             });
         }
         catch (error) {
+            console.log(error.message);
             res.status(500).json({
                 success: false,
                 message: error.message,
