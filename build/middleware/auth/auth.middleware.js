@@ -17,8 +17,8 @@ const verificarTokenMiddleware = async (req, res, next) => {
             return;
         }
         const token = authHeader.split(' ')[1];
-        // 2. Verificar y decodificar token
-        const decoded = login_user_service_1.default.verificarToken(token);
+        // 2. Verificar y decodificar access token
+        const decoded = login_user_service_1.default.verificarAccessToken(token);
         // 3. Verificar que el usuario siga activo y obtener datos actualizados
         const usuario = await login_user_service_1.default.obtenerUsuarioPorId(decoded.usuarioId);
         if (!usuario) {
@@ -26,7 +26,6 @@ const verificarTokenMiddleware = async (req, res, next) => {
                 success: false,
                 error: 'Usuario no encontrado'
             });
-            console.log('Usuario no encontrado');
             return;
         }
         if (usuario.estado !== 'activo') {
@@ -34,7 +33,6 @@ const verificarTokenMiddleware = async (req, res, next) => {
                 success: false,
                 error: `La cuenta está ${usuario.estado}. Contacta al administrador`
             });
-            console.log('La cuenta está ${usuario.estado}. Contacta al administrador');
             return;
         }
         // 4. Agregar datos al request
@@ -49,11 +47,19 @@ const verificarTokenMiddleware = async (req, res, next) => {
     }
     catch (error) {
         if (error instanceof Error) {
-            res.status(401).json({
-                success: false,
-                error: error.message
-            });
-            console.log(error.message);
+            if (error.message.includes('expirado')) {
+                res.status(401).json({
+                    success: false,
+                    error: 'Token expirado. Usa el refresh token para obtener uno nuevo',
+                    code: 'TOKEN_EXPIRED'
+                });
+            }
+            else {
+                res.status(401).json({
+                    success: false,
+                    error: error.message
+                });
+            }
         }
         else {
             res.status(401).json({

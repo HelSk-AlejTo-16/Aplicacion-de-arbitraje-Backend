@@ -2,7 +2,7 @@ import Liga, { ILiga } from "../../../models/BD/Liga";
 import Complejo from "../../../models/BD/Complejo";
 import { Organizador } from "../../../models/user_models/usuarios/Organizador.model";
 interface ICrearLigaDTO {
-    clave_organizador: string;
+    id_organizador: string;
     nombre_liga: string;
     temporada: string;
     ubicacion: {
@@ -32,7 +32,7 @@ class LigaCreateService {
         try {
             
             const nuevaLiga = new Liga({
-                id_organizador: datos.clave_organizador,
+                id_organizador: datos.id_organizador,
                 nombre_liga: datos.nombre_liga,
                 temporada: datos.temporada,
                 ubicacion: datos.ubicacion,

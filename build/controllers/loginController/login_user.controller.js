@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verificarTokenController = exports.loginController = void 0;
+exports.verificarTokenController = exports.logoutController = exports.refreshTokenController = exports.loginController = void 0;
 const login_user_service_1 = __importDefault(require("../../services/loginService/login_user.service"));
 const loginController = async (req, res) => {
     try {
@@ -13,11 +13,24 @@ const loginController = async (req, res) => {
             contraseña
         });
         console.log(`Login exitoso para: ${correo} (tipo: ${resultado.usuario.tipo})`);
-        res.status(200).json(resultado);
+        // Configurar cookies seguras (opcional)
+        res.cookie('refresh_token', resultado.refresh_token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 días
+        });
+        res.status(200).json({
+            message: resultado.message,
+            success: true,
+            usuario: resultado.usuario,
+            access_token: resultado.access_token,
+            refresh_token: resultado.refresh_token,
+            expires_in: 900 // 15 minutos en segundos
+        });
     }
     catch (error) {
         if (error instanceof Error) {
-            // Errores conocidos (credenciales inválidas, cuenta suspendida, etc.)
             console.error(`Error en login para ${req.body.correo}:`, error.message);
             res.status(401).json({
                 success: false,
@@ -25,7 +38,6 @@ const loginController = async (req, res) => {
             });
         }
         else {
-            // Error desconocido
             console.error('Error interno en login:', error);
             res.status(500).json({
                 success: false,
@@ -35,6 +47,78 @@ const loginController = async (req, res) => {
     }
 };
 exports.loginController = loginController;
+/**
+ * Controlador para refresh token
+ */
+const refreshTokenController = async (req, res) => {
+    try {
+        // El refresh token puede venir en el body, header o cookies
+        const refreshToken = req.body.refresh_token ||
+            req.headers['x-refresh-token'] ||
+            req.cookies.refresh_token;
+        console.log(refreshToken);
+        if (!refreshToken) {
+            res.status(400).json({
+                success: false,
+                error: 'Refresh token no proporcionado'
+            });
+            return;
+        }
+        const tokens = await login_user_service_1.default.refreshAccessToken(refreshToken);
+        res.status(200).json({
+            success: true,
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token,
+            expires_in: 900
+        });
+    }
+    catch (error) {
+        if (error instanceof Error) {
+            res.status(401).json({
+                success: false,
+                error: error.message
+            });
+        }
+        else {
+            res.status(500).json({
+                success: false,
+                error: 'Error interno del servidor'
+            });
+        }
+    }
+};
+exports.refreshTokenController = refreshTokenController;
+/**
+ * Controlador para logout
+ */
+const logoutController = async (req, res) => {
+    try {
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        if (token) {
+            try {
+                const payload = login_user_service_1.default.verificarAccessToken(token);
+                login_user_service_1.default.revocarRefreshToken(payload.usuarioId);
+            }
+            catch (error) {
+                // Si el token ya expiró, no hay problema
+            }
+        }
+        // Limpiar cookies
+        res.clearCookie('refresh_token');
+        res.status(200).json({
+            success: true,
+            message: 'Logout exitoso'
+        });
+    }
+    catch (error) {
+        console.error('Error en logout:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Error interno del servidor'
+        });
+    }
+};
+exports.logoutController = logoutController;
 /**
  * Controlador para verificar token
  */
@@ -48,7 +132,7 @@ const verificarTokenController = async (req, res) => {
             });
             return;
         }
-        const payload = login_user_service_1.default.verificarToken(token);
+        const payload = login_user_service_1.default.verificarAccessToken(token);
         // Obtener información actualizada del usuario
         const usuario = await login_user_service_1.default.obtenerUsuarioPorId(payload.usuarioId);
         if (!usuario) {

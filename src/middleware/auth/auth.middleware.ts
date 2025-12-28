@@ -11,7 +11,6 @@ declare global {
         tipo: string;
         correo?: string;
         clave_organizacion: string;
-        // Datos específicos según el tipo
         datos_especificos?: any;
       };
     }
@@ -33,13 +32,12 @@ export const verificarTokenMiddleware = async (
         error: 'Token de autenticación no proporcionado' 
       });
       return;
-
     }
 
     const token = authHeader.split(' ')[1];
 
-    // 2. Verificar y decodificar token
-    const decoded = loginService.verificarToken(token);
+    // 2. Verificar y decodificar access token
+    const decoded = loginService.verificarAccessToken(token);
 
     // 3. Verificar que el usuario siga activo y obtener datos actualizados
     const usuario = await loginService.obtenerUsuarioPorId(decoded.usuarioId);
@@ -49,7 +47,6 @@ export const verificarTokenMiddleware = async (
         success: false,
         error: 'Usuario no encontrado' 
       });
-      console.log('Usuario no encontrado' );
       return;
     }
 
@@ -58,7 +55,6 @@ export const verificarTokenMiddleware = async (
         success: false,
         error: `La cuenta está ${usuario.estado}. Contacta al administrador` 
       });
-      console.log('La cuenta está ${usuario.estado}. Contacta al administrador');
       return;
     }
 
@@ -74,11 +70,18 @@ export const verificarTokenMiddleware = async (
     next();
   } catch (error) {
     if (error instanceof Error) {
-      res.status(401).json({ 
-        success: false,
-        error: error.message 
-      });
-      console.log(error.message );
+      if (error.message.includes('expirado')) {
+        res.status(401).json({ 
+          success: false,
+          error: 'Token expirado. Usa el refresh token para obtener uno nuevo',
+          code: 'TOKEN_EXPIRED'
+        });
+      } else {
+        res.status(401).json({ 
+          success: false,
+          error: error.message 
+        });
+      }
     } else {
       res.status(401).json({ 
         success: false,
