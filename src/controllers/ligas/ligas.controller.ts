@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import LigaCreateService from '../../services/ligas/create/createLigas.service';
 import getLigasService from '../../services/ligas/get/getLigas.service';
+import updateLigasService from '../../services/ligas/update/updateLigas.service';
+import Liga from '../../models/BD/Liga';
 
 export class LigaController {
     // POST: Crear liga vacía
@@ -125,4 +127,95 @@ export class LigaController {
             });
         }
     }
+     static async agregarEquipos(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { equipos } = req.body; // Array de clave_organizacion
+
+            if (!Array.isArray(equipos) || equipos.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de claves de equipos (clave_organizacion)",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.agregarEquipos(id, equipos);
+            
+            res.json({
+                success: true,
+                message: `${data.equipos_agregados} equipo(s) agregado(s) correctamente`,
+                data: data.liga,
+                equipos_no_encontrados: data.equipos_no_encontrados.length > 0 
+                    ? data.equipos_no_encontrados 
+                    : undefined
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // DELETE: Eliminar un equipo de una liga
+    static async eliminarEquipo(req: Request, res: Response) {
+        try {
+            const { id, claveEquipo } = req.params;
+            const data = await updateLigasService.eliminarEquipo(id, claveEquipo);
+            
+            res.json({
+                success: true,
+                message: "Equipo eliminado de la liga correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // GET: Obtener equipos inscritos en una liga
+    static async obtenerEquiposInscritos(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigasService.obtenerEquiposInscritos(id);
+            
+            res.json({
+                success: true,
+                message: "Equipos obtenidos correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async debugLiga(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const liga = await Liga.findById(id).lean();
+        
+        res.json({
+            success: true,
+            data: {
+                _id: liga?._id,
+                nombre_liga: liga?.nombre_liga,
+                equipos_inscritos: liga?.equipos_inscritos,
+                equipos_type: typeof liga?.equipos_inscritos,
+                equipos_length: liga?.equipos_inscritos?.length,
+                equipos_is_array: Array.isArray(liga?.equipos_inscritos)
+            }
+        });
+    } catch (error: any) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
 }

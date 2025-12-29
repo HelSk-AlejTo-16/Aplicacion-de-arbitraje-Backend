@@ -101,12 +101,10 @@ const ligaSchema = new mongoose_1.Schema({
     arbitros_inscritos: [{
             type: String,
             //ref: 'arbitros', //Tipo_Usuario, corregir después
-            default: ['']
         }],
     canchas_previstas: [{
             type: String,
             // ref: 'canchas',
-            default: ['']
         }],
     estado: {
         type: String,
@@ -116,7 +114,6 @@ const ligaSchema = new mongoose_1.Schema({
     equipos_inscritos: [{
             type: String,
             //ref: 'Equipo',
-            default: [''],
             require: false
         }],
 }, {

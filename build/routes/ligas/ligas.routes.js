@@ -12,6 +12,10 @@ class LigaRoutes {
         this.router.get('/organizador/:clave', ligas_controller_1.LigaController.listarPorOrganizador);
         this.router.get('/:id', ligas_controller_1.LigaController.detalleLiga);
         this.router.get('/', ligas_controller_1.LigaController.listarTodas);
+        this.router.get('/:id/debug', ligas_controller_1.LigaController.debugLiga);
+        this.router.put('/:id/equipos', ligas_controller_1.LigaController.agregarEquipos);
+        this.router.get('/:id/equipos', ligas_controller_1.LigaController.obtenerEquiposInscritos);
+        this.router.delete('/:id/equipos/:claveEquipo', ligas_controller_1.LigaController.eliminarEquipo);
     }
 }
 exports.default = new LigaRoutes().router;

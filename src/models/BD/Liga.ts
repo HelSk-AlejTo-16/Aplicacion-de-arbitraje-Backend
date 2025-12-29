@@ -25,7 +25,7 @@ export interface ILiga extends Document {
   };
   
   estado: 'activa' | 'inactiva' | 'finalizada' | 'en_progreso';
-  equipos_inscritos?: string,//Types.ObjectId[]; //¿Cuántos equipos jugarán?
+  equipos_inscritos?: string[],//Types.ObjectId[]; //¿Cuántos equipos jugarán?
   categorias_permitidas:string,// Types.ObjectId[]; //¿qué categorías son permitidas?
   arbitros_inscritos:string,// Types.ObjectId[]; // ¿Qué árbitros estarán para esta Liga?
   canchas_previstas :string, //¿Que canchas se podrán usar en toda la liga?
@@ -101,12 +101,12 @@ const ligaSchema = new Schema<ILiga>({
   arbitros_inscritos:[{
     type: String,
     //ref: 'arbitros', //Tipo_Usuario, corregir después
-    default:['']
+
   }],
   canchas_previstas:[{
     type: String,
    // ref: 'canchas',
-     default:['']
+  
   }],
 
   estado: {
@@ -117,7 +117,7 @@ const ligaSchema = new Schema<ILiga>({
   equipos_inscritos: [{
     type: String,
     //ref: 'Equipo',
-     default:[''],
+    
     require:false
   }],
 
