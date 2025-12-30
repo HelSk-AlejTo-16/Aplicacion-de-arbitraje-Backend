@@ -5,11 +5,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.connectDB = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
+const cleanupTokens_job_1 = require("../jobs/cleanupTokens.job");
 // Configuración de la base de datos
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/liga';
 const connectDB = async () => {
     try {
         await mongoose_1.default.connect(MONGODB_URI);
+        (0, cleanupTokens_job_1.iniciarLimpiezaTokens)();
         console.log('✅ Conectado a MongoDB exitosamente');
     }
     catch (error) {

@@ -1,13 +1,19 @@
+// src/services/auth/login.service.ts
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import Usuario, { IUsuario } from '../../models/BD/Usuario.model';
-import { UsuarioBase } from '../../models/user_models/UsuarioBase.model';
+import RefreshToken from '../../models/BD/RefreshToken.model';
 import { UsuarioFactory } from '../../factories/user_factory/UsuarioFactory.factory';
 
 interface LoginInput {
   correo: string;
   contraseña: string;
+  deviceInfo?: {
+    userAgent?: string;
+    ip?: string;
+    device?: string;
+  };
 }
 
 interface LoginResponse {
@@ -34,13 +40,13 @@ interface JwtPayload {
 class LoginService {
   private readonly ACCESS_TOKEN_EXPIRES = '15m'; // 15 minutos
   private readonly REFRESH_TOKEN_EXPIRES = '7d'; // 7 días
-  private refreshTokens = new Map<string, string>(); // Almacena refresh tokens (en producción usa Redis)
+  private readonly REFRESH_TOKEN_TTL_DAYS = 7;
 
   /**
    * Realiza el login para cualquier tipo de usuario
    */
   async loginUsuario(datos: LoginInput): Promise<LoginResponse> {
-    const { correo, contraseña } = datos;
+    const { correo, contraseña, deviceInfo } = datos;
 
     try {
       console.log('🔐 Intentando login para:', correo);
@@ -84,8 +90,12 @@ class LoginService {
       // 5. Generar tokens
       const tokens = this.generarTokens(usuario);
 
-      // 6. Almacenar refresh token
-      this.almacenarRefreshToken(usuario.id.toString(), tokens.refresh_token);
+      // 6. Almacenar refresh token en MongoDB
+      await this.almacenarRefreshToken(
+        usuario.id.toString(),
+        tokens.refresh_token,
+        deviceInfo
+      );
 
       // 7. Crear usuario con la clase correspondiente
       const usuarioInstancia = UsuarioFactory.crearUsuario(usuario.tipo, usuario);
@@ -143,11 +153,85 @@ class LoginService {
   }
 
   /**
+   * Almacena refresh token en MongoDB
+   */
+  private async almacenarRefreshToken(
+    usuarioId: string,
+    refreshToken: string,
+    deviceInfo?: {
+      userAgent?: string;
+      ip?: string;
+      device?: string;
+    }
+  ): Promise<void> {
+    try {
+      // Calcular fecha de expiración (7 días desde ahora)
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + this.REFRESH_TOKEN_TTL_DAYS);
+
+      // Primero, eliminar cualquier token anterior del mismo usuario
+      // (opcional: puedes permitir múltiples sesiones comentando esta línea)
+      await RefreshToken.deleteMany({ usuarioId: new Types.ObjectId(usuarioId) });
+
+      // Crear nuevo refresh token
+      await RefreshToken.create({
+        usuarioId: new Types.ObjectId(usuarioId),
+        token: refreshToken,
+        expiresAt,
+        deviceInfo: deviceInfo || {},
+      });
+
+      console.log(`✅ Refresh token almacenado en MongoDB para usuario: ${usuarioId}`);
+    } catch (error) {
+      console.error('❌ Error almacenando refresh token:', error);
+      throw new Error('Error almacenando sesión');
+    }
+  }
+
+  /**
+   * Obtiene refresh token de MongoDB
+   */
+  private async obtenerRefreshToken(usuarioId: string): Promise<string | null> {
+    try {
+      const tokenDoc = await RefreshToken.findOne({
+        usuarioId: new Types.ObjectId(usuarioId),
+        expiresAt: { $gt: new Date() }, // Solo tokens no expirados
+      }).sort({ createdAt: -1 }); // Obtener el más reciente
+
+      return tokenDoc ? tokenDoc.token : null;
+    } catch (error) {
+      console.error('❌ Error obteniendo refresh token:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Verifica si un refresh token existe y es válido
+   */
+  private async verificarRefreshTokenEnDB(
+    usuarioId: string,
+    token: string
+  ): Promise<boolean> {
+    try {
+      const tokenDoc = await RefreshToken.findOne({
+        usuarioId: new Types.ObjectId(usuarioId),
+        token,
+        expiresAt: { $gt: new Date() }, // Verificar que no haya expirado
+      });
+
+      return !!tokenDoc;
+    } catch (error) {
+      console.error('❌ Error verificando refresh token:', error);
+      return false;
+    }
+  }
+
+  /**
    * Refresca un access token usando un refresh token válido
    */
   async refreshAccessToken(refreshToken: string): Promise<Tokens> {
     try {
-      // 1. Verificar que el refresh token sea válido
+      // 1. Verificar que el refresh token JWT sea válido
       const payload = this.verificarToken(refreshToken, 'refresh');
       
       // 2. Verificar que el token sea del tipo correcto
@@ -155,24 +239,35 @@ class LoginService {
         throw new Error('Tipo de token inválido');
       }
 
-      // 3. Verificar que el refresh token esté almacenado
-      const storedToken = this.refreshTokens.get(payload.usuarioId);
-      if (!storedToken || storedToken !== refreshToken) {
+      // 3. Verificar que el refresh token exista en la base de datos
+      const tokenValido = await this.verificarRefreshTokenEnDB(
+        payload.usuarioId,
+        refreshToken
+      );
+
+      if (!tokenValido) {
         throw new Error('Refresh token inválido o expirado');
       }
 
       // 4. Obtener usuario para verificar que sigue activo
       const usuario = await this.obtenerUsuarioPorId(payload.usuarioId);
       if (!usuario || usuario.estado !== 'activo') {
-        this.refreshTokens.delete(payload.usuarioId); // Limpiar token inválido
+        // Limpiar token inválido
+        await this.revocarRefreshToken(payload.usuarioId);
         throw new Error('Usuario no encontrado o inactivo');
       }
 
       // 5. Generar nuevos tokens
       const newTokens = this.generarTokens(usuario);
 
-      // 6. Reemplazar el refresh token antiguo con el nuevo
-      this.refreshTokens.set(payload.usuarioId, newTokens.refresh_token);
+      // 6. Reemplazar el refresh token antiguo con el nuevo en MongoDB
+      await this.reemplazarRefreshToken(
+        payload.usuarioId,
+        refreshToken,
+        newTokens.refresh_token
+      );
+
+      console.log('✅ Tokens refrescados exitosamente');
 
       return newTokens;
     } catch (error) {
@@ -182,17 +277,164 @@ class LoginService {
   }
 
   /**
-   * Almacena un refresh token (en producción usar Redis)
+   * Reemplaza un refresh token antiguo con uno nuevo
    */
-  private almacenarRefreshToken(usuarioId: string, refreshToken: string): void {
-    this.refreshTokens.set(usuarioId, refreshToken);
+  private async reemplazarRefreshToken(
+    usuarioId: string,
+    oldToken: string,
+    newToken: string
+  ): Promise<void> {
+    try {
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + this.REFRESH_TOKEN_TTL_DAYS);
+
+      // Actualizar el token existente
+      const result = await RefreshToken.findOneAndUpdate(
+        {
+          usuarioId: new Types.ObjectId(usuarioId),
+          token: oldToken,
+        },
+        {
+          token: newToken,
+          expiresAt,
+          updatedAt: new Date(),
+        },
+        { new: true }
+      );
+
+      if (!result) {
+        // Si no existe, crear uno nuevo
+        await this.almacenarRefreshToken(usuarioId, newToken);
+      }
+    } catch (error) {
+      console.error('❌ Error reemplazando refresh token:', error);
+      throw new Error('Error actualizando sesión');
+    }
   }
 
   /**
    * Revoca un refresh token (logout)
    */
-  revocarRefreshToken(usuarioId: string): boolean {
-    return this.refreshTokens.delete(usuarioId);
+  async revocarRefreshToken(usuarioId: string): Promise<boolean> {
+    try {
+      const result = await RefreshToken.deleteMany({
+        usuarioId: new Types.ObjectId(usuarioId),
+      });
+
+      console.log(`🔓 ${result.deletedCount} refresh token(s) revocado(s) para usuario: ${usuarioId}`);
+      return (result.deletedCount || 0) > 0;
+    } catch (error) {
+      console.error('❌ Error revocando refresh token:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Revoca todos los tokens de un usuario (útil para cambio de contraseña)
+   */
+  async revocarTodosLosTokens(usuarioId: string): Promise<void> {
+    await this.revocarRefreshToken(usuarioId);
+  }
+
+  /**
+   * Obtiene todas las sesiones activas de un usuario
+   */
+  async obtenerSesionesActivas(usuarioId: string): Promise<Array<{
+    token: string;
+    createdAt: Date;
+    expiresAt: Date;
+    deviceInfo?: any;
+  }>> {
+    try {
+      const tokens = await RefreshToken.find({
+        usuarioId: new Types.ObjectId(usuarioId),
+        expiresAt: { $gt: new Date() },
+      })
+        .select('token createdAt expiresAt deviceInfo')
+        .sort({ createdAt: -1 });
+
+      return tokens.map(t => ({
+        token: t.token.substring(0, 20) + '...', // Solo mostrar inicio del token
+        createdAt: t.createdAt,
+        expiresAt: t.expiresAt,
+        deviceInfo: t.deviceInfo,
+      }));
+    } catch (error) {
+      console.error('❌ Error obteniendo sesiones activas:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Revoca una sesión específica
+   */
+  async revocarSesionEspecifica(usuarioId: string, token: string): Promise<boolean> {
+    try {
+      const result = await RefreshToken.deleteOne({
+        usuarioId: new Types.ObjectId(usuarioId),
+        token,
+      });
+
+      return (result.deletedCount || 0) > 0;
+    } catch (error) {
+      console.error('❌ Error revocando sesión específica:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Limpia tokens expirados manualmente (puede ejecutarse con un cron job)
+   */
+  async limpiarTokensExpirados(): Promise<number> {
+    try {
+      const result = await RefreshToken.deleteMany({
+        expiresAt: { $lt: new Date() },
+      });
+
+      const count = result.deletedCount || 0;
+      if (count > 0) {
+        console.log(`🧹 ${count} refresh tokens expirados limpiados`);
+      }
+      return count;
+    } catch (error) {
+      console.error('❌ Error limpiando tokens expirados:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Obtiene estadísticas de tokens
+   */
+  async obtenerEstadisticasTokens(): Promise<{
+    totalTokens: number;
+    tokensActivos: number;
+    tokensExpirados: number;
+    usuariosConSesion: number;
+  }> {
+    try {
+      const now = new Date();
+      
+      const [totalTokens, tokensActivos, usuariosUnicos] = await Promise.all([
+        RefreshToken.countDocuments(),
+        RefreshToken.countDocuments({ expiresAt: { $gt: now } }),
+        RefreshToken.distinct('usuarioId', { expiresAt: { $gt: now } }),
+      ]);
+
+      return {
+        totalTokens,
+        tokensActivos,
+        tokensExpirados: totalTokens - tokensActivos,
+        usuariosConSesion: usuariosUnicos.length,
+      };
+    } catch (error) {
+      console.error('❌ Error obteniendo estadísticas:', error);
+      return {
+        totalTokens: 0,
+        tokensActivos: 0,
+        tokensExpirados: 0,
+        usuariosConSesion: 0,
+      };
+    }
   }
 
   /**
@@ -204,7 +446,6 @@ class LoginService {
     try {
       const payload = jwt.verify(token, secret) as JwtPayload;
       
-      // Si se especifica un tipo esperado, validarlo
       if (expectedType && payload.tokenType !== expectedType) {
         throw new Error(`Token tipo '${payload.tokenType}' no es válido para esta operación`);
       }
