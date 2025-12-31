@@ -179,6 +179,28 @@ class LigaController {
             });
         }
     }
+    static async eliminarEquipoArray(req, res) {
+        try {
+            const { id } = req.params;
+            const { equipos } = req.body;
+            for (const equipo of equipos) {
+                await updateLigas_service_1.default.eliminarEquipo(id, equipo);
+            }
+            const data = await getLigas_service_1.default.obtenerDetalleLiga(id);
+            res.json({
+                success: true,
+                message: "Equipo eliminado de la liga correctamente",
+                data: data
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
     // GET: Obtener equipos inscritos en una liga
     static async obtenerEquiposInscritos(req, res) {
         try {

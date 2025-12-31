@@ -17,7 +17,7 @@ export class LigaController {
             });
 
         } catch (error: any) {
-            console.log( error.message);
+            console.log(error.message);
             res.status(500).json({
                 success: false,
                 message: error.message,
@@ -127,7 +127,7 @@ export class LigaController {
             });
         }
     }
-     static async agregarEquipos(req: Request, res: Response) {
+    static async agregarEquipos(req: Request, res: Response) {
         try {
             const { id } = req.params;
             const { equipos } = req.body; // Array de clave_organizacion
@@ -141,13 +141,13 @@ export class LigaController {
             }
 
             const data = await updateLigasService.agregarEquipos(id, equipos);
-            
+
             res.json({
                 success: true,
                 message: `${data.equipos_agregados} equipo(s) agregado(s) correctamente`,
                 data: data.liga,
-                equipos_no_encontrados: data.equipos_no_encontrados.length > 0 
-                    ? data.equipos_no_encontrados 
+                equipos_no_encontrados: data.equipos_no_encontrados.length > 0
+                    ? data.equipos_no_encontrados
                     : undefined
             });
         } catch (error: any) {
@@ -164,11 +164,34 @@ export class LigaController {
         try {
             const { id, claveEquipo } = req.params;
             const data = await updateLigasService.eliminarEquipo(id, claveEquipo);
-            
+
             res.json({
                 success: true,
                 message: "Equipo eliminado de la liga correctamente",
                 data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async eliminarEquipoArray(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { equipos } = req.body;
+
+            for (const equipo of equipos) {
+                await updateLigasService.eliminarEquipo(id, equipo);
+            }
+            const data = await getLigasService.obtenerDetalleLiga(id);
+
+            res.json({
+                success: true,
+                message: "Equipo eliminado de la liga correctamente",
+                data: data
             });
         } catch (error: any) {
             res.status(400).json({
@@ -184,7 +207,7 @@ export class LigaController {
         try {
             const { id } = req.params;
             const data = await updateLigasService.obtenerEquiposInscritos(id);
-            
+
             res.json({
                 success: true,
                 message: "Equipos obtenidos correctamente",
@@ -199,23 +222,23 @@ export class LigaController {
         }
     }
     static async debugLiga(req: Request, res: Response) {
-    try {
-        const { id } = req.params;
-        const liga = await Liga.findById(id).lean();
-        
-        res.json({
-            success: true,
-            data: {
-                _id: liga?._id,
-                nombre_liga: liga?.nombre_liga,
-                equipos_inscritos: liga?.equipos_inscritos,
-                equipos_type: typeof liga?.equipos_inscritos,
-                equipos_length: liga?.equipos_inscritos?.length,
-                equipos_is_array: Array.isArray(liga?.equipos_inscritos)
-            }
-        });
-    } catch (error: any) {
-        res.status(500).json({ success: false, message: error.message });
+        try {
+            const { id } = req.params;
+            const liga = await Liga.findById(id).lean();
+
+            res.json({
+                success: true,
+                data: {
+                    _id: liga?._id,
+                    nombre_liga: liga?.nombre_liga,
+                    equipos_inscritos: liga?.equipos_inscritos,
+                    equipos_type: typeof liga?.equipos_inscritos,
+                    equipos_length: liga?.equipos_inscritos?.length,
+                    equipos_is_array: Array.isArray(liga?.equipos_inscritos)
+                }
+            });
+        } catch (error: any) {
+            res.status(500).json({ success: false, message: error.message });
+        }
     }
-}
 }
