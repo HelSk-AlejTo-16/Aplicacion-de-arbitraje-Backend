@@ -15,6 +15,7 @@ import eliminarUsuarioRoutes from './routes/usuario/usuario_estandar/eliminarUsu
 import getOrganizadorRoutes from './routes/usuario/organizador/getOrganizador.routes';
 import EquipoRoutes from './routes/equipo/equipo.routes';
 import ArbitroRoutes from './routes/usuario/arbitro/arbitro.routes';
+import entrenadorRoutes from './routes/usuario/entrenador/entrenador.routes';
 import CategoriaRoutes from './routes/categoria/categoria.routes';
 import ObservadorRoutes from './routes/usuario/observador/observador.routes';
 import ParticipanteRoutes from './routes/usuario/participante/participante.routes';
@@ -22,6 +23,7 @@ import { fileCleanupMiddleware } from './middleware/BarrenderoQueBarre/fileClean
 import jugadorEquipoRoutes from './routes/jugadorequipo/jugadorEquipo.routes';
 import complejoRoutes from './routes/canchas/complejo.routes';
 import ligasRoutes from './routes/ligas/ligas.routes';
+import { Entrenador } from './models/user_models/usuarios/Entrenador.model';
 class Server {
 
     public app: Application;
@@ -52,13 +54,14 @@ class Server {
         this.app.use('/api/usuarios', eliminarUsuarioRoutes)
         this.app.use('/api/usuarios/organizadores', getOrganizadorRoutes);
         this.app.use('/api', ArbitroRoutes);
-        this.app.use('/api',EquipoRoutes);
-        this.app.use('/api/categorias',CategoriaRoutes);
+        this.app.use('/api', entrenadorRoutes);
+        this.app.use('/api', EquipoRoutes);
+        this.app.use('/api/categorias', CategoriaRoutes);
         this.app.use('/api', ObservadorRoutes);
         this.app.use('/api/jugadores-equipo/', jugadorEquipoRoutes);
         this.app.use('/api/canchas/', complejoRoutes);
         this.app.use('/api/ligas/', ligasRoutes)
-        
+
 
     }
 
