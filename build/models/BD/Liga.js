@@ -103,8 +103,8 @@ const ligaSchema = new mongoose_1.Schema({
             //ref: 'arbitros', //Tipo_Usuario, corregir después
         }],
     canchas_previstas: [{
-            type: String,
-            // ref: 'canchas',
+            type: mongoose_1.Schema.Types.ObjectId,
+            ref: 'canchas',
         }],
     estado: {
         type: String,

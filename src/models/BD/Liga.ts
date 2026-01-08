@@ -28,7 +28,7 @@ export interface ILiga extends Document {
   equipos_inscritos?: string[],//Types.ObjectId[]; //¿Cuántos equipos jugarán?
   categorias_permitidas:string,// Types.ObjectId[]; //¿qué categorías son permitidas?
   arbitros_inscritos:string,// Types.ObjectId[]; // ¿Qué árbitros estarán para esta Liga?
-  canchas_previstas :string, //¿Que canchas se podrán usar en toda la liga?
+  canchas_previstas :mongoose.Types.ObjectId[], //¿Que canchas se podrán usar en toda la liga?
   tipo_calendario: 'fin_de_semana' | 'entre_semana' | 'mixto';
 
 }
@@ -104,8 +104,8 @@ const ligaSchema = new Schema<ILiga>({
 
   }],
   canchas_previstas:[{
-    type: String,
-   // ref: 'canchas',
+    type:Schema.Types.ObjectId,
+   ref: 'canchas',
   
   }],
 

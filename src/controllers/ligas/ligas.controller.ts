@@ -241,4 +241,106 @@ export class LigaController {
             res.status(500).json({ success: false, message: error.message });
         }
     }
+     static async agregarCancha(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { cancha_id } = req.body; // ID de MongoDB
+
+            if (!cancha_id || typeof cancha_id !== 'string') {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar el ID de la cancha",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.agregarCancha(id, cancha_id);
+            
+            res.json({
+                success: true,
+                message: "Cancha agregada correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // PUT: Agregar VARIAS canchas (para admin web) 💻
+    static async agregarCanchas(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { canchas } = req.body; // Array de IDs de MongoDB
+
+            if (!Array.isArray(canchas) || canchas.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de IDs de canchas",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.agregarCanchas(id, canchas);
+            
+            res.json({
+                success: true,
+                message: `${data.canchas_agregadas} cancha(s) agregada(s) correctamente`,
+                data: data.liga,
+                canchas_ya_agregadas: data.canchas_ya_agregadas,
+                canchas_no_encontradas: data.canchas_no_encontradas?.length > 0 
+                    ? data.canchas_no_encontradas 
+                    : undefined
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // DELETE: Eliminar una cancha
+    static async eliminarCancha(req: Request, res: Response) {
+        try {
+            const { id, canchaId } = req.params;
+            const data = await updateLigasService.eliminarCancha(id, canchaId);
+            
+            res.json({
+                success: true,
+                message: "Cancha eliminada de la liga correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // GET: Obtener canchas de una liga
+    static async obtenerCanchasLiga(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigasService.obtenerCanchasLiga(id);
+            
+            res.json({
+                success: true,
+                message: "Canchas obtenidas correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
 }
