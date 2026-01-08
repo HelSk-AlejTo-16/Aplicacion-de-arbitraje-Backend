@@ -1,6 +1,10 @@
 // services/ligas/update/updateLigas.service.ts
 import Liga from "../../../models/BD/Liga";
 import Equipo from "../../../models/BD/Equipo";
+import Complejo from "../../../models/BD/Complejo";
+import { GetEquipoService } from "../../equipo/get/getEquipo.service";
+import Cancha from "../../../models/BD/Cancha";
+import mongoose from "mongoose";
 
 class UpdateLigaService {
     /**
@@ -110,6 +114,180 @@ class UpdateLigaService {
 
         return equipos;
     }
-}
 
+
+   /**
+     * Agrega UNA cancha a una liga (para interfaz móvil)
+     */
+    async agregarCancha(ligaId: string, canchaId: string) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        // Validar que el ID sea válido
+        if (!mongoose.Types.ObjectId.isValid(canchaId)) {
+            throw new Error('ID de cancha inválido');
+        }
+
+        // Verificar que la cancha existe y está activa
+        const cancha = await Cancha.findOne({ 
+            _id: canchaId,
+            estado: 'activa'
+        }).populate('id_complejo');
+
+        if (!cancha) {
+            throw new Error('Cancha no encontrada o inactiva');
+        }
+
+        // Verificar si ya está agregada
+        const canchaObjectId = new mongoose.Types.ObjectId(canchaId);
+        const yaExiste = liga.canchas_previstas?.some(
+            id => id.toString() === canchaObjectId.toString()
+        );
+        
+        if (yaExiste) {
+            throw new Error('La cancha ya está agregada a esta liga');
+        }
+
+        // Agregar la cancha
+        if (!liga.canchas_previstas) {
+            liga.canchas_previstas = [];
+        }
+        liga.canchas_previstas.push(canchaObjectId as any);
+        await liga.save();
+
+        return {
+            liga: liga.toObject(),
+            cancha_agregada: cancha
+        };
+    }
+
+    /**
+     * Agrega VARIAS canchas a la vez (para panel admin)
+     */
+    async agregarCanchas(ligaId: string, canchasIds: string[]) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        // Validar IDs
+        const idsInvalidos = canchasIds.filter(id => !mongoose.Types.ObjectId.isValid(id));
+        if (idsInvalidos.length > 0) {
+            throw new Error(`IDs inválidos: ${idsInvalidos.join(', ')}`);
+        }
+
+        // Convertir a ObjectIds
+        const objectIds = canchasIds.map(id => new mongoose.Types.ObjectId(id));
+
+        // Verificar que las canchas existen y están activas
+        const canchas = await Cancha.find({ 
+            _id: { $in: objectIds },
+            estado: 'activa'
+        }).populate('id_complejo');
+
+        if (canchas.length === 0) {
+            throw new Error('No se encontraron canchas activas con los IDs proporcionados');
+        }
+
+const idsEncontrados = canchas.map(c => (c._id as mongoose.Types.ObjectId).toString());
+        const idsNoEncontrados = canchasIds.filter(id => !idsEncontrados.includes(id));
+
+        // Evitar duplicados
+        const canchasActuales = liga.canchas_previstas || [];
+        const canchasActualesStr = canchasActuales.map(id => id.toString());
+        
+        const canchasNuevas = objectIds.filter(
+            id => !canchasActualesStr.includes(id.toString())
+        );
+
+        if (canchasNuevas.length === 0) {
+            const canchasInscritas = await Cancha.find({
+                _id: { $in: liga.canchas_previstas }
+            }).populate('id_complejo').lean();
+
+            return {
+                liga: {
+                    ...liga.toObject(),
+                    canchas_detalle: canchasInscritas
+                },
+                canchas_agregadas: 0,
+                canchas_ya_agregadas: idsEncontrados,
+                canchas_no_encontradas: idsNoEncontrados
+            };
+        }
+
+        // Agregar las canchas
+        liga.canchas_previstas = [...canchasActuales, ...canchasNuevas] as any;
+        await liga.save();
+
+        const canchasInscritas = await Cancha.find({
+            _id: { $in: liga.canchas_previstas }
+        }).populate('id_complejo').lean();
+
+        return {
+            liga: {
+                ...liga.toObject(),
+                canchas_detalle: canchasInscritas
+            },
+            canchas_agregadas: canchasNuevas.length,
+            canchas_no_encontradas: idsNoEncontrados
+        };
+    }
+
+    /**
+     * Elimina una cancha de una liga
+     */
+    async eliminarCancha(ligaId: string, canchaId: string) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(canchaId)) {
+            throw new Error('ID de cancha inválido');
+        }
+
+        const canchasActuales = liga.canchas_previstas || [];
+        const index = canchasActuales.findIndex(
+            id => id.toString() === canchaId
+        );
+
+        if (index === -1) {
+            throw new Error('La cancha no está agregada a esta liga');
+        }
+
+        liga.canchas_previstas = canchasActuales.filter(
+            id => id.toString() !== canchaId
+        ) as any;
+        await liga.save();
+
+        return liga;
+    }
+
+    /**
+     * Obtiene las canchas de una liga con sus datos completos
+     */
+    async obtenerCanchasLiga(ligaId: string) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        const canchasIds = liga.canchas_previstas || [];
+        
+        if (canchasIds.length === 0) {
+            return [];
+        }
+
+        const canchas = await Cancha.find({
+            _id: { $in: canchasIds }
+        })
+        .populate('id_complejo')
+        .lean();
+
+        return canchas;
+    }
+}
 export default new UpdateLigaService();
