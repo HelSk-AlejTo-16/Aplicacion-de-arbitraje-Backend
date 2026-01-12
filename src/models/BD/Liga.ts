@@ -2,6 +2,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface ILiga extends Document {
+  _id: Types.ObjectId;
   id_organizador: string;
   nombre_liga: string;
   temporada: string;

@@ -1,5 +1,6 @@
 // models/Partido.ts
 import mongoose, { Document, Schema, Types } from 'mongoose';
+import { StringifyOptions } from 'querystring';
 
 // ------------------------------------------------------------
 // Interfaces
@@ -35,25 +36,25 @@ interface IEventoPartido {
     asistencia_jugador_nombre?: string;
     es_penal?: boolean;
     descripcion_gol?: string;
-    
+
     // Para tarjetas
     tarjeta_tipo?: 'amonestacion' | 'expulsion';
     motivo_tarjeta?: string;
     arbitro_id?: Types.ObjectId;
     consecuencia?: string;
-    
+
     // Para cambios
     jugador_entrante_id?: Types.ObjectId;
     jugador_entrante_nombre?: string;
     jugador_entrante_numero?: number;
-    
+
     // Para faltas
     tipo_falta?: string;
     jugador_afectado_id?: Types.ObjectId;
-    
+
     // Para tiros
     es_a_gol?: boolean;
-    
+
     // Genérico
     descripcion?: string;
   };
@@ -77,29 +78,30 @@ interface ISancionPosterior {
 }
 
 export interface IPartido extends Document {
+  _id: Types.ObjectId;
   // Identificación única
   codigo_unico: string;
-  
+
   // Relaciones
   id_jornada: Types.ObjectId;
   id_liga: Types.ObjectId;
-  id_categoria: Types.ObjectId;
-  
+  // id_categoria: Types.ObjectId;
+  id_categoria: string;
   // Equipos participantes
   equipos: {
     local: IEquipoPartido;
     visitante: IEquipoPartido;
   };
-  
+
   // Eventos del partido (single source of truth)
   eventos: IEventoPartido[];
-  
+
   // Resultado
   resultado: {
     goles_local: number;
     goles_visitante: number;
   };
-  
+
   // Arbitraje
   arbitraje: {
     id_arbitro_principal: Types.ObjectId;
@@ -111,7 +113,7 @@ export interface IPartido extends Document {
       accion_tomada: string;
     }>;
   };
-  
+
   // Cancha
   cancha: {
     id_cancha: Types.ObjectId;
@@ -120,7 +122,7 @@ export interface IPartido extends Document {
     condiciones?: string;
     observaciones?: string;
   };
-  
+
   // Horarios
   horarios: {
     programado: {
@@ -136,10 +138,10 @@ export interface IPartido extends Document {
       tiempo_adicional?: number;
     };
   };
-  
+
   // Sanciones posteriores (decididas después del partido)
   sanciones_posteriores?: ISancionPosterior[];
-  
+
   // Condiciones climáticas (opcional)
   condiciones_climaticas?: {
     temperatura?: number;
@@ -147,11 +149,11 @@ export interface IPartido extends Document {
     humedad?: number;
     viento?: string;
   };
-  
+
   // Estado y control
   estado: 'programado' | 'en_juego' | 'finalizado' | 'cancelado' | 'suspendido';
   acta_cerrada: boolean;
-  
+
   // Firmas digitales/confirmaciones
   confirmaciones: {
     arbitro_principal: boolean;
@@ -160,7 +162,7 @@ export interface IPartido extends Document {
     delegado_local?: boolean;
     delegado_visitante?: boolean;
   };
-  
+
   // Metadatos adicionales
   metadata?: {
     version_acta?: number;
@@ -333,28 +335,33 @@ const PartidoSchema = new Schema<IPartido>({
     trim: true,
     index: true
   },
-  
+
   id_jornada: {
     type: Schema.Types.ObjectId,
     ref: 'Jornada',
     required: true,
     index: true
   },
-  
+
   id_liga: {
     type: Schema.Types.ObjectId,
     ref: 'Liga',
     required: true,
     index: true
   },
-  
+
+  // id_categoria: {
+  //   type: Schema.Types.ObjectId,
+  //   ref: 'Categoria',
+  //   required: true,
+  //   index: true
+  // },
+
   id_categoria: {
-    type: Schema.Types.ObjectId,
-    ref: 'Categoria',
-    required: true,
-    index: true
+    type: String,
+    required: true
   },
-  
+
   equipos: {
     local: {
       type: EquipoPartidoSchema,
@@ -365,12 +372,12 @@ const PartidoSchema = new Schema<IPartido>({
       required: true
     }
   },
-  
+
   eventos: {
     type: [EventoPartidoSchema],
     default: []
   },
-  
+
   resultado: {
     goles_local: {
       type: Number,
@@ -411,7 +418,7 @@ const PartidoSchema = new Schema<IPartido>({
       asistencia_nombre: String
     }]
   },
-  
+
   arbitraje: {
     id_arbitro_principal: {
       type: Schema.Types.ObjectId,
@@ -429,7 +436,7 @@ const PartidoSchema = new Schema<IPartido>({
       accion_tomada: String
     }]
   },
-  
+
   cancha: {
     id_cancha: {
       type: Schema.Types.ObjectId,
@@ -447,7 +454,7 @@ const PartidoSchema = new Schema<IPartido>({
     condiciones: String,
     observaciones: String
   },
-  
+
   horarios: {
     programado: {
       fecha: {
@@ -473,29 +480,29 @@ const PartidoSchema = new Schema<IPartido>({
       tiempo_adicional: Number
     }
   },
-  
+
   sanciones_posteriores: [SancionPosteriorSchema],
-  
+
   condiciones_climaticas: {
     temperatura: Number,
     clima: String,
     humedad: Number,
     viento: String
   },
-  
+
   estado: {
     type: String,
     enum: ['programado', 'en_juego', 'finalizado', 'cancelado', 'suspendido'],
     default: 'programado',
     index: true
   },
-  
+
   acta_cerrada: {
     type: Boolean,
     default: false,
     index: true
   },
-  
+
   confirmaciones: {
     arbitro_principal: {
       type: Boolean,
@@ -518,7 +525,7 @@ const PartidoSchema = new Schema<IPartido>({
       default: false
     }
   },
-  
+
   metadata: {
     version_acta: {
       type: Number,

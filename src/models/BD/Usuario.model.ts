@@ -2,6 +2,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IUsuario extends Document {
+  _id: Types.ObjectId;
   tipo: 'organizador' | 'participante' | 'entrenador' | 'arbitro' | 'observador';
   clave_organizacion: string;
   id_usuario: string;

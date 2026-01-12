@@ -15,7 +15,7 @@ class EntrenadorRoutes {
         this.router.put('/entrenadores/:id', auth_middleware_1.requireOrganizador, actualizarEntrenador_controller_1.actualizarEntrenador);
         //Rutas Get
         this.router.get('/entrenadores', auth_middleware_1.requirePropiaCuentaOAdmin, obtenerEntrenador_controller_1.obtenerTodosLosEntrenadores);
-        this.router.get('/entrenadores/:id', auth_middleware_1.requirePropiaCuentaOAdmin, obtenerEntrenador_controller_1.obtenerPorId);
+        this.router.get('/entrenadores/:id', auth_middleware_1.requireOrganizador, obtenerEntrenador_controller_1.obtenerPorId);
         this.router.post('/entrenadores/registrar', auth_middleware_1.requireOrganizador, createUsuario_controller_1.registrarEntrenador);
         this.router.get('/entrenadores/clave/:clave_organizacion/paginado', auth_middleware_1.requireOrganizador, obtenerEntrenador_controller_1.obtenerPorClaveOrganizacionPaginado);
         this.router.get('/entrenadores/clave/:clave_organizacion', auth_middleware_1.requireOrganizador, obtenerEntrenador_controller_1.obtenerPorClaveOrganizacion);

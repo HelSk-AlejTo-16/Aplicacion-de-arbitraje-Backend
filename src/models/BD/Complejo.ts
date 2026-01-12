@@ -1,7 +1,8 @@
 // models/Complejo.ts
-import mongoose, { Document, Schema } from 'mongoose';
+import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IComplejo extends Document {
+    _id: Types.ObjectId;
     clave_organizacion: string;
     nombre: string;
     direccion: {

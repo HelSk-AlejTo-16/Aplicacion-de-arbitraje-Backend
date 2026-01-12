@@ -2,13 +2,13 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface ICategoria extends Document {
-  
+  _id: Types.ObjectId;
   nombre_categoria: string;
-  codigo_categoria: 'SUB-7' | 'SUB-9' | 'SUB-11' | 
-                    'SUB-13-M' | 'SUB-13-F' |
-                    'SUB-15-M' | 'SUB-15-F' | 
-                    'SUB-17-M' | 'SUB-17-F' | 
-                    'LIBRE-M'|'LIBRE-F'| 'VETERANOS-F'| 'VETERANOS-M';
+  codigo_categoria: 'SUB-7' | 'SUB-9' | 'SUB-11' |
+  'SUB-13-M' | 'SUB-13-F' |
+  'SUB-15-M' | 'SUB-15-F' |
+  'SUB-17-M' | 'SUB-17-F' |
+  'LIBRE-M' | 'LIBRE-F' | 'VETERANOS-F' | 'VETERANOS-M';
 
   configuracion_edad: {
     edad_minima: number;
@@ -32,19 +32,19 @@ export interface ICategoria extends Document {
 
 
 const categoriaSchema = new Schema<ICategoria>({
- 
+
   nombre_categoria: {
     type: String,
     required: true
   },
-  codigo_categoria:{
-  type: String,
-  enum: ['SUB-7', 'SUB-9', 'SUB-11', 
-           'SUB-13-M', 'SUB-13-F',
-           'SUB-15-M', 'SUB-15-F', 
-           'SUB-17-M', 'SUB-17-F',
-           'LIBRE-M','LIBRE-F', 'VETERANOS-M','VETERANOS-F']
-},
+  codigo_categoria: {
+    type: String,
+    enum: ['SUB-7', 'SUB-9', 'SUB-11',
+      'SUB-13-M', 'SUB-13-F',
+      'SUB-15-M', 'SUB-15-F',
+      'SUB-17-M', 'SUB-17-F',
+      'LIBRE-M', 'LIBRE-F', 'VETERANOS-M', 'VETERANOS-F']
+  },
 
   configuracion_edad: {
     edad_minima: {
@@ -55,7 +55,7 @@ const categoriaSchema = new Schema<ICategoria>({
       type: Number,
       required: true,
     },
-    descripcion_edad:{
+    descripcion_edad: {
       type: String,
       required: true,
     }
@@ -73,7 +73,7 @@ const categoriaSchema = new Schema<ICategoria>({
       type: Number,
       required: false
     },
-    tipo_partido:{
+    tipo_partido: {
       type: String,
       required: true,
     }
@@ -82,12 +82,12 @@ const categoriaSchema = new Schema<ICategoria>({
     type: String,
     required: true
   },
- genero:{
-  type: String,
-  enum: ['masculino', 'femenino', 'mixto'],
-  default: 'mixto',
- },
- activa: {
+  genero: {
+    type: String,
+    enum: ['masculino', 'femenino', 'mixto'],
+    default: 'mixto',
+  },
+  activa: {
     type: Boolean,
     default: true
   },
@@ -98,33 +98,33 @@ const categoriaSchema = new Schema<ICategoria>({
 }, {
   timestamps: true
 });
-categoriaSchema.methods.puedeParticiparPorEdad = function(edad: number): boolean {
+categoriaSchema.methods.puedeParticiparPorEdad = function (edad: number): boolean {
   return edad >= this.configuracion_edad.edad_minima &&
-         edad <= this.configuracion_edad.edad_maxima;
+    edad <= this.configuracion_edad.edad_maxima;
 };
 
 // Métodos estáticos
-categoriaSchema.statics.obtenerPorTipo = function(tipo: string) {
-  return this.find({ 
-    tipo_partido: tipo, 
-    activa: true 
+categoriaSchema.statics.obtenerPorTipo = function (tipo: string) {
+  return this.find({
+    tipo_partido: tipo,
+    activa: true
   }).sort({ orden: 1 });
 };
 
-categoriaSchema.statics.buscarParaJugador = function(edad: number, genero?: string) {
+categoriaSchema.statics.buscarParaJugador = function (edad: number, genero?: string) {
   const filtro: any = {
     activa: true,
     'configuracion_edad.edad_minima': { $lte: edad },
     'configuracion_edad.edad_maxima': { $gte: edad }
   };
-  
+
   if (genero && genero !== 'mixto') {
     filtro.$or = [
       { genero: genero },
       { genero: 'mixto' }
     ];
   }
-  
+
   return this.find(filtro).sort({ orden: 1 });
 };
 

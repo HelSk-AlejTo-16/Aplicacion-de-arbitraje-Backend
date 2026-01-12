@@ -23,6 +23,7 @@ import { fileCleanupMiddleware } from './middleware/BarrenderoQueBarre/fileClean
 import jugadorEquipoRoutes from './routes/jugadorequipo/jugadorEquipo.routes';
 import complejoRoutes from './routes/canchas/complejo.routes';
 import ligasRoutes from './routes/ligas/ligas.routes';
+import calendarRoutes from './routes/ligas/calendar.routes';
 import { Entrenador } from './models/user_models/usuarios/Entrenador.model';
 class Server {
 
@@ -61,7 +62,7 @@ class Server {
         this.app.use('/api/jugadores-equipo/', jugadorEquipoRoutes);
         this.app.use('/api/canchas/', complejoRoutes);
         this.app.use('/api/ligas/', ligasRoutes)
-
+        this.app.use('/api/calendar/', calendarRoutes)
 
     }
 

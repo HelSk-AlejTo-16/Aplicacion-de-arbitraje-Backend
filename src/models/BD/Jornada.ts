@@ -2,6 +2,7 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface IJornada extends Document {
+  _id: Types.ObjectId;
   id_liga: Types.ObjectId;
   numero_jornada: number;
   nombre_jornada: string;
