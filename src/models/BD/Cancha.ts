@@ -1,7 +1,8 @@
 // models/Cancha.ts
-import mongoose, { Document, Schema } from 'mongoose';
+import mongoose, { Document, Schema, Types } from 'mongoose';
 
 export interface ICancha extends Document {
+  _id: Types.ObjectId;
   id_complejo: mongoose.Types.ObjectId;
   numero_cancha: number; // Ej: Cancha 1, Cancha 2
   

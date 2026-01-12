@@ -204,11 +204,15 @@ const PartidoSchema = new mongoose_1.Schema({
         required: true,
         index: true
     },
+    // id_categoria: {
+    //   type: Schema.Types.ObjectId,
+    //   ref: 'Categoria',
+    //   required: true,
+    //   index: true
+    // },
     id_categoria: {
-        type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Categoria',
-        required: true,
-        index: true
+        type: String,
+        required: true
     },
     equipos: {
         local: {

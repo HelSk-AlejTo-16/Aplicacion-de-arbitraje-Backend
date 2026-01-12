@@ -8,6 +8,7 @@ interface INumeroOcupado {
 }
 
 export interface IEquipo extends Document {
+  _id: Types.ObjectId;
   clave_organizador: string;
   clave_entrenador: string;
   clave_organizacion: string;

@@ -18,6 +18,7 @@ const eliminarUsuario_routes_1 = __importDefault(require("./routes/usuario/usuar
 const getOrganizador_routes_1 = __importDefault(require("./routes/usuario/organizador/getOrganizador.routes"));
 const equipo_routes_1 = __importDefault(require("./routes/equipo/equipo.routes"));
 const arbitro_routes_1 = __importDefault(require("./routes/usuario/arbitro/arbitro.routes"));
+const entrenador_routes_1 = __importDefault(require("./routes/usuario/entrenador/entrenador.routes"));
 const categoria_routes_1 = __importDefault(require("./routes/categoria/categoria.routes"));
 const observador_routes_1 = __importDefault(require("./routes/usuario/observador/observador.routes"));
 const participante_routes_1 = __importDefault(require("./routes/usuario/participante/participante.routes"));
@@ -25,6 +26,7 @@ const fileCleanup_middleware_1 = require("./middleware/BarrenderoQueBarre/fileCl
 const jugadorEquipo_routes_1 = __importDefault(require("./routes/jugadorequipo/jugadorEquipo.routes"));
 const complejo_routes_1 = __importDefault(require("./routes/canchas/complejo.routes"));
 const ligas_routes_1 = __importDefault(require("./routes/ligas/ligas.routes"));
+const calendar_routes_1 = __importDefault(require("./routes/ligas/calendar.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -49,12 +51,14 @@ class Server {
         this.app.use('/api/usuarios', eliminarUsuario_routes_1.default);
         this.app.use('/api/usuarios/organizadores', getOrganizador_routes_1.default);
         this.app.use('/api', arbitro_routes_1.default);
+        this.app.use('/api', entrenador_routes_1.default);
         this.app.use('/api', equipo_routes_1.default);
         this.app.use('/api/categorias', categoria_routes_1.default);
         this.app.use('/api', observador_routes_1.default);
         this.app.use('/api/jugadores-equipo/', jugadorEquipo_routes_1.default);
         this.app.use('/api/canchas/', complejo_routes_1.default);
         this.app.use('/api/ligas/', ligas_routes_1.default);
+        this.app.use('/api/calendar/', calendar_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();
