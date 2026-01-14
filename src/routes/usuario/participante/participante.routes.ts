@@ -9,7 +9,7 @@ import {
 import { actualizarParticipante } from "../../../controllers/usuario/Participante/putParticipante.controller";
 import {
     verificarTokenMiddleware,
-    requireOrganizador, requirePropiaCuentaOAdmin
+   
 } from '../../../middleware/auth/auth.middleware';
 import { parseFormDataToNested } from "../../../middleware/formDataParser.middleware.ts/formDataParser.middleware";
 
@@ -32,7 +32,7 @@ class ParticipanteRoutes {
         this.router.get('/resumen-sin-equipo', obtenerResumenSinEquipo);
         
         // Listado completo (Minimal) - Ej: /api/participantes/minimal?clave_organizacion=...
-        this.router.get('/minimal', obtenerTodosLosParticipantes,requirePropiaCuentaOAdmin);
+        this.router.get('/minimal', obtenerTodosLosParticipantes);
 
 
 
@@ -52,7 +52,7 @@ class ParticipanteRoutes {
         // URL: /api/participantes?clave_organizacion=ORG-123&pagina=1
         this.router.get('/clave/paginado', obtenerPorClaveOrganizacionPaginado);
         
-        this.router.put('/:id', requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, actualizarParticipante);
+        this.router.put('/:id', uploadDocumentosParticipante,parseFormDataToNested, actualizarParticipante);
     }
 }
 const participanteRoutes = new ParticipanteRoutes();

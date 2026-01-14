@@ -57,6 +57,19 @@ export const uploadDocumentosParticipante = multer({
   { name: 'ine', maxCount: 1 }
 ]);
 
+export const uploadDocumentosEntrenador = multer({
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB máximo por archivo
+  },
+  fileFilter: fileFilter
+}).fields([
+  { name: 'foto', maxCount:1},
+  { name: 'documento_certificacion', maxCount: 1 },
+  
+]);
+
+
 export const uploadDocumentosObservador = multer({
   storage: storage,
   limits: {

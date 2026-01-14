@@ -1,7 +1,6 @@
 import { obtenerTodasCategorias,sugerirCategoria,obtenerPorId,validarParticipanteCategoria} from '../../controllers/categoria/get/getCategoria.controller';
 import { verificarTokenMiddleware,
-    requireOrganizador,
-requirePropiaCuentaOAdmin } from '../../middleware/auth/auth.middleware';
+    } from '../../middleware/auth/auth.middleware';
 //routes/equipo.routes.ts
 
 import { Router } from 'express';
@@ -15,16 +14,16 @@ class CategoriaRoutes{
 
     config():void{
 // GET /api/categorias/activas
-this.router.get('/activas',requireOrganizador , obtenerTodasCategorias);
+this.router.get('/activas', obtenerTodasCategorias);
 
 // GET /api/categorias/sugerir?edad=10&genero=masculino
-this.router.get('/sugerir',requireOrganizador , sugerirCategoria);
+this.router.get('/sugerir', sugerirCategoria);
 
 // GET /api/categorias/:id
-this.router.get('/:id',requireOrganizador , obtenerPorId);
+this.router.get('/:id', obtenerPorId);
 
 // POST /api/categorias/validar
-this.router.post('/validar',requireOrganizador , validarParticipanteCategoria);
+this.router.post('/validar', validarParticipanteCategoria);
 
         
     }

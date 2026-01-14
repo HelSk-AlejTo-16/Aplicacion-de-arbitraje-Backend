@@ -581,7 +581,11 @@ export const registrarParticipante = async (req: Request, res: Response): Promis
 };
 
 export const registrarEntrenador = async (req: Request, res: Response): Promise<void> => {
+   console.log('🔍 DEBUG CONTROLLER:');
+  console.log('  - req.usuario:', req.usuario);
+  console.log('  - Headers:', req.headers.authorization);
   try {
+    
     console.log('🟢 Entrenador - Inicio de Registro');
     console.log('🔥 INPUT RAW (Multer):', JSON.stringify(req.body, null, 2));
     console.log('🕵️ DEBUG AUTH:', {
@@ -765,6 +769,7 @@ export const registrarEntrenador = async (req: Request, res: Response): Promise<
     });
   }
 };
+
 
 export const registrarArbitro = async (req: Request, res: Response): Promise<void> => {
   req.params.tipo = 'arbitro';

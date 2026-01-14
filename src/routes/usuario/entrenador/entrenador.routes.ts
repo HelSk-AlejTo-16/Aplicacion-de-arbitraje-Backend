@@ -3,8 +3,7 @@ import { Router } from 'express';
 import { actualizarEntrenador } from '../../../controllers/usuario/entrenador/actualizarEntrenador.controller';
 import {
     verificarTokenMiddleware,
-    requireOrganizador,
-    requirePropiaCuentaOAdmin
+   
 } from '../../../middleware/auth/auth.middleware';
 import { registrarEntrenador } from '../../../controllers/usuario/create/createUsuario.controller';
 
@@ -27,16 +26,16 @@ class EntrenadorRoutes {
     config(): void {
 
         // Actualizar arbitro existente (por ID)
-        this.router.put('/entrenadores/:id', requireOrganizador, actualizarEntrenador);
+        this.router.put('/entrenadores/:id',  actualizarEntrenador);//
 
         //Rutas Get
-        this.router.get('/entrenadores', requirePropiaCuentaOAdmin, obtenerTodosLosEntrenadores);
-        this.router.get('/entrenadores/:id', requireOrganizador, obtenerPorId);
-        this.router.post('/entrenadores/registrar', requireOrganizador, registrarEntrenador);
-        this.router.get('/entrenadores/clave/:clave_organizacion/paginado', requireOrganizador, obtenerPorClaveOrganizacionPaginado);
-        this.router.get('/entrenadores/clave/:clave_organizacion', requireOrganizador, obtenerPorClaveOrganizacion);
-        this.router.get('/entrenadores/verificar-correo/:correo', requireOrganizador, obtenerPorCorreo);
-        this.router.get('/entrenadores/verificar-curp/:curp', requireOrganizador, obtenerPorCURP);
+        this.router.get('/entrenadores', obtenerTodosLosEntrenadores);
+        this.router.get('/entrenadores/:id',  obtenerPorId);
+        this.router.post('/entrenadores/registrar',  registrarEntrenador);
+        this.router.get('/entrenadores/clave/:clave_organizacion/paginado',  obtenerPorClaveOrganizacionPaginado);
+        this.router.get('/entrenadores/clave/:clave_organizacion',  obtenerPorClaveOrganizacion);
+        this.router.get('/entrenadores/verificar-correo/:correo', obtenerPorCorreo);
+        this.router.get('/entrenadores/verificar-curp/:curp',  obtenerPorCURP);
     }
 }
 const entrenadorRoutes = new EntrenadorRoutes();

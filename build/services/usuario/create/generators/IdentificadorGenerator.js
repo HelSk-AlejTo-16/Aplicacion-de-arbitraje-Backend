@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.IdentificadorGeneratorService = void 0;
+const ClaveEntrenadorGenerador_1 = __importDefault(require("./ClaveEntrenadorGenerador"));
 // services/usuario/generators/IdentificadorGenerator.ts
 const Usuario_model_1 = __importDefault(require("../../../../models/BD/Usuario.model"));
 const ClaveOrganizadorGenerator_1 = __importDefault(require("./ClaveOrganizadorGenerator"));
@@ -18,7 +19,7 @@ class IdentificadorGeneratorService {
             case 'arbitro':
                 return await ClaveArbitroGenerador_1.default.generarCodigoArbitro(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             case 'entrenador':
-                return await this.generarClaveEntrenador();
+                return await ClaveEntrenadorGenerador_1.default.generarCodigoEntrenador(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             case 'participante':
                 return await ClaveJugadorGenerador_1.default.generarClaveParticipante(datos.datos_personales.nombre, datos.datos_personales.apellido_p, datos.datos_personales.apellido_m, new Date(datos.datos_personales.fecha_nacimiento));
             case 'observador':

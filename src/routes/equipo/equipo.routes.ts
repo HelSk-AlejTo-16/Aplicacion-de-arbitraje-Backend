@@ -11,8 +11,7 @@ import {
 import { actualizarDatosEquipo } from '../../controllers/equipo/update/putEquipo.controller';
 import {
     verificarTokenMiddleware,
-    requireOrganizador,
-    requirePropiaCuentaOAdmin
+  
 } from '../../middleware/auth/auth.middleware';
 
 import { uploadDocumentosEquipo } from '../../middleware/upload/upload.middleware';
@@ -30,23 +29,23 @@ class EquipoRoutes {
 
     config(): void {
         //Registro de equipo.
-        this.router.post('/equipo/registrar', requireOrganizador, uploadDocumentosEquipo, crearEquipo);
+        this.router.post('/equipo/registrar',  uploadDocumentosEquipo, crearEquipo);
         //Ver todos los equipos.
-        this.router.get('/equipo/', requireOrganizador, obtenerTodosLosEquipos);
+        this.router.get('/equipo/',  obtenerTodosLosEquipos);
         //Ver todos los equipos id.
-        this.router.get('/equipo/id/:id', requireOrganizador, obtenerPorId);
+        this.router.get('/equipo/id/:id',  obtenerPorId);
         //Ver equipos por clave.
-        this.router.get('/equipo/clave/:clave_organizacion', requireOrganizador, obtenerPorClaveOrganizacion);
+        this.router.get('/equipo/clave/:clave_organizacion', obtenerPorClaveOrganizacion);
         //Ver equipos por nombre
-        this.router.get('/equipo/nombre/:nombre', requirePropiaCuentaOAdmin, obtenerPorNombre);
+        this.router.get('/equipo/nombre/:nombre',  obtenerPorNombre);
         //Ver equipos por claves del organizador.
-        this.router.get('/equipo/organizador/:id', requireOrganizador, requirePropiaCuentaOAdmin, obtenerPorClaveOrganizacions);
+        this.router.get('/equipo/organizador/:id',  obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
-        this.router.get('/equipo/entrenador/:id', requirePropiaCuentaOAdmin, obtenerPorIdEntrenador);
+        this.router.get('/equipo/entrenador/:id',  obtenerPorIdEntrenador);
 
 
         ///Update.
-        this.router.put('/equipo/:identificador', requireOrganizador, uploadDocumentosEquipo, actualizarDatosEquipo);
+        this.router.put('/equipo/:identificador',  uploadDocumentosEquipo, actualizarDatosEquipo);
 
         // Gestión de jugadores
         /*this.router.post('/equipo/:identificador/jugador', agregarJugador);
@@ -55,25 +54,25 @@ class EquipoRoutes {
 
         // ==================== DELETE ====================
         // Soft delete (desactivar)
-        this.router.patch('/equipo/:identificador/desactivar', requirePropiaCuentaOAdmin, desactivarEquipo);
+        this.router.patch('/equipo/:identificador/desactivar', desactivarEquipo);
 
         // Reactivar equipo
-        this.router.patch('/equipo/:identificador/reactivar', requirePropiaCuentaOAdmin, reactivarEquipo);
+        this.router.patch('/equipo/:identificador/reactivar',  reactivarEquipo);
 
         // Hard delete (eliminar permanentemente)
-        this.router.delete('/equipo/:identificador/eliminar', requirePropiaCuentaOAdmin, eliminarPermanentemente);
+        this.router.delete('/equipo/:identificador/eliminar',  eliminarPermanentemente);
 
         // Estado de eliminación de un equipo
-        this.router.get('/equipo/:identificador/estado-eliminacion', requirePropiaCuentaOAdmin, obtenerEstadoEliminacion);
+        this.router.get('/equipo/:identificador/estado-eliminacion',  obtenerEstadoEliminacion);
 
         // Equipos próximos a eliminarse (admin)
-        this.router.get('/equipos/proximos-a-eliminar', requireOrganizador, obtenerEquiposProximosAEliminar);
+        this.router.get('/equipos/proximos-a-eliminar',  obtenerEquiposProximosAEliminar);
 
         // Estadísticas de eliminación (admin)
-        this.router.get('/equipos/estadisticas-eliminacion', requireOrganizador, obtenerEstadisticasEliminacion);
+        this.router.get('/equipos/estadisticas-eliminacion',  obtenerEstadisticasEliminacion);
 
         // Ejecutar limpieza de equipos vencidos (cron job / admin)
-        this.router.post('/equipos/limpiar-vencidos', requireOrganizador, eliminarEquiposVencidos);
+        this.router.post('/equipos/limpiar-vencidos',  eliminarEquiposVencidos);
 
     }
 }
