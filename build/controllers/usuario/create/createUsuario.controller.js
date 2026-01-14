@@ -515,6 +515,9 @@ const registrarParticipante = async (req, res) => {
 };
 exports.registrarParticipante = registrarParticipante;
 const registrarEntrenador = async (req, res) => {
+    console.log('🔍 DEBUG CONTROLLER:');
+    console.log('  - req.usuario:', req.usuario);
+    console.log('  - Headers:', req.headers.authorization);
     try {
         console.log('🟢 Entrenador - Inicio de Registro');
         console.log('🔥 INPUT RAW (Multer):', JSON.stringify(req.body, null, 2));

@@ -7,8 +7,7 @@ import {
   obtenerEstadisticasEliminacion
 } from '../../../controllers/usuario/delete/usuarioDelete.controller';
 import { verificarTokenMiddleware,
-    requireOrganizador,
-requirePropiaCuentaOAdmin } from '../../../middleware/auth/auth.middleware';
+   } from '../../../middleware/auth/auth.middleware';
 
 class EliminarUsuarioRoutes {
     public router: Router = Router();
@@ -19,19 +18,19 @@ class EliminarUsuarioRoutes {
 
     config(): void {
         // Ruta para desactivar cuenta (soft delete)
-        this.router.get('/desactivar/:id',requirePropiaCuentaOAdmin, desactivarCuenta);
+        this.router.get('/desactivar/:id',desactivarCuenta);
         
         // Ruta para reactivar cuenta
-        this.router.get('/reactivar/:id',requirePropiaCuentaOAdmin, reactivarCuenta);
+        this.router.get('/reactivar/:id', reactivarCuenta);
         
         // Ruta para eliminar permanentemente (hard delete)
-        this.router.delete('/eliminar-permanentemente/:id',requireOrganizador, eliminarPermanentemente);
+        this.router.delete('/eliminar-permanentemente/:id', eliminarPermanentemente);
         
         // Ruta para obtener estado de eliminación
-        this.router.get('/estado-eliminacion/:id',requirePropiaCuentaOAdmin, obtenerEstadoEliminacion);
+        this.router.get('/estado-eliminacion/:id', obtenerEstadoEliminacion);
         
         // Ruta para obtener estadísticas (admin)
-        this.router.get('/estadisticas-eliminacion',requireOrganizador, obtenerEstadisticasEliminacion);
+        this.router.get('/estadisticas-eliminacion', obtenerEstadisticasEliminacion);
     }
 }
 

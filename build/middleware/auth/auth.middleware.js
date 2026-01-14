@@ -3,8 +3,16 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.requireCualquieraDe = exports.requireArbitro = exports.requireEntrenador = exports.requireParticipante = exports.requireOrganizador = exports.requirePropiaCuentaOAdmin = exports.requireMismaOrganizacion = exports.requireTipoUsuario = exports.verificarTokenMiddleware = void 0;
+exports.authRoleOrg = exports.authRole = exports.requireOwnerOrAdmin = exports.requireMismaOrganizacion = exports.requireRole = exports.verificarTokenMiddleware = exports.TipoUsuario = void 0;
 const login_user_service_1 = __importDefault(require("../../services/loginService/login_user.service"));
+// Tipos de usuario permitidos en el sistema
+var TipoUsuario;
+(function (TipoUsuario) {
+    TipoUsuario["ORGANIZADOR"] = "organizador";
+    TipoUsuario["PARTICIPANTE"] = "participante";
+    TipoUsuario["ENTRENADOR"] = "entrenador";
+    TipoUsuario["ARBITRO"] = "arbitro";
+})(TipoUsuario || (exports.TipoUsuario = TipoUsuario = {}));
 const verificarTokenMiddleware = async (req, res, next) => {
     try {
         // 1. Obtener token del header
@@ -71,9 +79,19 @@ const verificarTokenMiddleware = async (req, res, next) => {
 };
 exports.verificarTokenMiddleware = verificarTokenMiddleware;
 /**
- * Middleware para verificar tipos específicos de usuario
+ * Middleware unificado para verificar roles
+ * @param rolesPermitidos - Array de roles que pueden acceder o un solo rol
+ *
+ * @example
+ * // Un solo rol
+ * requireRole(TipoUsuario.ORGANIZADOR)
+ * requireRole('organizador')
+ *
+ * // Múltiples roles
+ * requireRole([TipoUsuario.ORGANIZADOR, TipoUsuario.ENTRENADOR])
+ * requireRole(['organizador', 'entrenador'])
  */
-const requireTipoUsuario = (tiposPermitidos) => {
+const requireRole = (rolesPermitidos) => {
     return (req, res, next) => {
         if (!req.usuario) {
             res.status(401).json({
@@ -82,17 +100,19 @@ const requireTipoUsuario = (tiposPermitidos) => {
             });
             return;
         }
-        if (!tiposPermitidos.includes(req.usuario.tipo)) {
+        // Normalizar a array si viene un solo string
+        const roles = Array.isArray(rolesPermitidos) ? rolesPermitidos : [rolesPermitidos];
+        if (!roles.includes(req.usuario.tipo)) {
             res.status(403).json({
                 success: false,
-                error: `Acceso denegado. Se requiere uno de los siguientes tipos: ${tiposPermitidos.join(', ')}`
+                error: `Acceso denegado. Se requiere uno de los siguientes roles: ${roles.join(', ')}`
             });
             return;
         }
         next();
     };
 };
-exports.requireTipoUsuario = requireTipoUsuario;
+exports.requireRole = requireRole;
 /**
  * Middleware para verificar si el usuario pertenece a una organización específica
  */
@@ -104,9 +124,9 @@ const requireMismaOrganizacion = (req, res, next) => {
         });
         return;
     }
-    // Si la ruta tiene un parámetro de organizador, verificar que coincida
-    const organizadorIdParam = req.params.organizadorId || req.params.clave_organizacion;
-    if (organizadorIdParam && organizadorIdParam !== req.usuario.clave_organizacion) {
+    // Si la ruta tiene un parámetro de organización, verificar que coincida
+    const organizacionParam = req.params.organizadorId || req.params.clave_organizacion;
+    if (organizacionParam && organizacionParam !== req.usuario.clave_organizacion) {
         res.status(403).json({
             success: false,
             error: 'Acceso denegado. No perteneces a esta organización'
@@ -117,67 +137,67 @@ const requireMismaOrganizacion = (req, res, next) => {
 };
 exports.requireMismaOrganizacion = requireMismaOrganizacion;
 /**
- * Middleware para verificar si el usuario es dueño de su cuenta o si es organizador
+ * Middleware para verificar si el usuario es dueño del recurso o tiene permisos de admin
+ * @param rolesAdmin - Roles que tienen permisos de administrador (por defecto: organizador)
+ * @param paramName - Nombre del parámetro a comparar con usuarioId (por defecto: 'id')
  */
-const requirePropiaCuentaOAdmin = (req, res, next) => {
-    // 1. Asegurarnos que ya pasó por verificarTokenMiddleware
-    if (!req.usuario) {
-        return res.status(401).json({ success: false, error: 'No autenticado' });
-    }
-    const idDelToken = req.usuario.usuarioId;
-    const rolDelUsuario = req.usuario.tipo;
-    const idAfectado = req.params.id; // El ID que viene en la URL (/desactivar/:id)
-    // A) Si es Organizador (o Admin), puede borrar a quien sea.
-    if (rolDelUsuario === 'organizador') {
-        return next();
-    }
-    // B) Si no es jefe, verificamos si es SU propia cuenta.
-    if (idDelToken === idAfectado) {
-        return next();
-    }
-    // 3. Si no cumple ninguna, bloqueamos
-    return res.status(403).json({
-        success: false,
-        error: 'No tienes permiso para modificar esta cuenta.'
-    });
+const requireOwnerOrAdmin = (rolesAdmin = [TipoUsuario.ORGANIZADOR], paramName = 'id') => {
+    return (req, res, next) => {
+        if (!req.usuario) {
+            res.status(401).json({
+                success: false,
+                error: 'No autenticado'
+            });
+            return;
+        }
+        const usuarioId = req.usuario.usuarioId;
+        const rolUsuario = req.usuario.tipo;
+        const recursoId = req.params[paramName];
+        // Si es admin, puede acceder
+        if (rolesAdmin.includes(rolUsuario)) {
+            return next();
+        }
+        // Si es el dueño del recurso, puede acceder
+        if (usuarioId === recursoId) {
+            return next();
+        }
+        // No tiene permisos
+        res.status(403).json({
+            success: false,
+            error: 'No tienes permiso para acceder a este recurso'
+        });
+    };
 };
-exports.requirePropiaCuentaOAdmin = requirePropiaCuentaOAdmin;
+exports.requireOwnerOrAdmin = requireOwnerOrAdmin;
 /**
- * Middleware para verificar permisos de administrador/organizador
+ * Middleware que combina autenticación y verificación de rol
+ * Es un atajo para no tener que usar ambos middlewares por separado
+ *
+ * @example
+ * router.get('/admin/reportes', authRole('organizador'), controller);
+ * router.get('/eventos', authRole(['participante', 'entrenador']), controller);
  */
-exports.requireOrganizador = [
-    exports.verificarTokenMiddleware,
-    (0, exports.requireTipoUsuario)(['organizador'])
-];
+const authRole = (rolesPermitidos) => {
+    return [
+        exports.verificarTokenMiddleware,
+        (0, exports.requireRole)(rolesPermitidos)
+    ];
+};
+exports.authRole = authRole;
 /**
- * Middleware para verificar permisos de participantes
+ * Middleware que combina autenticación, rol y organización
+ *
+ * @example
+ * router.get('/org/:clave_organizacion/eventos',
+ *   authRoleOrg('participante'),
+ *   controller
+ * );
  */
-exports.requireParticipante = [
-    exports.verificarTokenMiddleware,
-    (0, exports.requireTipoUsuario)(['participante'])
-];
-/**
- * Middleware para verificar permisos de entrenadores
- */
-exports.requireEntrenador = [
-    exports.verificarTokenMiddleware,
-    (0, exports.requireTipoUsuario)(['entrenador'])
-];
-/**
- * Middleware para verificar permisos de árbitros
- */
-exports.requireArbitro = [
-    exports.verificarTokenMiddleware,
-    (0, exports.requireTipoUsuario)(['arbitro'])
-];
-/**
- * Middleware para múltiples tipos de usuario
- */
-const requireCualquieraDe = (tipos) => [
-    exports.verificarTokenMiddleware,
-    (0, exports.requireTipoUsuario)(tipos)
-];
-exports.requireCualquieraDe = requireCualquieraDe;
-/**
- * Middleware para verificar permisos de organizador/entrenador (equipos)
- */ 
+const authRoleOrg = (rolesPermitidos) => {
+    return [
+        exports.verificarTokenMiddleware,
+        (0, exports.requireRole)(rolesPermitidos),
+        exports.requireMismaOrganizacion
+    ];
+};
+exports.authRoleOrg = authRoleOrg;

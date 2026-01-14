@@ -2,8 +2,7 @@
 import { Router } from 'express';
 import { actualizarObservador } from '../../../controllers/usuario/observador/actualizarObservador.controller';
 import { verificarTokenMiddleware,
-    requireOrganizador,
-requirePropiaCuentaOAdmin, } from '../../../middleware/auth/auth.middleware';
+ } from '../../../middleware/auth/auth.middleware';
 import { registrarObservador } from '../../../controllers/usuario/create/createUsuario.controller';
 
 import {
@@ -25,26 +24,26 @@ class ObservadorRoutes {
 
     }
     config(): void {
-        this.router.put('/observadores/:id',requireOrganizador,uploadDocumentosObservador,parseFormDataToNested, actualizarObservador);
+        this.router.put('/observadores/:id',uploadDocumentosObservador,parseFormDataToNested, actualizarObservador);
 
-        this.router.get('/observadores', requireOrganizador,obtenerTodosLosObservadores);
-        this.router.get('/observadores/:id', requireOrganizador, requirePropiaCuentaOAdmin, obtenerPorId);
-        this.router.post('/observadores/registrar', requireOrganizador, uploadDocumentosObservador, registrarObservador);
-        this.router.get('/observadores/clave/:clave_organizacion', requireOrganizador, obtenerPorClaveOrganizacion);
-        this.router.get('/observadores/verificar-correo/:correo', requireOrganizador, obtenerPorCorreo);
-        this.router.get('/observadores/verificar-curp/:curp', requireOrganizador, obtenerPorCURP);
+        this.router.get('/observadores',obtenerTodosLosObservadores);
+        this.router.get('/observadores/:id',  obtenerPorId);
+        this.router.post('/observadores/registrar',  uploadDocumentosObservador, registrarObservador);
+        this.router.get('/observadores/clave/:clave_organizacion', obtenerPorClaveOrganizacion);
+        this.router.get('/observadores/verificar-correo/:correo',  obtenerPorCorreo);
+        this.router.get('/observadores/verificar-curp/:curp', obtenerPorCURP);
 
         // Ruta para desactivar cuenta (soft delete)
-        this.router.get('/observadores/desactivar/:id',requirePropiaCuentaOAdmin, desactivarCuenta);
+        this.router.get('/observadores/desactivar/:id', desactivarCuenta);
 
         // Ruta para reactivar cuenta
-        this.router.get('/reactivar/:id',requirePropiaCuentaOAdmin, reactivarCuenta);
+        this.router.get('/reactivar/:id', reactivarCuenta);
 
         // Ruta para eliminar permanentemente (hard delete)
-        this.router.delete('/eliminar-permanentemente/:id',requirePropiaCuentaOAdmin, eliminarPermanentemente);
+        this.router.delete('/eliminar-permanentemente/:id', eliminarPermanentemente);
 
         // Ruta para obtener estado de eliminación
-        this.router.get('/estado-eliminacion/:id',requirePropiaCuentaOAdmin, obtenerEstadoEliminacion);
+        this.router.get('/estado-eliminacion/:id', obtenerEstadoEliminacion);
 
         // Ruta para obtener estadísticas (admin)
         this.router.get('/estadisticas-eliminacion', obtenerEstadisticasEliminacion);

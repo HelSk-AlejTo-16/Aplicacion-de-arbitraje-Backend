@@ -10,8 +10,10 @@ import {
   registrarObservador
 } from '../../../controllers/usuario/create/createUsuario.controller';
 import { verificarTokenMiddleware,
-    requireOrganizador, } from '../../../middleware/auth/auth.middleware';
-import {uploadDocumentosObservador, uploadDocumentosOrganizador, uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
+    requireRole,
+    authRole,
+    TipoUsuario, } from '../../../middleware/auth/auth.middleware';
+import {uploadDocumentosEntrenador, uploadDocumentosObservador, uploadDocumentosOrganizador, uploadDocumentosParticipante} from '../../../middleware/upload/upload.middleware'
 import { parseFormDataToNested } from '../../../middleware/formDataParser.middleware.ts/formDataParser.middleware';
 class UsuarioRoutes {
     public router: Router = Router();
@@ -22,17 +24,17 @@ class UsuarioRoutes {
 
     config(): void {
         // Ruta unificada para registro de cualquier tipo de usuario
-        this.router.post('/usuarios/registrar/:tipo',requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, registrarUsuario);
+        this.router.post('/usuarios/registrar/:tipo',authRole([TipoUsuario.ORGANIZADOR]),uploadDocumentosParticipante,parseFormDataToNested, registrarUsuario);
         
         // Rutas específicas para mejor semántica
-        this.router.post('/usuarios/organizador/registrar',requireOrganizador,uploadDocumentosOrganizador,parseFormDataToNested, registrarOrganizador);
-        this.router.post('/participantes/registrar',requireOrganizador,uploadDocumentosParticipante,parseFormDataToNested, registrarParticipante);
-        this.router.post('/usuarios/entrenador/registrar',requireOrganizador, registrarEntrenador);
+        this.router.post('/usuarios/organizador/registrar',verificarTokenMiddleware,uploadDocumentosOrganizador,parseFormDataToNested, registrarOrganizador);
+        this.router.post('/participantes/registrar',authRole([TipoUsuario.ORGANIZADOR, TipoUsuario.ENTRENADOR]),uploadDocumentosParticipante,parseFormDataToNested, registrarParticipante);
+        this.router.post('/usuarios/entrenador/registrar',authRole([TipoUsuario.ORGANIZADOR]),uploadDocumentosEntrenador,parseFormDataToNested, registrarEntrenador);
  
-        this.router.post('/usuarios/observador/registrar',requireOrganizador,uploadDocumentosObservador, registrarObservador);
-        this.router.post('/usuarios/organizador/registrar', registrarOrganizador);
+        this.router.post('/usuarios/observador/registrar',authRole([TipoUsuario.ORGANIZADOR, TipoUsuario.ENTRENADOR]),uploadDocumentosObservador, registrarObservador);
+       
         
-        this.router.post('/usuarios/entrenador/registrar', registrarEntrenador);
+      
 
     }
 }
