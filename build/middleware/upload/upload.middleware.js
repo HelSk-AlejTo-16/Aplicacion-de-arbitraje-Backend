@@ -65,7 +65,7 @@ exports.uploadDocumentosEntrenador = (0, multer_1.default)({
     fileFilter: fileFilter
 }).fields([
     { name: 'foto', maxCount: 1 },
-    { name: 'documento_certificacion', maxCount: 1 },
+    // { name: 'documento_certificacion', maxCount: 1 },
 ]);
 exports.uploadDocumentosObservador = (0, multer_1.default)({
     storage: storage,

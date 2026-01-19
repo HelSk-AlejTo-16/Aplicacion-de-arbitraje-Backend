@@ -7,6 +7,7 @@ exports.LigaController = void 0;
 const createLigas_service_1 = __importDefault(require("../../services/ligas/create/createLigas.service"));
 const getLigas_service_1 = __importDefault(require("../../services/ligas/get/getLigas.service"));
 const updateLigas_service_1 = __importDefault(require("../../services/ligas/update/updateLigas.service"));
+const getComplementoLiga_service_1 = __importDefault(require("../../services/ligas/get/getComplementoLiga.service"));
 const Liga_1 = __importDefault(require("../../models/BD/Liga"));
 class LigaController {
     // POST: Crear liga vacía
@@ -329,6 +330,21 @@ class LigaController {
         }
         catch (error) {
             res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    // GET: Obtener detalles completos de una liga (categorías con equipos, árbitros, canchas)
+    static async detalleComplementosLiga(req, res) {
+        try {
+            const { id } = req.params;
+            const data = await getComplementoLiga_service_1.default.obtenerDetalleComplementosLiga(id);
+            res.json(data); // Ya incluye la estructura IRespuestaGenerada
+        }
+        catch (error) {
+            res.status(500).json({
                 success: false,
                 message: error.message,
                 data: null

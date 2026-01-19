@@ -65,7 +65,7 @@ export const uploadDocumentosEntrenador = multer({
   fileFilter: fileFilter
 }).fields([
   { name: 'foto', maxCount:1},
-  { name: 'documento_certificacion', maxCount: 1 },
+  // { name: 'documento_certificacion', maxCount: 1 },
   
 ]);
 
