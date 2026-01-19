@@ -1,4 +1,4 @@
-// types/calendar.types.ts
+// types/calendar.types.ts (ACTUALIZADO)
 import mongoose, { Types } from 'mongoose';
 
 // ------------------------------------------------------------
@@ -43,12 +43,6 @@ export interface IGeneracionPartidosConfig {
     permitir_arbitro_local: boolean;
   };
   
-  // Datos de equipos y recursos
-  equipos_inscritos: string[];
-  categorias_permitidas: string[];
-  canchas_disponibles: Types.ObjectId[];  // Cambiado aquí también
-  arbitros_disponibles: string[];
-  
   // Período de la competencia
   periodo_competencia: {
     fecha_inicio: Date;
@@ -77,10 +71,19 @@ export interface IGeneracionPartidosConfig {
     max_partidos_consecutivos_local: number;
     max_partidos_consecutivos_visitante: number;
     balancear_canchas: boolean;
-    priorizar_horarios?: string[]; // ['mañana', 'tarde', 'noche']
+    priorizar_horarios?: string[];
   };
 }
 
+// NUEVO: Partidos por categoría
+export interface IPartidosPorCategoria {
+  id_categoria: string;
+  partidos: IPartidoGenerado[];
+  equipos_participantes: string[];
+  total_partidos: number;
+}
+
+// ACTUALIZADO: Jornada con soporte para múltiples categorías
 export interface IJornadaGenerada {
   numero_jornada: number;
   nombre_jornada: string;
@@ -89,11 +92,13 @@ export interface IJornadaGenerada {
     termino: Date;
     dias: Date[];
   };
-  partidos: IPartidoGenerado[];
+  // NUEVO: Partidos organizados por categoría
+  categorias: IPartidosPorCategoria[];
   estado: 'programada' | 'en_curso' | 'finalizada' | 'cancelada';
   metadata: {
     total_dias: number;
     total_partidos: number;
+    total_categorias: number;
     equipos_con_partido: string[];
     canchas_utilizadas: string[];
     arbitros_utilizados: string[];
@@ -104,13 +109,14 @@ export interface IPartidoGenerado {
   id_temporal: string;
   equipo_local: string;
   equipo_visitante: string;
+  // categoria: string; // Nombre de la categoría
+  id_categoria?: string; // ID de la categoría
   fecha_programada: Date;
   dia_jornada: number;
   hora_inicio: string;
   hora_fin: string;
-  id_cancha: Types.ObjectId;  // Cambiado aquí también
+  id_cancha: Types.ObjectId;
   arbitro_principal: string;
-  categoria: string;
   orden_dia: number;
   turno: 'mañana' | 'tarde' | 'noche';
   restricciones_cumplidas: {
@@ -125,6 +131,7 @@ export interface IPartidoGenerado {
 
 export interface IEquipoDisponibilidad {
   equipo_id: string;
+  categoria: string; // NUEVO: categoría del equipo
   ultimo_partido: Date | null;
   partidos_jugados: number;
   partidos_local: number;
@@ -152,6 +159,7 @@ export interface IValidacionResult {
   datos_estimados: {
     jornadas_posibles: number;
     partidos_por_jornada: number;
+    partidos_por_categoria: Map<string, number>; // NUEVO
     duracion_total_dias: number;
     recursos_necesarios: {
       canchas_minimas: number;
@@ -171,13 +179,11 @@ export interface IRespuestaGeneracion {
   metadata: {
     total_jornadas: number;
     total_partidos: number;
+    partidos_por_categoria: Map<string, number>; // NUEVO
     periodo_cubierto: {
       inicio: Date;
       fin: Date;
     };
-    equipos_participantes: number;
-    canchas_utilizadas: number;
-    arbitros_utilizados: number;
   };
   restricciones_aplicadas: string[];
 }

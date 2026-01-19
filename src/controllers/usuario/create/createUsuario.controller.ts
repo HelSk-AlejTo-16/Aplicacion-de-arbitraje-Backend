@@ -741,7 +741,7 @@ export const registrarEntrenador = async (req: Request, res: Response): Promise<
         especialidad: encontrarValor(['datos_personales.certificaciones.especialidad', 'certificaciones.especialidad', 'especialidad']),
         //Conducta entrenador.
       },
-      equipos_asignados: encontrarValor(['datos_personales.equipos_asignados', 'equipos_asignados', 'equipos_asignados']) || [],
+      equipos_asignados: [],
 
       configuracion: {
         notificaciones_email: true,

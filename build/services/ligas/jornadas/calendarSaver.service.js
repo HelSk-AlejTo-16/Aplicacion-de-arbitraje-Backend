@@ -11,9 +11,11 @@ const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.mode
 const Equipo_1 = __importDefault(require("../../../models/BD/Equipo"));
 const Jornada_1 = __importDefault(require("../../../models/BD/Jornada"));
 const Partido_1 = __importDefault(require("../../../models/BD/Partido"));
+const getCategoria_service_1 = __importDefault(require("../../categoria/get/getCategoria.service"));
 class CalendarSaverService {
     /**
      * Guarda jornadas y partidos generados en la base de datos
+     * ACTUALIZADO: Maneja partidos organizados por categoría
      */
     async guardarJornadas(jornadasGeneradas, idLiga, usuarioId) {
         const session = await mongoose_1.default.startSession();
@@ -27,6 +29,8 @@ class CalendarSaverService {
             console.log(`Iniciando guardado de ${jornadasGeneradas.length} jornadas`);
             for (const [index, jornadaGen] of jornadasGeneradas.entries()) {
                 try {
+                    // Obtener todos los partidos de todas las categorías en esta jornada
+                    const todosPartidos = this.obtenerTodosPartidosDeJornada(jornadaGen);
                     // Crear jornada
                     const jornada = new Jornada_1.default({
                         id_liga: idLiga,
@@ -35,13 +39,14 @@ class CalendarSaverService {
                         fechas: {
                             inicio: jornadaGen.fechas.inicio,
                             termino: jornadaGen.fechas.termino,
-                            hora_inicio_default: this.obtenerHoraMasTemprana(jornadaGen.partidos),
-                            hora_termino_default: this.obtenerHoraMasTardia(jornadaGen.partidos)
+                            hora_inicio_default: this.obtenerHoraMasTempranaDeJornada(jornadaGen),
+                            hora_termino_default: this.obtenerHoraMasTardiaDeJornada(jornadaGen)
                         },
                         estado: 'programada',
                         metadata: {
                             total_dias: jornadaGen.metadata.total_dias,
                             total_partidos: jornadaGen.metadata.total_partidos,
+                            total_categorias: jornadaGen.metadata.total_categorias,
                             usuario_creacion: usuarioId,
                             fecha_creacion: new Date()
                         }
@@ -50,30 +55,37 @@ class CalendarSaverService {
                     jornadasGuardadas.push(jornadaGuardada);
                     idsJornadas.push(jornadaGuardada._id.toString());
                     console.log(`Jornada ${index + 1} guardada: ${jornadaGuardada._id}`);
-                    // Crear partidos de esta jornada
-                    for (const [pIndex, partidoGen] of jornadaGen.partidos.entries()) {
-                        try {
-                            const partido = await this.crearPartidoFromGenerado(partidoGen, jornadaGuardada._id, idLiga, usuarioId, session);
-                            partidosGuardados.push(partido);
-                            idsPartidos.push(partido._id.toString());
-                            if ((pIndex + 1) % 10 === 0) {
-                                console.log(`  Partidos guardados: ${pIndex + 1}/${jornadaGen.partidos.length}`);
+                    console.log(`  Categorías: ${jornadaGen.categorias.length}, Partidos totales: ${jornadaGen.metadata.total_partidos}`);
+                    // Crear partidos de todas las categorías de esta jornada
+                    let totalPartidosGuardados = 0;
+                    for (const categoria of jornadaGen.categorias) {
+                        console.log(`  Procesando categoría: ${categoria.id_categoria} (${categoria.partidos.length} partidos)`);
+                        for (const [pIndex, partidoGen] of categoria.partidos.entries()) {
+                            try {
+                                const partido = await this.crearPartidoFromGenerado(partidoGen, jornadaGuardada._id, idLiga, usuarioId, session);
+                                partidosGuardados.push(partido);
+                                idsPartidos.push(partido._id.toString());
+                                totalPartidosGuardados++;
+                                if ((pIndex + 1) % 10 === 0) {
+                                    console.log(`    Partidos de categoría ${categoria.id_categoria}: ${pIndex + 1}/${categoria.partidos.length}`);
+                                }
+                            }
+                            catch (partidoError) {
+                                errores.push({
+                                    tipo: 'ERROR_PARTIDO',
+                                    mensaje: `Error guardando partido ${pIndex + 1} de categoría ${categoria.id_categoria} en jornada ${index + 1}: ${partidoError.message}`,
+                                    datos: {
+                                        jornada: jornadaGen.numero_jornada,
+                                        categoria: categoria.id_categoria,
+                                        partido_index: pIndex,
+                                        equipos: `${partidoGen.equipo_local} vs ${partidoGen.equipo_visitante}`
+                                    }
+                                });
+                                console.error(`Error en partido ${pIndex + 1} de categoría ${categoria.id_categoria}:`, partidoError);
                             }
                         }
-                        catch (partidoError) {
-                            errores.push({
-                                tipo: 'ERROR_PARTIDO',
-                                mensaje: `Error guardando partido ${pIndex + 1} de jornada ${index + 1}: ${partidoError.message}`,
-                                datos: {
-                                    jornada: jornadaGen.numero_jornada,
-                                    partido_index: pIndex,
-                                    equipos: `${partidoGen.equipo_local} vs ${partidoGen.equipo_visitante}`
-                                }
-                            });
-                            console.error(`Error en partido ${pIndex + 1}:`, partidoError);
-                        }
                     }
-                    console.log(`Jornada ${index + 1} completada: ${jornadaGen.partidos.length} partidos`);
+                    console.log(`Jornada ${index + 1} completada: ${totalPartidosGuardados} partidos en ${jornadaGen.categorias.length} categorías`);
                 }
                 catch (jornadaError) {
                     errores.push({
@@ -81,7 +93,8 @@ class CalendarSaverService {
                         mensaje: `Error guardando jornada ${index + 1}: ${jornadaError.message}`,
                         datos: {
                             numero_jornada: jornadaGen.numero_jornada,
-                            total_partidos: jornadaGen.partidos.length
+                            total_categorias: jornadaGen.categorias.length,
+                            total_partidos: jornadaGen.metadata.total_partidos
                         }
                     });
                     console.error(`Error en jornada ${index + 1}:`, jornadaError);
@@ -123,7 +136,34 @@ class CalendarSaverService {
         }
     }
     /**
+     * Obtiene todos los partidos de una jornada (de todas las categorías)
+     */
+    obtenerTodosPartidosDeJornada(jornada) {
+        return jornada.categorias.flatMap(categoria => categoria.partidos);
+    }
+    /**
+     * Obtiene la hora más temprana de los partidos de una jornada
+     * ACTUALIZADO: Considera todas las categorías
+     */
+    obtenerHoraMasTempranaDeJornada(jornada) {
+        const todosPartidos = this.obtenerTodosPartidosDeJornada(jornada);
+        if (todosPartidos.length === 0)
+            return '08:00';
+        return todosPartidos.reduce((earliest, partido) => partido.hora_inicio < earliest ? partido.hora_inicio : earliest, todosPartidos[0].hora_inicio);
+    }
+    /**
+     * Obtiene la hora más tardía de los partidos de una jornada
+     * ACTUALIZADO: Considera todas las categorías
+     */
+    obtenerHoraMasTardiaDeJornada(jornada) {
+        const todosPartidos = this.obtenerTodosPartidosDeJornada(jornada);
+        if (todosPartidos.length === 0)
+            return '20:00';
+        return todosPartidos.reduce((latest, partido) => partido.hora_fin > latest ? partido.hora_fin : latest, todosPartidos[0].hora_fin);
+    }
+    /**
      * Crea un partido en la base de datos a partir de los datos generados
+     * ACTUALIZADO: Maneja información de categoría
      */
     async crearPartidoFromGenerado(partidoGen, idJornada, idLiga, usuarioId, session) {
         // Obtener información de equipos
@@ -131,6 +171,7 @@ class CalendarSaverService {
             Equipo_1.default.findById(partidoGen.equipo_local).session(session),
             Equipo_1.default.findById(partidoGen.equipo_visitante).session(session)
         ]);
+        console.log(partidoGen);
         if (!equipoLocal) {
             throw new Error(`Equipo local no encontrado: ${partidoGen.equipo_local}`);
         }
@@ -148,16 +189,16 @@ class CalendarSaverService {
             throw new Error(`Cancha no encontrada: ${partidoGen.id_cancha}`);
         }
         // Generar código único para el partido
-        const codigoUnico = this.generarCodigoUnico(idLiga, partidoGen);
+        const codigoUnico = await this.generarCodigoUnico(idLiga, partidoGen);
         // Crear alineaciones vacías
         const alineacionLocal = await this.crearAlineacionVacia(equipoLocal._id, session);
         const alineacionVisitante = await this.crearAlineacionVacia(equipoVisitante._id, session);
-        // Crear partido
+        // Crear partido con información de categoría
         const partido = new Partido_1.default({
             codigo_unico: codigoUnico,
             id_jornada: idJornada,
             id_liga: idLiga,
-            id_categoria: partidoGen.categoria,
+            id_categoria: partidoGen.id_categoria || null,
             equipos: {
                 local: {
                     id_equipo: equipoLocal._id,
@@ -223,11 +264,14 @@ class CalendarSaverService {
             },
             metadata: {
                 version_acta: 1,
-                hash_validacion: this.generarHashValidacion(partidoGen),
+                hash_validacion: await this.generarHashValidacion(partidoGen),
                 dispositivo_registro: 'sistema_generacion',
                 ip_registro: '127.0.0.1',
                 usuario_creacion: usuarioId,
-                fecha_creacion: new Date()
+                fecha_creacion: new Date(),
+                turno: partidoGen.turno,
+                orden_dia: partidoGen.orden_dia,
+                dia_jornada: partidoGen.dia_jornada
             }
         });
         const partidoGuardado = await partido.save({ session });
@@ -236,12 +280,14 @@ class CalendarSaverService {
     /**
      * Genera un código único para el partido
      */
-    generarCodigoUnico(idLiga, partidoGen) {
+    async generarCodigoUnico(idLiga, partidoGen) {
+        const categoria = await getCategoria_service_1.default.obtenerPorId(partidoGen.id_categoria);
         const fecha = new Date(partidoGen.fecha_programada);
         const fechaStr = fecha.toISOString().split('T')[0].replace(/-/g, '');
         const horaStr = partidoGen.hora_inicio.replace(':', '');
+        const categoriaStr = categoria.nombre_categoria.substring(0, 3).toUpperCase();
         const randomStr = Math.random().toString(36).substring(2, 6).toUpperCase();
-        return `PT-${idLiga.substring(0, 3)}-${fechaStr}-${horaStr}-${randomStr}`;
+        return `PT-${idLiga.substring(0, 3)}-${categoriaStr}-${fechaStr}-${horaStr}-${randomStr}`;
     }
     /**
      * Obtiene la dirección de una cancha
@@ -267,29 +313,15 @@ class CalendarSaverService {
     /**
      * Genera hash de validación para el partido
      */
-    generarHashValidacion(partidoGen) {
-        const data = `${partidoGen.equipo_local}-${partidoGen.equipo_visitante}-${partidoGen.fecha_programada}-${partidoGen.hora_inicio}`;
+    async generarHashValidacion(partidoGen) {
+        const categoria = await getCategoria_service_1.default.obtenerPorId(partidoGen.id_categoria);
+        const data = `${partidoGen.equipo_local}-${partidoGen.equipo_visitante}-${categoria?.nombre_categoria}-${partidoGen.fecha_programada}-${partidoGen.hora_inicio}`;
         // Implementar hash real (SHA-256) en producción
         return Buffer.from(data).toString('base64').substring(0, 32);
     }
     /**
-     * Obtiene la hora más temprana de los partidos
-     */
-    obtenerHoraMasTemprana(partidos) {
-        if (partidos.length === 0)
-            return '08:00';
-        return partidos.reduce((earliest, partido) => partido.hora_inicio < earliest ? partido.hora_inicio : earliest, partidos[0].hora_inicio);
-    }
-    /**
-     * Obtiene la hora más tardía de los partidos
-     */
-    obtenerHoraMasTardia(partidos) {
-        if (partidos.length === 0)
-            return '20:00';
-        return partidos.reduce((latest, partido) => partido.hora_fin > latest ? partido.hora_fin : latest, partidos[0].hora_fin);
-    }
-    /**
      * Formatea las jornadas y partidos para respuesta al frontend
+     * ACTUALIZADO: Maneja estructura de categorías
      */
     async formatearParaFrontend(jornadasGeneradas) {
         return jornadasGeneradas.map(jornada => ({
@@ -304,26 +336,33 @@ class CalendarSaverService {
                 estado: jornada.estado,
                 metadata: jornada.metadata
             },
-            datos_partido: jornada.partidos.map((partido, index) => ({
-                partido_numero: index + 1,
-                id_temporal: partido.id_temporal,
-                equipo_local: partido.equipo_local,
-                equipo_visitante: partido.equipo_visitante,
-                fecha: partido.fecha_programada,
-                dia_jornada: partido.dia_jornada,
-                hora_inicio: partido.hora_inicio,
-                hora_fin: partido.hora_fin,
-                cancha: partido.id_cancha,
-                arbitro: partido.arbitro_principal,
-                categoria: partido.categoria,
-                turno: partido.turno,
-                orden_dia: partido.orden_dia,
-                restricciones_cumplidas: partido.restricciones_cumplidas
+            // NUEVO: Organizar por categorías
+            categorias: jornada.categorias.map(categoria => ({
+                id_categoria: categoria.id_categoria,
+                total_partidos: categoria.total_partidos,
+                equipos_participantes: categoria.equipos_participantes,
+                datos_partido: categoria.partidos.map((partido, index) => ({
+                    partido_numero: index + 1,
+                    id_temporal: partido.id_temporal,
+                    equipo_local: partido.equipo_local,
+                    equipo_visitante: partido.equipo_visitante,
+                    id_categoria: partido.id_categoria,
+                    fecha: partido.fecha_programada,
+                    dia_jornada: partido.dia_jornada,
+                    hora_inicio: partido.hora_inicio,
+                    hora_fin: partido.hora_fin,
+                    cancha: partido.id_cancha,
+                    arbitro: partido.arbitro_principal,
+                    turno: partido.turno,
+                    orden_dia: partido.orden_dia,
+                    restricciones_cumplidas: partido.restricciones_cumplidas
+                }))
             }))
         }));
     }
     /**
      * Valida si se pueden guardar las jornadas
+     * ACTUALIZADO: Maneja validación por categoría
      */
     async validarGuardadoJornadas(jornadasGeneradas, idLiga) {
         const errores = [];
@@ -344,10 +383,23 @@ class CalendarSaverService {
                 const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
                 errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
             }
-            // Verificar conflictos de horarios
-            const conflictos = await this.buscarConflictosHorarios(jornadasGeneradas, idLiga);
+            // Verificar conflictos de horarios por categoría
+            const conflictos = await this.buscarConflictosHorariosPorCategoria(jornadasGeneradas, idLiga);
             if (conflictos.length > 0) {
                 advertencias.push(`Se detectaron ${conflictos.length} posibles conflictos de horario`);
+            }
+            // Validar que todas las categorías sean válidas para la liga
+            const categoriasLiga = liga.categorias_permitidas || [];
+            const categoriasGeneradas = new Set();
+            jornadasGeneradas.forEach(jornada => {
+                jornada.categorias.forEach(categoria => {
+                    categoriasGeneradas.add(categoria.id_categoria);
+                });
+            });
+            for (const categoria of categoriasGeneradas) {
+                if (!categoriasLiga.includes(categoria)) {
+                    advertencias.push(`Categoría "${categoria}" no está permitida en la liga`);
+                }
             }
             return {
                 esValido: errores.length === 0,
@@ -361,61 +413,72 @@ class CalendarSaverService {
         }
     }
     /**
-     * Busca conflictos de horarios
+     * Busca conflictos de horarios por categoría
      */
-    async buscarConflictosHorarios(jornadasGeneradas, idLiga) {
+    async buscarConflictosHorariosPorCategoria(jornadasGeneradas, idLiga) {
         const conflictos = [];
         try {
             // Obtener todos los partidos existentes de la liga
             const partidosExistentes = await Partido_1.default.find({ id_liga: idLiga })
                 .populate('equipos.local.id_equipo equipos.visitante.id_equipo');
-            // Recolectar todos los partidos generados
-            const todosPartidosGenerados = [];
+            // Recolectar todos los partidos generados organizados por categoría
+            const partidosGeneradosPorCategoria = new Map();
             jornadasGeneradas.forEach(jornada => {
-                jornada.partidos.forEach(partido => {
-                    todosPartidosGenerados.push({
-                        equipo_local: partido.equipo_local,
-                        equipo_visitante: partido.equipo_visitante,
-                        fecha: partido.fecha_programada,
-                        hora_inicio: partido.hora_inicio,
-                        hora_fin: partido.hora_fin,
-                        cancha: partido.id_cancha.toString()
+                jornada.categorias.forEach(categoria => {
+                    if (!partidosGeneradosPorCategoria.has(categoria.id_categoria)) {
+                        partidosGeneradosPorCategoria.set(categoria.id_categoria, []);
+                    }
+                    categoria.partidos.forEach(partido => {
+                        partidosGeneradosPorCategoria.get(categoria.id_categoria).push({
+                            equipo_local: partido.equipo_local,
+                            equipo_visitante: partido.equipo_visitante,
+                            fecha: partido.fecha_programada,
+                            hora_inicio: partido.hora_inicio,
+                            hora_fin: partido.hora_fin,
+                            cancha: partido.id_cancha.toString()
+                        });
                     });
                 });
             });
-            // Verificar conflictos
-            for (const partidoGen of todosPartidosGenerados) {
-                // Verificar conflictos de cancha
-                const conflictosCancha = partidosExistentes.filter(p => {
-                    const fechaPartido = new Date(p.horarios.programado.fecha);
-                    const fechaGen = new Date(partidoGen.fecha);
-                    return p.cancha.id_cancha.toString() === partidoGen.cancha &&
-                        fechaPartido.toDateString() === fechaGen.toDateString() &&
-                        this.horariosSeSuperponen(p.horarios.programado.hora_inicio, p.horarios.programado.hora_termino, partidoGen.hora_inicio, partidoGen.hora_fin);
-                });
-                if (conflictosCancha.length > 0) {
-                    conflictos.push({
-                        tipo: 'CONFLICTO_CANCHA',
-                        detalles: `Cancha ${partidoGen.cancha} ya tiene partido programado en ese horario`
+            // Verificar conflictos por categoría
+            for (const [categoria, partidosGenerados] of partidosGeneradosPorCategoria) {
+                for (const partidoGen of partidosGenerados) {
+                    // Verificar conflictos de cancha
+                    const conflictosCancha = partidosExistentes.filter(p => {
+                        const fechaPartido = new Date(p.horarios.programado.fecha);
+                        const fechaGen = new Date(partidoGen.fecha);
+                        return p.cancha.id_cancha.toString() === partidoGen.cancha &&
+                            fechaPartido.toDateString() === fechaGen.toDateString() &&
+                            this.horariosSeSuperponen(p.horarios.programado.hora_inicio, p.horarios.programado.hora_termino, partidoGen.hora_inicio, partidoGen.hora_fin);
                     });
-                }
-                // Verificar conflictos de equipo
-                const conflictosEquipo = partidosExistentes.filter(p => {
-                    const fechaPartido = new Date(p.horarios.programado.fecha);
-                    const fechaGen = new Date(partidoGen.fecha);
-                    const mismoEquipo = p.equipos.local.id_equipo.toString() === partidoGen.equipo_local ||
-                        p.equipos.local.id_equipo.toString() === partidoGen.equipo_visitante ||
-                        p.equipos.visitante.id_equipo.toString() === partidoGen.equipo_local ||
-                        p.equipos.visitante.id_equipo.toString() === partidoGen.equipo_visitante;
-                    return mismoEquipo &&
-                        fechaPartido.toDateString() === fechaGen.toDateString() &&
-                        this.horariosSeSuperponen(p.horarios.programado.hora_inicio, p.horarios.programado.hora_termino, partidoGen.hora_inicio, partidoGen.hora_fin);
-                });
-                if (conflictosEquipo.length > 0) {
-                    conflictos.push({
-                        tipo: 'CONFLICTO_EQUIPO',
-                        detalles: `Uno de los equipos ya tiene partido programado en ese horario`
+                    if (conflictosCancha.length > 0) {
+                        conflictos.push({
+                            tipo: 'CONFLICTO_CANCHA',
+                            detalles: `Cancha ${partidoGen.cancha} ya tiene partido programado en ese horario`,
+                            categoria
+                        });
+                    }
+                    // Verificar conflictos de equipo (misma categoría)
+                    const conflictosEquipo = partidosExistentes.filter(p => {
+                        const fechaPartido = new Date(p.horarios.programado.fecha);
+                        const fechaGen = new Date(partidoGen.fecha);
+                        // Verificar si es el mismo equipo y misma categoría
+                        const mismoEquipo = p.equipos.local.id_equipo.toString() === partidoGen.equipo_local ||
+                            p.equipos.local.id_equipo.toString() === partidoGen.equipo_visitante ||
+                            p.equipos.visitante.id_equipo.toString() === partidoGen.equipo_local ||
+                            p.equipos.visitante.id_equipo.toString() === partidoGen.equipo_visitante;
+                        const mismaCategoria = p.id_categoria === categoria;
+                        return mismoEquipo && mismaCategoria &&
+                            fechaPartido.toDateString() === fechaGen.toDateString() &&
+                            this.horariosSeSuperponen(p.horarios.programado.hora_inicio, p.horarios.programado.hora_termino, partidoGen.hora_inicio, partidoGen.hora_fin);
                     });
+                    if (conflictosEquipo.length > 0) {
+                        conflictos.push({
+                            tipo: 'CONFLICTO_EQUIPO',
+                            detalles: `Uno de los equipos ya tiene partido programado en ese horario en la misma categoría`,
+                            categoria
+                        });
+                    }
                 }
             }
         }
