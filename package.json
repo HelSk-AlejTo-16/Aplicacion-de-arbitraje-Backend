@@ -4,7 +4,9 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
- 
+    "build": "npx tsc",
+    "dev": "nodemon build/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node build/index.js",
     "seed:categorias": "ts-node src/scripts/seed-categorias.ts"
   },
