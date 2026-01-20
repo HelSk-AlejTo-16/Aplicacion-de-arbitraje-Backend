@@ -213,18 +213,19 @@ export class JornadaGeneratorService {
         liga: any
     ): Promise<number> {
         const numEquipos = config.equipos_inscritos.length;
+           const jornadasIda = numEquipos % 2 === 0 ? numEquipos - 1 : numEquipos;
 
         switch (config.tipo_calendario) {
             case 'liga':
                 if (config.configuracion_competencia.formato_liga === 'ida_vuelta') {
-                    return (numEquipos - 1) * 2;
+                    return jornadasIda* 2;
                 } else if (config.configuracion_competencia.formato_liga === 'ida') {
-                    return numEquipos - 1;
+                    return jornadasIda;
                 } else {
                     // Todos contra todos (cada equipo juega contra todos)
-                    return numEquipos - 1;
+                    return jornadasIda;
                 }
-
+///????
             case 'torneo':
             case 'copa':
                 if (config.configuracion_competencia.tipo_torneo === 'eliminatorio') {
@@ -256,17 +257,23 @@ export class JornadaGeneratorService {
     /**
      * Genera bloques de fechas para cada jornada (CORREGIDO)
      */
-    private generarBloquesJornadas(
-        config: IGeneracionPartidosConfig,
-        cantidadJornadas: number
-    ): Array<{ jornada: number, fecha_inicio: Date, fecha_fin: Date, dias: Date[] }> {
-        const bloques = [];
-        const duracionJornada = config.configuracion_jornadas.duracion_jornada_dias;
-        const diasSemanaPermitidos = config.configuracion_jornadas.dias_semana_jornada.map(d => d.toLowerCase());
+    private normalizarFecha(fecha: Date | string): Date {
+    const f = new Date(fecha);
+    f.setHours(0, 0, 0, 0); // Normalizar a medianoche local
+    return f;
+}
 
-        // CONVERTIR A DATE para comparaciones correctas
-        let fechaActual = new Date(config.periodo_competencia.fecha_inicio);
-        const fechaFin = new Date(config.periodo_competencia.fecha_fin);  // Convertir a Date
+private generarBloquesJornadas(
+    config: IGeneracionPartidosConfig,
+    cantidadJornadas: number
+): Array<{ jornada: number, fecha_inicio: Date, fecha_fin: Date, dias: Date[] }> {
+    const bloques = [];
+    const duracionJornada = config.configuracion_jornadas.duracion_jornada_dias;
+    const diasSemanaPermitidos = config.configuracion_jornadas.dias_semana_jornada.map(d => d.toLowerCase());
+
+    // ✅ NORMALIZAR FECHAS
+    let fechaActual = this.normalizarFecha(config.periodo_competencia.fecha_inicio);
+    const fechaFin = this.normalizarFecha(config.periodo_competencia.fecha_fin);  // Convertir a Date
 
         let jornadaActual = 1;
 
@@ -347,6 +354,7 @@ export class JornadaGeneratorService {
             }
 
             // Avanzar al siguiente día después de la jornada
+            fechaActual = new Date(fechaActual);
             fechaActual.setDate(fechaActual.getDate() + duracionJornada);
 
             // Encontrar próximo día permitido para la siguiente jornada
@@ -373,7 +381,7 @@ export class JornadaGeneratorService {
         diasPermitidos: string[],
         diasFestivos: Date[],
         excluirFestivos: boolean
-    ): Date {
+    ): Date  {
         console.log("=== ENCONTRAR PRÓXIMO DÍA PERMITIDO ===");
         console.log("Fecha inicio recibida:", fechaInicio);
         console.log("Días permitidos:", diasPermitidos);
@@ -450,51 +458,54 @@ export class JornadaGeneratorService {
     /**
      * Genera emparejamientos para liga
      */
-    private generarEmparejamientosLiga(equiposIds: string[], config: any): Array<{ local: string, visitante: string }> {
-        const emparejamientos: Array<{ local: string, visitante: string }> = [];
-        const equipos = [...equiposIds];
+   private generarEmparejamientosLiga(
+    equiposIds: string[], 
+    config: any
+): Array<{ local: string, visitante: string }> {
+    const emparejamientos: Array<{ local: string, visitante: string }> = [];
+    const equipos = [...equiposIds];
 
-        // Si número impar, agregar "descanso"
-        if (equipos.length % 2 !== 0) {
-            equipos.push('DESCANSO');
-        }
-
-        const numEquipos = equipos.length;
-        const numRondas = numEquipos - 1;
-
-        for (let ronda = 0; ronda < numRondas; ronda++) {
-            for (let i = 0; i < numEquipos / 2; i++) {
-                const local = equipos[i];
-                const visitante = equipos[numEquipos - 1 - i];
-
-                if (local !== 'DESCANSO' && visitante !== 'DESCANSO') {
-                    // Para ida y vuelta, duplicamos los emparejamientos
-                    if (config.formato_liga === 'ida_vuelta') {
-                        // Ida
-                        emparejamientos.push({ local, visitante });
-                        // Vuelta (en otra ronda)
-                        emparejamientos.push({ local: visitante, visitante: local });
-                    } else {
-                        // Solo ida, alternar localía
-                        if (ronda % 2 === 0) {
-                            emparejamientos.push({ local, visitante });
-                        } else {
-                            emparejamientos.push({ local: visitante, visitante: local });
-                        }
-                    }
-                }
-            }
-
-            // Rotar equipos (algoritmo Round Robin)
-            const ultimo = equipos.pop();
-            if (ultimo) {
-                equipos.splice(1, 0, ultimo);
-            }
-        }
-
-        return emparejamientos;
+    // Si número impar, agregar "descanso"
+    if (equipos.length % 2 !== 0) {
+        equipos.push('DESCANSO');
     }
 
+    const numEquipos = equipos.length;
+    const numRondas = numEquipos - 1;
+
+    // ===== FASE 1: GENERAR SOLO LA IDA =====
+    for (let ronda = 0; ronda < numRondas; ronda++) {
+        for (let i = 0; i < numEquipos / 2; i++) {
+            const local = equipos[i];
+            const visitante = equipos[numEquipos - 1 - i];
+
+            if (local !== 'DESCANSO' && visitante !== 'DESCANSO') {
+                emparejamientos.push({ local, visitante });
+            }
+        }
+
+        // Rotar equipos (algoritmo Round Robin)
+        const ultimo = equipos.pop();
+        if (ultimo) {
+            equipos.splice(1, 0, ultimo);
+        }
+    }
+
+    // ===== FASE 2: SI ES IDA Y VUELTA, DUPLICAR INVIRTIENDO =====
+    if (config.formato_liga === 'ida_vuelta') {
+        const partidosIda = [...emparejamientos]; // Copiar ida
+        
+        for (const partido of partidosIda) {
+            // Agregar la vuelta (local y visitante invertidos)
+            emparejamientos.push({
+                local: partido.visitante,
+                visitante: partido.local
+            });
+        }
+    }
+
+    return emparejamientos;
+}
     /**
      * Genera emparejamientos para torneo eliminatorio
      */
@@ -678,10 +689,18 @@ export class JornadaGeneratorService {
                         const horaNum = parseInt(horaInicio.split(':')[0]);
                         let turnoClasificacion: 'mañana' | 'tarde' | 'noche';
 
+                        if(horaNum >=6 && horaNum<12){
+                            turnoClasificacion = 'mañana';
+                        }else if(horaNum >= 12 && horaNum < 19){
+                            turnoClasificacion = 'tarde';
+                        }else{
+                            turnoClasificacion = 'noche';
+                        }
+                        /* 
                         if (horaNum < 12) turnoClasificacion = 'mañana';
-                        else if (horaNum < 18) turnoClasificacion = 'tarde';
+                        else if (horaNum < 19) turnoClasificacion = 'tarde';
                         else turnoClasificacion = 'noche';
-
+*/
                         if (!horariosPorFecha[fechaKey]) {
                             horariosPorFecha[fechaKey] = [];
                         }
@@ -1167,8 +1186,8 @@ export class JornadaGeneratorService {
     private determinarTurno(horaInicio: string): 'mañana' | 'tarde' | 'noche' {
         const hora = parseInt(horaInicio.split(':')[0]);
 
-        if (hora < 12) return 'mañana';
-        if (hora < 18) return 'tarde';
+        if (hora >= 6 && hora < 12) return 'mañana';
+        if (hora >= 12 && hora < 19) return 'tarde';
         return 'noche';
     }
 
