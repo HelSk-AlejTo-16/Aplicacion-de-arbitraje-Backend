@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import LigaCreateService from '../../services/ligas/create/createLigas.service';
 import getLigasService from '../../services/ligas/get/getLigas.service';
 import updateLigasService from '../../services/ligas/update/updateLigas.service';
+import getLigaComplementoService from '../../services/ligas/get/getComplementoLiga.service';
 import Liga from '../../models/BD/Liga';
 
 export class LigaController {
@@ -337,6 +338,22 @@ export class LigaController {
             });
         } catch (error: any) {
             res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+ // GET: Obtener detalles completos de una liga (categorías con equipos, árbitros, canchas)
+    
+        static async detalleComplementosLiga(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const data = await getLigaComplementoService.obtenerDetalleComplementosLiga(id);
+            
+            res.json(data); // Ya incluye la estructura IRespuestaGenerada
+        } catch (error: any) {
+            res.status(500).json({
                 success: false,
                 message: error.message,
                 data: null
