@@ -778,7 +778,8 @@ export const registrarArbitro = async (req: Request, res: Response): Promise<voi
     console.log('🕵️ DEBUG AUTH:', {
       user: (req as any).user,
       usuario: (req as any).usuario,
-      headers: req.headers.authorization
+      headers: req.headers.authorization,
+      fullUser: JSON.stringify((req as any).usuario || (req as any).user, null, 2)
     });
 
     // -----------------------------------------------------------------------
@@ -937,23 +938,25 @@ export const registrarArbitro = async (req: Request, res: Response): Promise<voi
       },
 
       // 🎯 DATOS ESPECÍFICOS DEL ÁRBITRO
-      numero_licencia: encontrarValor([
-        'numero_licencia',
-        'licencia',
-        'datos_especificos.numero_licencia'
-      ]),
+      datos_especificos: {
+        numero_licencia: encontrarValor([
+          'numero_licencia',
+          'licencia',
+          'datos_especificos.numero_licencia'
+        ]),
 
-      documento_arbitro: urlDocumentoArbitro || encontrarValor([
-        'documento_arbitro',
-        'datos_especificos.documento_arbitro',
-        'datos_personales.documento_arbitro'
-      ]) || '',
+        documento_arbitro: urlDocumentoArbitro || encontrarValor([
+          'documento_arbitro',
+          'datos_especificos.documento_arbitro',
+          'datos_personales.documento_arbitro'
+        ]) || '',
 
-      estadisticas: estadisticas,
+        estadisticas: estadisticas,
 
-      disponible: encontrarValor(['disponible', 'datos_especificos.disponible']) !== undefined
-        ? encontrarValor(['disponible', 'datos_especificos.disponible'])
-        : true,
+        disponible: encontrarValor(['disponible', 'datos_especificos.disponible']) !== undefined
+          ? encontrarValor(['disponible', 'datos_especificos.disponible'])
+          : true,
+      },
 
       configuracion: {
         notificaciones_email: true,
@@ -981,4 +984,4 @@ export const registrarArbitro = async (req: Request, res: Response): Promise<voi
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
-}
+};

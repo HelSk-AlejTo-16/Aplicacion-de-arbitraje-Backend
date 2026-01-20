@@ -98,3 +98,17 @@ export const uploadDocumentosEquipo = multer({
   },
   fileFilter: fileFilter
 }).single('logo_equipo'); 
+export const uploadDocumentosArbitro = multer({
+    storage: multer.diskStorage({
+        destination: (req, file, cb) => {
+            cb(null, './uploads/temp');
+        },
+        filename: (req, file, cb) => {
+            cb(null, `${Date.now()}-${file.originalname}`);
+        }
+    }),
+    limits: { fileSize: 5 * 1024 * 1024 } // 5MB
+}).fields([
+    { name: 'foto', maxCount: 1 },
+    { name: 'documento_arbitro', maxCount: 1 }
+]);
