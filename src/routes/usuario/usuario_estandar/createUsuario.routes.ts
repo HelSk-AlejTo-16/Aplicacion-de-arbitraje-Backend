@@ -29,8 +29,10 @@ class UsuarioRoutes {
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/organizador/registrar',verificarTokenMiddleware,uploadDocumentosOrganizador,parseFormDataToNested, registrarOrganizador);
         this.router.post('/participantes/registrar',authRole([TipoUsuario.ORGANIZADOR, TipoUsuario.ENTRENADOR]),uploadDocumentosParticipante,parseFormDataToNested, registrarParticipante);
-        this.router.post('/entrenadores/registrar',authRole([TipoUsuario.ORGANIZADOR]),uploadDocumentosEntrenador,parseFormDataToNested, registrarEntrenador);
- 
+
+        this.router.post('/usuarios/entrenador/registrar',authRole([TipoUsuario.ORGANIZADOR]),uploadDocumentosEntrenador,parseFormDataToNested, registrarEntrenador);
+        this.router.post('/usuarios/arbitro/registrar',registrarArbitro)
+
         this.router.post('/usuarios/observador/registrar',authRole([TipoUsuario.ORGANIZADOR, TipoUsuario.ENTRENADOR]),uploadDocumentosObservador, registrarObservador);
        
         
