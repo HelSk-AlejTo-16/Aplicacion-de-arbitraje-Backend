@@ -491,7 +491,8 @@ export class CalendarSaverService {
       });
 
       for (const categoria of categoriasGeneradas) {
-        if (!categoriasLiga.includes(categoria)) {
+        const objectId = new mongoose.Types.ObjectId(categoria);
+        if (!categoriasLiga.includes(objectId)) {
           advertencias.push(`Categoría "${categoria}" no está permitida en la liga`);
         }
       }

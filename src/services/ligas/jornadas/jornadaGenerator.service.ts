@@ -1,14 +1,14 @@
 // services/JornadaGeneratorService.ts (ACTUALIZADO)
 import mongoose from 'mongoose';
-import { 
-  IArbitroDisponibilidad, 
-  IEquipoDisponibilidad, 
-  IGeneracionPartidosConfig, 
-  IHorarioDisponible, 
-  IJornadaGenerada, 
-  IPartidoGenerado, 
+import {
+  IArbitroDisponibilidad,
+  IEquipoDisponibilidad,
+  IGeneracionPartidosConfig,
+  IHorarioDisponible,
+  IJornadaGenerada,
+  IPartidoGenerado,
   IPartidosPorCategoria,
-  IValidacionResult 
+  IValidacionResult
 } from '../../../models/types/calendar.types';
 import Liga, { ILiga } from '../../../models/BD/Liga';
 import Cancha from '../../../models/BD/Cancha';
@@ -41,8 +41,8 @@ export class JornadaGeneratorService {
 
       // 4. Generar bloques de fechas para cada jornada
       const cantidadJornadas = await this.calcularCantidadJornadasPorCategoria(
-        config, 
-        liga, 
+        config,
+        liga,
         equiposPorCategoria
       );
 
@@ -76,13 +76,13 @@ export class JornadaGeneratorService {
 
     for (const categoria of liga.categorias_permitidas) {
       const equiposValidos = await EquiposCategoriaService.obtenerEquiposPorCategoriaEnLiga(
-        categoria,
+        categoria.toString(),
         liga.equipos_inscritos!,
         7 // Mínimo 7 jugadores
       );
 
       const idsEquipos = equiposValidos.map(e => e.id_equipo); //Que hace esto
-      equiposPorCategoria.set(categoria, idsEquipos);
+      equiposPorCategoria.set(categoria.toString(), idsEquipos);
     }
 
     return equiposPorCategoria;
@@ -158,7 +158,7 @@ export class JornadaGeneratorService {
     // Inicializar disponibilidad de equipos por categoría
     for (const [categoria, equipos] of equiposPorCategoria) {
       const dispCategoria = new Map<string, IEquipoDisponibilidad>();
-      
+
       for (const equipoId of equipos) {
         dispCategoria.set(equipoId, {
           equipo_id: equipoId,
@@ -171,7 +171,7 @@ export class JornadaGeneratorService {
           jugadores_disponibles: await this.contarJugadoresDisponibles(equipoId, categoria)
         });
       }
-      
+
       equiposDisponibilidadPorCategoria.set(categoria, dispCategoria);
     }
 
@@ -188,7 +188,7 @@ export class JornadaGeneratorService {
 
     // Generar emparejamientos por categoría
     const emparejamientosPorCategoria = new Map<string, Array<{ local: string, visitante: string }>>();
-    
+
     for (const [categoria, equipos] of equiposPorCategoria) {
       const emparejamientos = await this.generarEmparejamientos(
         equipos,
@@ -409,10 +409,10 @@ export class JornadaGeneratorService {
 
       // Validar equipos por categoría
       const partidosPorCategoria = new Map<string, number>();
-      
+
       for (const categoria of liga.categorias_permitidas) {
         const equiposValidos = await EquiposCategoriaService.obtenerEquiposPorCategoria(
-          categoria,
+          categoria.toString(),
           liga.id_organizador,
           7
         );
@@ -421,7 +421,7 @@ export class JornadaGeneratorService {
           advertencias.push(`Categoría ${categoria}: solo ${equiposValidos.length} equipos con suficientes jugadores`);
         }
 
-        partidosPorCategoria.set(categoria, Math.floor(equiposValidos.length / 2));
+        partidosPorCategoria.set(categoria.toString(), Math.floor(equiposValidos.length / 2));
       }
 
       // Validar recursos

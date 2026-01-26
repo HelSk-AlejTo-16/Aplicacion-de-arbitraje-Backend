@@ -5,56 +5,57 @@ import Complejo from "../../../models/BD/Complejo";
 import { GetEquipoService } from "../../equipo/get/getEquipo.service";
 import Cancha from "../../../models/BD/Cancha";
 import mongoose from "mongoose";
+import Categoria from "../../../models/BD/Categoria";
 
 class UpdateLigaService {
     /**
      * Agrega uno o varios equipos a una liga usando clave_organizacion
      */
-   async agregarEquipos(ligaId: string, clavesEquipos: string[]) {
-    const liga = await Liga.findById(ligaId);
-    if (!liga) {
-        throw new Error('Liga no encontrada');
-    }
+    async agregarEquipos(ligaId: string, clavesEquipos: string[]) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
 
 
-    // Verificar que los equipos existen y están activos
-    const equipos = await Equipo.find({ 
-        clave_organizacion: { $in: clavesEquipos },
-        estado: 'activo'
-    });
+        // Verificar que los equipos existen y están activos
+        const equipos = await Equipo.find({
+            clave_organizacion: { $in: clavesEquipos },
+            estado: 'activo'
+        });
 
-    console.log('🔍 Equipos encontrados en BD:', equipos.length);
-    console.log('🔍 Claves buscadas:', clavesEquipos);
+        console.log('🔍 Equipos encontrados en BD:', equipos.length);
+        console.log('🔍 Claves buscadas:', clavesEquipos);
 
-    if (equipos.length === 0) {
-        throw new Error('No se encontraron equipos activos con las claves proporcionadas');
-    }
+        if (equipos.length === 0) {
+            throw new Error('No se encontraron equipos activos con las claves proporcionadas');
+        }
 
-    const clavesEncontradas = equipos.map(e => e.clave_organizacion);
-    const clavesNoEncontradas = clavesEquipos.filter(c => !clavesEncontradas.includes(c));
+        const clavesEncontradas = equipos.map(e => e.clave_organizacion);
+        const clavesNoEncontradas = clavesEquipos.filter(c => !clavesEncontradas.includes(c));
 
-    // Limpiar strings vacíos
-    const equiposActuales = (liga.equipos_inscritos || [])
-        .filter(clave => clave && clave.trim() !== '');
-    
-    console.log('✅ Equipos actuales después de limpiar:', equiposActuales);
-    
-    const equiposNuevos = clavesEncontradas.filter(
-        clave => !equiposActuales.includes(clave)
-    );
+        // Limpiar strings vacíos
+        const equiposActuales = (liga.equipos_inscritos || [])
+            .filter(clave => clave && clave.trim() !== '');
 
-    console.log('🆕 Equipos nuevos a agregar:', equiposNuevos);
+        console.log('✅ Equipos actuales después de limpiar:', equiposActuales);
 
-    if (equiposNuevos.length === 0) {
-        throw new Error('Todos los equipos ya están inscritos en la liga');
-    }
+        const equiposNuevos = clavesEncontradas.filter(
+            clave => !equiposActuales.includes(clave)
+        );
+
+        console.log('🆕 Equipos nuevos a agregar:', equiposNuevos);
+
+        if (equiposNuevos.length === 0) {
+            throw new Error('Todos los equipos ya están inscritos en la liga');
+        }
 
 
         // Agregar los equipos
         liga.equipos_inscritos = [...equiposActuales, ...equiposNuevos];
         await liga.save();
 
-     
+
         // ❌ QUITAR EL POPULATE - No funciona con strings
         // En su lugar, buscar los equipos manualmente
         const equiposInscritos = await Equipo.find({
@@ -103,7 +104,7 @@ class UpdateLigaService {
         }
 
         const clavesEquipos = liga.equipos_inscritos || [];
-        
+
         if (clavesEquipos.length === 0) {
             return [];
         }
@@ -116,9 +117,9 @@ class UpdateLigaService {
     }
 
 
-   /**
-     * Agrega UNA cancha a una liga (para interfaz móvil)
-     */
+    /**
+      * Agrega UNA cancha a una liga (para interfaz móvil)
+      */
     async agregarCancha(ligaId: string, canchaId: string) {
         const liga = await Liga.findById(ligaId);
         if (!liga) {
@@ -131,7 +132,7 @@ class UpdateLigaService {
         }
 
         // Verificar que la cancha existe y está activa
-        const cancha = await Cancha.findOne({ 
+        const cancha = await Cancha.findOne({
             _id: canchaId,
             estado: 'activa'
         }).populate('id_complejo');
@@ -145,7 +146,7 @@ class UpdateLigaService {
         const yaExiste = liga.canchas_previstas?.some(
             id => id.toString() === canchaObjectId.toString()
         );
-        
+
         if (yaExiste) {
             throw new Error('La cancha ya está agregada a esta liga');
         }
@@ -182,7 +183,7 @@ class UpdateLigaService {
         const objectIds = canchasIds.map(id => new mongoose.Types.ObjectId(id));
 
         // Verificar que las canchas existen y están activas
-        const canchas = await Cancha.find({ 
+        const canchas = await Cancha.find({
             _id: { $in: objectIds },
             estado: 'activa'
         }).populate('id_complejo');
@@ -191,13 +192,13 @@ class UpdateLigaService {
             throw new Error('No se encontraron canchas activas con los IDs proporcionados');
         }
 
-const idsEncontrados = canchas.map(c => (c._id as mongoose.Types.ObjectId).toString());
+        const idsEncontrados = canchas.map(c => (c._id as mongoose.Types.ObjectId).toString());
         const idsNoEncontrados = canchasIds.filter(id => !idsEncontrados.includes(id));
 
         // Evitar duplicados
         const canchasActuales = liga.canchas_previstas || [];
         const canchasActualesStr = canchasActuales.map(id => id.toString());
-        
+
         const canchasNuevas = objectIds.filter(
             id => !canchasActualesStr.includes(id.toString())
         );
@@ -276,7 +277,7 @@ const idsEncontrados = canchas.map(c => (c._id as mongoose.Types.ObjectId).toStr
         }
 
         const canchasIds = liga.canchas_previstas || [];
-        
+
         if (canchasIds.length === 0) {
             return [];
         }
@@ -284,10 +285,119 @@ const idsEncontrados = canchas.map(c => (c._id as mongoose.Types.ObjectId).toStr
         const canchas = await Cancha.find({
             _id: { $in: canchasIds }
         })
-        .populate('id_complejo')
-        .lean();
+            .populate('id_complejo')
+            .lean();
 
         return canchas;
+    }
+
+
+    async agregarCategorias(ligaId: string, codigosCategorias: string[]) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        // Buscar categorías por código y que estén activas
+        const categorias = await Categoria.find({
+            _id: { $in: codigosCategorias },
+            activa: true
+        });
+
+        if (categorias.length === 0) {
+            throw new Error('No se encontraron categorías activas con los códigos proporcionados');
+        }
+
+        const codigosEncontrados = categorias.map(c => c._id);
+        const idsEncontrados = categorias.map(c => c._id);
+
+        // Obtener las categorías actuales (como ObjectIds)
+        const categoriasActuales = (liga.categorias_permitidas || [])
+            .filter(id => id && id.toString().trim() !== '');
+
+        // Convertir a strings para comparar
+        const categoriasActualesStrings = categoriasActuales.map(id => id.toString());
+
+        // Filtrar las nuevas categorías (las que no están ya en la liga)
+        const categoriasNuevas = idsEncontrados.filter(
+            categoriaId => !categoriasActualesStrings.includes(categoriaId.toString())
+        );
+
+        if (categoriasNuevas.length === 0) {
+            throw new Error('Todas las categorías ya están permitidas en la liga');
+        }
+
+        // Agregar las nuevas categorías (ObjectIds)
+        liga.categorias_permitidas = [...categoriasActuales, ...categoriasNuevas];
+        await liga.save();
+
+        // Obtener detalles de las categorías permitidas
+        const categoriasPermitidas = await Categoria.find({
+            _id: { $in: liga.categorias_permitidas }
+        })
+            .sort({ orden: 1 })
+            .lean();
+
+        return {
+            liga: {
+                ...liga.toObject(),
+                categorias_detalle: categoriasPermitidas
+            },
+            categorias_agregadas: categoriasNuevas.length,
+            codigos_categorias_agregadas: categorias
+                .filter(c => categoriasNuevas.some(n => n.equals(c._id)))
+                .map(c => c.codigo_categoria)
+        };
+    }
+    async eliminarCategoria(ligaId: string, idCategoria: string) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        // Convertir string a ObjectId
+        const categoriaObjectId = new mongoose.Types.ObjectId(idCategoria);
+
+        const categoriasActuales = liga.categorias_permitidas || [];
+
+        // Buscar por ObjectId usando toString() para comparación
+        const index = categoriasActuales.findIndex(
+            categoriaId => categoriaId.toString() === categoriaObjectId.toString()
+        );
+
+        if (index === -1) {
+            throw new Error('La categoría no está permitida en esta liga');
+        }
+
+        // Filtrar comparando ObjectIds
+        liga.categorias_permitidas = categoriasActuales.filter(
+            categoriaId => !categoriaId.equals(categoriaObjectId)
+        );
+
+        await liga.save();
+
+        return liga;
+    }
+
+    async obtenerCategoriasPermitidas(ligaId: string) {
+        const liga = await Liga.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+
+        const codigosCategorias = liga.categorias_permitidas || [];
+
+        if (codigosCategorias.length === 0) {
+            return [];
+        }
+
+        const categorias = await Categoria.find({
+            codigo_categoria: { $in: codigosCategorias }
+        })
+            .sort({ orden: 1 })
+            .lean();
+
+        return categorias;
     }
 }
 export default new UpdateLigaService();

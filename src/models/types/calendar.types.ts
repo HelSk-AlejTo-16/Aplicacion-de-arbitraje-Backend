@@ -112,14 +112,14 @@ export interface IPartidoGenerado {
   // categoria: string; // Nombre de la categoría
   id_categoria?: string; // ID de la categoría
   fecha_programada: Date;
-  dia_jornada: number;
+  dia_jornada?: number;
   hora_inicio: string;
   hora_fin: string;
   id_cancha: Types.ObjectId;
   arbitro_principal: string;
-  orden_dia: number;
+  orden_dia?: number;
   turno: 'mañana' | 'tarde' | 'noche';
-  restricciones_cumplidas: {
+  restricciones_cumplidas?: {
     equipo_descanso_previo: boolean;
     arbitro_disponible: boolean;
     cancha_disponible: boolean;

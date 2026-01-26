@@ -84,8 +84,8 @@ export class CalendarController {
             jornadasGeneradas.forEach(jornada => {
                 jornada.categorias.forEach(categoria => {
                     const actual = partidosPorCategoria.get(categoria.id_categoria) || 0;
-                    partidosPorCategoria.set(categoria.id_categoria, actual + categoria.total_partidos);
-                    totalPartidos += categoria.total_partidos;
+                    partidosPorCategoria.set(categoria.id_categoria, actual + categoria.total_partidos!);
+                    totalPartidos += categoria.total_partidos!;
                 });
             });
             
@@ -129,6 +129,9 @@ export class CalendarController {
         try {
             const { jornadasGeneradas, idLiga, user } = req.body;
             const usuarioId = user?.id || req.headers['x-user-id'] || 'sistema';
+
+            console.log(jornadasGeneradas);
+                console.log(idLiga);
             
             if (!jornadasGeneradas || !idLiga) {
                 res.status(400).json({
@@ -148,6 +151,7 @@ export class CalendarController {
                     errores: validacion.errores,
                     advertencias: validacion.advertencias
                 });
+                console.log('No se puede guardar debido a errores de validación');
                 return;
             }
             
@@ -232,8 +236,8 @@ export class CalendarController {
             jornadasGeneradas.forEach(jornada => {
                 jornada.categorias.forEach(categoria => {
                     const actual = partidosPorCategoria.get(categoria.id_categoria) || 0;
-                    partidosPorCategoria.set(categoria.id_categoria, actual + categoria.total_partidos);
-                    totalPartidos += categoria.total_partidos;
+                    partidosPorCategoria.set(categoria.id_categoria, actual + categoria.total_partidos!);
+                    totalPartidos += categoria.total_partidos!;
                 });
             });
             
