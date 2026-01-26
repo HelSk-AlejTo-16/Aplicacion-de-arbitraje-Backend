@@ -46,10 +46,10 @@ class JornadaGeneratorService {
     async obtenerEquiposPorCategoria(liga) {
         const equiposPorCategoria = new Map();
         for (const categoria of liga.categorias_permitidas) {
-            const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoriaEnLiga(categoria, liga.equipos_inscritos, 7 // Mínimo 7 jugadores
+            const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoriaEnLiga(categoria.toString(), liga.equipos_inscritos, 7 // Mínimo 7 jugadores
             );
             const idsEquipos = equiposValidos.map(e => e.id_equipo); //Que hace esto
-            equiposPorCategoria.set(categoria, idsEquipos);
+            equiposPorCategoria.set(categoria.toString(), idsEquipos);
         }
         return equiposPorCategoria;
     }
@@ -285,11 +285,11 @@ class JornadaGeneratorService {
             // Validar equipos por categoría
             const partidosPorCategoria = new Map();
             for (const categoria of liga.categorias_permitidas) {
-                const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoria(categoria, liga.id_organizador, 7);
+                const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoria(categoria.toString(), liga.id_organizador, 7);
                 if (equiposValidos.length < 2) {
                     advertencias.push(`Categoría ${categoria}: solo ${equiposValidos.length} equipos con suficientes jugadores`);
                 }
-                partidosPorCategoria.set(categoria, Math.floor(equiposValidos.length / 2));
+                partidosPorCategoria.set(categoria.toString(), Math.floor(equiposValidos.length / 2));
             }
             // Validar recursos
             const canchas = await Cancha_1.default.find({

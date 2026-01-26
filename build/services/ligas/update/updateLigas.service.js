@@ -8,6 +8,7 @@ const Liga_1 = __importDefault(require("../../../models/BD/Liga"));
 const Equipo_1 = __importDefault(require("../../../models/BD/Equipo"));
 const Cancha_1 = __importDefault(require("../../../models/BD/Cancha"));
 const mongoose_1 = __importDefault(require("mongoose"));
+const Categoria_1 = __importDefault(require("../../../models/BD/Categoria"));
 class UpdateLigaService {
     /**
      * Agrega uno o varios equipos a una liga usando clave_organizacion
@@ -222,6 +223,85 @@ class UpdateLigaService {
             .populate('id_complejo')
             .lean();
         return canchas;
+    }
+    async agregarCategorias(ligaId, codigosCategorias) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        // Buscar categorías por código y que estén activas
+        const categorias = await Categoria_1.default.find({
+            _id: { $in: codigosCategorias },
+            activa: true
+        });
+        if (categorias.length === 0) {
+            throw new Error('No se encontraron categorías activas con los códigos proporcionados');
+        }
+        const codigosEncontrados = categorias.map(c => c._id);
+        const idsEncontrados = categorias.map(c => c._id);
+        // Obtener las categorías actuales (como ObjectIds)
+        const categoriasActuales = (liga.categorias_permitidas || [])
+            .filter(id => id && id.toString().trim() !== '');
+        // Convertir a strings para comparar
+        const categoriasActualesStrings = categoriasActuales.map(id => id.toString());
+        // Filtrar las nuevas categorías (las que no están ya en la liga)
+        const categoriasNuevas = idsEncontrados.filter(categoriaId => !categoriasActualesStrings.includes(categoriaId.toString()));
+        if (categoriasNuevas.length === 0) {
+            throw new Error('Todas las categorías ya están permitidas en la liga');
+        }
+        // Agregar las nuevas categorías (ObjectIds)
+        liga.categorias_permitidas = [...categoriasActuales, ...categoriasNuevas];
+        await liga.save();
+        // Obtener detalles de las categorías permitidas
+        const categoriasPermitidas = await Categoria_1.default.find({
+            _id: { $in: liga.categorias_permitidas }
+        })
+            .sort({ orden: 1 })
+            .lean();
+        return {
+            liga: {
+                ...liga.toObject(),
+                categorias_detalle: categoriasPermitidas
+            },
+            categorias_agregadas: categoriasNuevas.length,
+            codigos_categorias_agregadas: categorias
+                .filter(c => categoriasNuevas.some(n => n.equals(c._id)))
+                .map(c => c.codigo_categoria)
+        };
+    }
+    async eliminarCategoria(ligaId, idCategoria) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        // Convertir string a ObjectId
+        const categoriaObjectId = new mongoose_1.default.Types.ObjectId(idCategoria);
+        const categoriasActuales = liga.categorias_permitidas || [];
+        // Buscar por ObjectId usando toString() para comparación
+        const index = categoriasActuales.findIndex(categoriaId => categoriaId.toString() === categoriaObjectId.toString());
+        if (index === -1) {
+            throw new Error('La categoría no está permitida en esta liga');
+        }
+        // Filtrar comparando ObjectIds
+        liga.categorias_permitidas = categoriasActuales.filter(categoriaId => !categoriaId.equals(categoriaObjectId));
+        await liga.save();
+        return liga;
+    }
+    async obtenerCategoriasPermitidas(ligaId) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        const codigosCategorias = liga.categorias_permitidas || [];
+        if (codigosCategorias.length === 0) {
+            return [];
+        }
+        const categorias = await Categoria_1.default.find({
+            codigo_categoria: { $in: codigosCategorias }
+        })
+            .sort({ orden: 1 })
+            .lean();
+        return categorias;
     }
 }
 exports.default = new UpdateLigaService();

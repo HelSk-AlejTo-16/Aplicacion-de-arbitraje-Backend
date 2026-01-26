@@ -113,6 +113,8 @@ class CalendarController {
         try {
             const { jornadasGeneradas, idLiga, user } = req.body;
             const usuarioId = user?.id || req.headers['x-user-id'] || 'sistema';
+            console.log(jornadasGeneradas);
+            console.log(idLiga);
             if (!jornadasGeneradas || !idLiga) {
                 res.status(400).json({
                     success: false,
@@ -129,6 +131,7 @@ class CalendarController {
                     errores: validacion.errores,
                     advertencias: validacion.advertencias
                 });
+                console.log('No se puede guardar debido a errores de validación');
                 return;
             }
             // Guardar jornadas y partidos

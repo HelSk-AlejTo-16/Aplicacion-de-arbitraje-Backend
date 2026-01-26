@@ -8,7 +8,7 @@ export interface ICategoria extends Document {
   'SUB-13-M' | 'SUB-13-F' |
   'SUB-15-M' | 'SUB-15-F' |
   'SUB-17-M' | 'SUB-17-F' |
-  'LIBRE-M' | 'LIBRE-F' | 'VETERANOS-F' | 'VETERANOS-M';
+  'LIBRE-M' | 'LIBRE-F' | 'VETERANOS-F' | 'VETERANOS-M' ;
 
   configuracion_edad: {
     edad_minima: number;

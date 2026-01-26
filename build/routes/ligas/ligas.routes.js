@@ -22,6 +22,11 @@ class LigaRoutes {
         this.router.put('/:id/canchas', ligas_controller_1.LigaController.agregarCanchas);
         this.router.get('/:id/canchas', ligas_controller_1.LigaController.obtenerCanchasLiga);
         this.router.delete('/:id/canchas/:canchaId', ligas_controller_1.LigaController.eliminarCancha);
+        // Rutas para categorías
+        this.router.put('/:id/categorias', ligas_controller_1.LigaController.agregarCategorias);
+        this.router.get('/:id/categorias', ligas_controller_1.LigaController.obtenerCategoriasPermitidas);
+        this.router.delete('/:id/categorias/:idCategoria', ligas_controller_1.LigaController.eliminarCategoria);
+        this.router.post('/:id/categorias/eliminar', ligas_controller_1.LigaController.eliminarCategoriasArray);
     }
 }
 exports.default = new LigaRoutes().router;

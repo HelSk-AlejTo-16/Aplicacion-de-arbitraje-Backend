@@ -4,6 +4,7 @@ import getLigasService from '../../services/ligas/get/getLigas.service';
 import updateLigasService from '../../services/ligas/update/updateLigas.service';
 import getLigaComplementoService from '../../services/ligas/get/getComplementoLiga.service';
 import Liga from '../../models/BD/Liga';
+import mongoose from 'mongoose';
 
 export class LigaController {
     // POST: Crear liga vacía
@@ -350,7 +351,8 @@ export class LigaController {
         try {
             const { id } = req.params;
             const data = await getLigaComplementoService.obtenerDetalleComplementosLiga(id);
-            
+            console.log(data);
+            console.log("Hola");
             res.json(data); // Ya incluye la estructura IRespuestaGenerada
         } catch (error: any) {
             res.status(500).json({
@@ -360,4 +362,127 @@ export class LigaController {
             });
         }
     }
+
+    static async agregarCategorias(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const { categorias } = req.body;
+        console.log(categorias);
+
+        if (!Array.isArray(categorias) || categorias.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Debe proporcionar un array de códigos de categorías",
+                data: null
+            });
+        }
+
+        const data = await updateLigasService.agregarCategorias(id, categorias);
+
+        res.json({
+            success: true,
+            message: `${data.categorias_agregadas} categoría(s) agregada(s) correctamente`,
+            data: data.liga,
+            codigos_agregados: data.codigos_categorias_agregadas
+        });
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+            data: null
+        });
+    }
+}
+
+static async eliminarCategoria(req: Request, res: Response) {
+    try {
+        const { id, idCategoria } = req.params;
+        
+        // Validar que el ID sea válido
+        if (!mongoose.Types.ObjectId.isValid(idCategoria)) {
+            return res.status(400).json({
+                success: false,
+                message: "ID de categoría inválido",
+                data: null
+            });
+        }
+
+        const data = await updateLigasService.eliminarCategoria(id, idCategoria);
+
+        res.json({
+            success: true,
+            message: "Categoría eliminada de la liga correctamente",
+            data
+        });
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+            data: null
+        });
+    }
+}
+
+static async obtenerCategoriasPermitidas(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const data = await updateLigasService.obtenerCategoriasPermitidas(id);
+
+        res.json({
+            success: true,
+            message: "Categorías obtenidas correctamente",
+            data
+        });
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+            data: null
+        });
+    }
+}
+
+static async eliminarCategoriasArray(req: Request, res: Response) {
+    try {
+        const { id } = req.params;
+        const { categorias } = req.body;
+
+        if (!Array.isArray(categorias) || categorias.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Debe proporcionar un array de IDs de categorías",
+                data: null
+            });
+        }
+
+        // Validar que todos los IDs sean válidos
+        const idsInvalidos = categorias.filter(id => !mongoose.Types.ObjectId.isValid(id));
+        if (idsInvalidos.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: `IDs inválidos: ${idsInvalidos.join(', ')}`,
+                data: null
+            });
+        }
+
+        // Eliminar cada categoría
+        for (const categoriaId of categorias) {
+            await updateLigasService.eliminarCategoria(id, categoriaId);
+        }
+        
+        const ligaActualizada = await getLigasService.obtenerDetalleLiga(id);
+
+        res.json({
+            success: true,
+            message: "Categorías eliminadas de la liga correctamente",
+            data: ligaActualizada
+        });
+    } catch (error: any) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+            data: null
+        });
+    }
+}
 }

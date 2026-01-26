@@ -12,6 +12,7 @@ export interface IJornada extends Document {
     hora_inicio_default: string;
     hora_termino_default: string;
   };
+  fecha_actualizacion: Date;
   // partidos: {
   //   id_partido: Types.ObjectId;
   //   fecha_programada: Date;
@@ -53,6 +54,10 @@ const jornadaSchema = new Schema<IJornada>({
       type: String,
       required: true
     }
+  },
+  fecha_actualizacion: {
+    type: Date,
+    required: false
   },
   // partidos: [{
   //   id_partido: {

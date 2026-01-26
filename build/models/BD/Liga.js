@@ -89,7 +89,7 @@ const ligaSchema = new mongoose_1.Schema({
         reglamento_especial: String
     },
     categorias_permitidas: [{
-            type: String,
+            type: mongoose_1.Schema.Types.ObjectId,
             ref: 'categorias',
             required: true
         }],

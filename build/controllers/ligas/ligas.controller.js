@@ -9,6 +9,7 @@ const getLigas_service_1 = __importDefault(require("../../services/ligas/get/get
 const updateLigas_service_1 = __importDefault(require("../../services/ligas/update/updateLigas.service"));
 const getComplementoLiga_service_1 = __importDefault(require("../../services/ligas/get/getComplementoLiga.service"));
 const Liga_1 = __importDefault(require("../../models/BD/Liga"));
+const mongoose_1 = __importDefault(require("mongoose"));
 class LigaController {
     // POST: Crear liga vacía
     static async crearLiga(req, res) {
@@ -341,10 +342,123 @@ class LigaController {
         try {
             const { id } = req.params;
             const data = await getComplementoLiga_service_1.default.obtenerDetalleComplementosLiga(id);
+            console.log(data);
+            console.log("Hola");
             res.json(data); // Ya incluye la estructura IRespuestaGenerada
         }
         catch (error) {
             res.status(500).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async agregarCategorias(req, res) {
+        try {
+            const { id } = req.params;
+            const { categorias } = req.body;
+            console.log(categorias);
+            if (!Array.isArray(categorias) || categorias.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de códigos de categorías",
+                    data: null
+                });
+            }
+            const data = await updateLigas_service_1.default.agregarCategorias(id, categorias);
+            res.json({
+                success: true,
+                message: `${data.categorias_agregadas} categoría(s) agregada(s) correctamente`,
+                data: data.liga,
+                codigos_agregados: data.codigos_categorias_agregadas
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async eliminarCategoria(req, res) {
+        try {
+            const { id, idCategoria } = req.params;
+            // Validar que el ID sea válido
+            if (!mongoose_1.default.Types.ObjectId.isValid(idCategoria)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "ID de categoría inválido",
+                    data: null
+                });
+            }
+            const data = await updateLigas_service_1.default.eliminarCategoria(id, idCategoria);
+            res.json({
+                success: true,
+                message: "Categoría eliminada de la liga correctamente",
+                data
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async obtenerCategoriasPermitidas(req, res) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigas_service_1.default.obtenerCategoriasPermitidas(id);
+            res.json({
+                success: true,
+                message: "Categorías obtenidas correctamente",
+                data
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    static async eliminarCategoriasArray(req, res) {
+        try {
+            const { id } = req.params;
+            const { categorias } = req.body;
+            if (!Array.isArray(categorias) || categorias.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de IDs de categorías",
+                    data: null
+                });
+            }
+            // Validar que todos los IDs sean válidos
+            const idsInvalidos = categorias.filter(id => !mongoose_1.default.Types.ObjectId.isValid(id));
+            if (idsInvalidos.length > 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: `IDs inválidos: ${idsInvalidos.join(', ')}`,
+                    data: null
+                });
+            }
+            // Eliminar cada categoría
+            for (const categoriaId of categorias) {
+                await updateLigas_service_1.default.eliminarCategoria(id, categoriaId);
+            }
+            const ligaActualizada = await getLigas_service_1.default.obtenerDetalleLiga(id);
+            res.json({
+                success: true,
+                message: "Categorías eliminadas de la liga correctamente",
+                data: ligaActualizada
+            });
+        }
+        catch (error) {
+            res.status(400).json({
                 success: false,
                 message: error.message,
                 data: null

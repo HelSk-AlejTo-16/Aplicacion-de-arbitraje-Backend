@@ -26,6 +26,7 @@ const fileCleanup_middleware_1 = require("./middleware/BarrenderoQueBarre/fileCl
 const jugadorEquipo_routes_1 = __importDefault(require("./routes/jugadorequipo/jugadorEquipo.routes"));
 const complejo_routes_1 = __importDefault(require("./routes/canchas/complejo.routes"));
 const ligas_routes_1 = __importDefault(require("./routes/ligas/ligas.routes"));
+const jornadas_routes_1 = __importDefault(require("./routes/ligas/jornadas.routes"));
 const calendar_routes_1 = __importDefault(require("./routes/ligas/calendar.routes"));
 class Server {
     constructor() {
@@ -58,6 +59,7 @@ class Server {
         this.app.use('/api/jugadores-equipo/', jugadorEquipo_routes_1.default);
         this.app.use('/api/canchas/', complejo_routes_1.default);
         this.app.use('/api/ligas/', ligas_routes_1.default);
+        this.app.use('/api/jornadas/', jornadas_routes_1.default);
         this.app.use('/api/calendar/', calendar_routes_1.default);
     }
     async start() {
