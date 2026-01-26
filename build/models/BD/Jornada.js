@@ -67,6 +67,10 @@ const jornadaSchema = new mongoose_1.Schema({
             required: true
         }
     },
+    fecha_actualizacion: {
+        type: Date,
+        required: false
+    },
     // partidos: [{
     //   id_partido: {
     //     type: Schema.Types.ObjectId,

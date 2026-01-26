@@ -44,9 +44,9 @@ class CalendarSaverService {
                         },
                         estado: 'programada',
                         metadata: {
-                            total_dias: jornadaGen.metadata.total_dias,
-                            total_partidos: jornadaGen.metadata.total_partidos,
-                            total_categorias: jornadaGen.metadata.total_categorias,
+                            // total_dias: jornadaGen.metadata.total_dias ?? 0,
+                            // // total_partidos: jornadaGen.metadata.total_partidos ?? 0,
+                            // total_categorias: jornadaGen.metadata.total_categorias,
                             usuario_creacion: usuarioId,
                             fecha_creacion: new Date()
                         }
@@ -54,8 +54,6 @@ class CalendarSaverService {
                     const jornadaGuardada = await jornada.save({ session });
                     jornadasGuardadas.push(jornadaGuardada);
                     idsJornadas.push(jornadaGuardada._id.toString());
-                    console.log(`Jornada ${index + 1} guardada: ${jornadaGuardada._id}`);
-                    console.log(`  Categorías: ${jornadaGen.categorias.length}, Partidos totales: ${jornadaGen.metadata.total_partidos}`);
                     // Crear partidos de todas las categorías de esta jornada
                     let totalPartidosGuardados = 0;
                     for (const categoria of jornadaGen.categorias) {
@@ -93,8 +91,8 @@ class CalendarSaverService {
                         mensaje: `Error guardando jornada ${index + 1}: ${jornadaError.message}`,
                         datos: {
                             numero_jornada: jornadaGen.numero_jornada,
-                            total_categorias: jornadaGen.categorias.length,
-                            total_partidos: jornadaGen.metadata.total_partidos
+                            // total_categorias: jornadaGen.categorias.length,
+                            // total_partidos: jornadaGen.metadata.total_partidos
                         }
                     });
                     console.error(`Error en jornada ${index + 1}:`, jornadaError);
@@ -339,7 +337,7 @@ class CalendarSaverService {
             // NUEVO: Organizar por categorías
             categorias: jornada.categorias.map(categoria => ({
                 id_categoria: categoria.id_categoria,
-                total_partidos: categoria.total_partidos,
+                // total_partidos: categoria.total_partidos ?? 0,
                 equipos_participantes: categoria.equipos_participantes,
                 datos_partido: categoria.partidos.map((partido, index) => ({
                     partido_numero: index + 1,

@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const ligas_controller_1 = require("../../controllers/ligas/ligas.controller");
-const jornadas_controller_1 = require("../../controllers/ligas/jornadas/jornadas.controller");
 class LigaRoutes {
     constructor() {
         this.router = (0, express_1.Router)();
@@ -23,7 +22,6 @@ class LigaRoutes {
         this.router.put('/:id/canchas', ligas_controller_1.LigaController.agregarCanchas);
         this.router.get('/:id/canchas', ligas_controller_1.LigaController.obtenerCanchasLiga);
         this.router.delete('/:id/canchas/:canchaId', ligas_controller_1.LigaController.eliminarCancha);
-        this.router.get('/:idLiga/jornadas', jornadas_controller_1.JornadasController.obtenerJornadasConPartidos);
         // Rutas para categorías
         this.router.put('/:id/categorias', ligas_controller_1.LigaController.agregarCategorias);
         this.router.get('/:id/categorias', ligas_controller_1.LigaController.obtenerCategoriasPermitidas);

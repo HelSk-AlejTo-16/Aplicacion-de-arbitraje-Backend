@@ -896,7 +896,7 @@ export class JornadaGeneratorService {
     return `${fecha.getHours().toString().padStart(2, '0')}:${fecha.getMinutes().toString().padStart(2, '0')}`;
   }
 
-  private determinarTurno(horaInicio: string): 'mañana' | 'tarde' | 'noche' {
+  public determinarTurno(horaInicio: string): 'mañana' | 'tarde' | 'noche' {
     const hora = parseInt(horaInicio.split(':')[0]);
 
     if (hora < 12) return 'mañana';

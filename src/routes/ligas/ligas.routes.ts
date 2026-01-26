@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { LigaController } from '../../controllers/ligas/ligas.controller';
-import { JornadasController } from '../../controllers/ligas/jornadas/jornadas.controller';
 
 
 class LigaRoutes {
@@ -30,10 +29,6 @@ class LigaRoutes {
         this.router.put('/:id/canchas', LigaController.agregarCanchas);
         this.router.get('/:id/canchas', LigaController.obtenerCanchasLiga);
         this.router.delete('/:id/canchas/:canchaId', LigaController.eliminarCancha);
-
-        this.router.get('/:idLiga/jornadas', JornadasController.obtenerJornadasConPartidos);
-
-
 
         // Rutas para categorías
         this.router.put('/:id/categorias', LigaController.agregarCategorias);
