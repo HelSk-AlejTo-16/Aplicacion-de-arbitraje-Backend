@@ -17,7 +17,8 @@ class UsuarioRoutes {
         // Rutas específicas para mejor semántica
         this.router.post('/usuarios/organizador/registrar', auth_middleware_1.verificarTokenMiddleware, upload_middleware_1.uploadDocumentosOrganizador, formDataParser_middleware_1.parseFormDataToNested, createUsuario_controller_1.registrarOrganizador);
         this.router.post('/participantes/registrar', (0, auth_middleware_1.authRole)([auth_middleware_1.TipoUsuario.ORGANIZADOR, auth_middleware_1.TipoUsuario.ENTRENADOR]), upload_middleware_1.uploadDocumentosParticipante, formDataParser_middleware_1.parseFormDataToNested, createUsuario_controller_1.registrarParticipante);
-        this.router.post('/entrenadores/registrar', (0, auth_middleware_1.authRole)([auth_middleware_1.TipoUsuario.ORGANIZADOR]), upload_middleware_1.uploadDocumentosEntrenador, formDataParser_middleware_1.parseFormDataToNested, createUsuario_controller_1.registrarEntrenador);
+        this.router.post('/usuarios/entrenador/registrar', (0, auth_middleware_1.authRole)([auth_middleware_1.TipoUsuario.ORGANIZADOR]), upload_middleware_1.uploadDocumentosEntrenador, formDataParser_middleware_1.parseFormDataToNested, createUsuario_controller_1.registrarEntrenador);
+        this.router.post('/usuarios/arbitro/registrar', ...(0, auth_middleware_1.authRole)([auth_middleware_1.TipoUsuario.ORGANIZADOR]), upload_middleware_1.uploadDocumentosArbitro, formDataParser_middleware_1.parseFormDataToNested, createUsuario_controller_1.registrarArbitro);
         this.router.post('/usuarios/observador/registrar', (0, auth_middleware_1.authRole)([auth_middleware_1.TipoUsuario.ORGANIZADOR, auth_middleware_1.TipoUsuario.ENTRENADOR]), upload_middleware_1.uploadDocumentosObservador, createUsuario_controller_1.registrarObservador);
     }
 }
