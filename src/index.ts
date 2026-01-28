@@ -26,6 +26,8 @@ import ligasRoutes from './routes/ligas/ligas.routes';
 import jornadaRoutes from './routes/ligas/jornadas.routes';
 import calendarRoutes from './routes/ligas/calendar.routes';
 import { Entrenador } from './models/user_models/usuarios/Entrenador.model';
+import partidoRoutes from './routes/partidos/partidos.arbitro.routes';
+
 class Server {
 
     public app: Application;
@@ -65,6 +67,7 @@ class Server {
         this.app.use('/api/ligas/', ligasRoutes);
         this.app.use('/api/jornadas/', jornadaRoutes);
         this.app.use('/api/calendar/', calendarRoutes);
+        this.app.use('/api/partidos/', partidoRoutes);
 
     }
 

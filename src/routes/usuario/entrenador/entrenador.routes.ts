@@ -6,7 +6,7 @@ import {
    
 } from '../../../middleware/auth/auth.middleware';
 import { registrarEntrenador } from '../../../controllers/usuario/create/createUsuario.controller';
-
+import { uploadDocumentosArbitro } from '../../../middleware/upload/upload.middleware';
 import {
     obtenerPorId,
     obtenerTodosLosEntrenadores,
@@ -15,6 +15,7 @@ import {
     obtenerPorClaveOrganizacionPaginado,
     obtenerPorClaveOrganizacion
 } from '../../../controllers/usuario/entrenador/obtenerEntrenador.controller';
+import { parseFormDataToNested } from '../../../middleware/formDataParser.middleware.ts/formDataParser.middleware';
 
 class EntrenadorRoutes {
     public router: Router = Router();
@@ -26,7 +27,7 @@ class EntrenadorRoutes {
     config(): void {
 
         // Actualizar arbitro existente (por ID)
-        this.router.put('/entrenadores/:id',  actualizarEntrenador);//
+        this.router.put('/entrenadores/:id',uploadDocumentosArbitro,  actualizarEntrenador);//
 
         //Rutas Get
         this.router.get('/entrenadores', obtenerTodosLosEntrenadores);
