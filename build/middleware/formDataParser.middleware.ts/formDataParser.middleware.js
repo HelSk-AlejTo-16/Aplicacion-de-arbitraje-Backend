@@ -6,6 +6,8 @@ exports.parseFormDataToNested = void 0;
  * Ejemplo: "datos_personales.nombre" -> { datos_personales: { nombre: "..." } }
  */
 const parseFormDataToNested = (req, res, next) => {
+    console.log("Parse de chava");
+    console.log(req.body);
     if (!req.body) {
         return next();
     }

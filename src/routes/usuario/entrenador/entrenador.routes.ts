@@ -31,7 +31,7 @@ class EntrenadorRoutes {
         //Rutas Get
         this.router.get('/entrenadores', obtenerTodosLosEntrenadores);
         this.router.get('/entrenadores/:id',  obtenerPorId);
-        this.router.post('/entrenadores/registrar',  registrarEntrenador);
+        // this.router.post('/entrenadores/registrar',  registrarEntrenador);
         this.router.get('/entrenadores/clave/:clave_organizacion/paginado',  obtenerPorClaveOrganizacionPaginado);
         this.router.get('/entrenadores/clave/:clave_organizacion',  obtenerPorClaveOrganizacion);
         this.router.get('/entrenadores/verificar-correo/:correo', obtenerPorCorreo);
