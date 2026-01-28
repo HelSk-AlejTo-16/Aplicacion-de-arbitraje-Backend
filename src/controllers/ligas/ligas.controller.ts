@@ -243,7 +243,7 @@ export class LigaController {
             res.status(500).json({ success: false, message: error.message });
         }
     }
-     static async agregarCancha(req: Request, res: Response) {
+    static async agregarCancha(req: Request, res: Response) {
         try {
             const { id } = req.params;
             const { cancha_id } = req.body; // ID de MongoDB
@@ -257,7 +257,7 @@ export class LigaController {
             }
 
             const data = await updateLigasService.agregarCancha(id, cancha_id);
-            
+
             res.json({
                 success: true,
                 message: "Cancha agregada correctamente",
@@ -287,14 +287,14 @@ export class LigaController {
             }
 
             const data = await updateLigasService.agregarCanchas(id, canchas);
-            
+
             res.json({
                 success: true,
                 message: `${data.canchas_agregadas} cancha(s) agregada(s) correctamente`,
                 data: data.liga,
                 canchas_ya_agregadas: data.canchas_ya_agregadas,
-                canchas_no_encontradas: data.canchas_no_encontradas?.length > 0 
-                    ? data.canchas_no_encontradas 
+                canchas_no_encontradas: data.canchas_no_encontradas?.length > 0
+                    ? data.canchas_no_encontradas
                     : undefined
             });
         } catch (error: any) {
@@ -311,7 +311,7 @@ export class LigaController {
         try {
             const { id, canchaId } = req.params;
             const data = await updateLigasService.eliminarCancha(id, canchaId);
-            
+
             res.json({
                 success: true,
                 message: "Cancha eliminada de la liga correctamente",
@@ -331,7 +331,7 @@ export class LigaController {
         try {
             const { id } = req.params;
             const data = await updateLigasService.obtenerCanchasLiga(id);
-            
+
             res.json({
                 success: true,
                 message: "Canchas obtenidas correctamente",
@@ -345,14 +345,14 @@ export class LigaController {
             });
         }
     }
- // GET: Obtener detalles completos de una liga (categorías con equipos, árbitros, canchas)
-    
-        static async detalleComplementosLiga(req: Request, res: Response) {
+    // GET: Obtener detalles completos de una liga (categorías con equipos, árbitros, canchas)
+
+    static async detalleComplementosLiga(req: Request, res: Response) {
         try {
             const { id } = req.params;
             const data = await getLigaComplementoService.obtenerDetalleComplementosLiga(id);
-            console.log(data);
-            console.log("Hola");
+            console.log(data.data.categorias);
+
             res.json(data); // Ya incluye la estructura IRespuestaGenerada
         } catch (error: any) {
             res.status(500).json({
@@ -364,125 +364,237 @@ export class LigaController {
     }
 
     static async agregarCategorias(req: Request, res: Response) {
-    try {
-        const { id } = req.params;
-        const { categorias } = req.body;
-        console.log(categorias);
+        try {
+            const { id } = req.params;
+            const { categorias } = req.body;
+            console.log(categorias);
 
-        if (!Array.isArray(categorias) || categorias.length === 0) {
-            return res.status(400).json({
+            if (!Array.isArray(categorias) || categorias.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de códigos de categorías",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.agregarCategorias(id, categorias);
+
+            res.json({
+                success: true,
+                message: `${data.categorias_agregadas} categoría(s) agregada(s) correctamente`,
+                data: data.liga,
+                codigos_agregados: data.codigos_categorias_agregadas
+            });
+        } catch (error: any) {
+            res.status(400).json({
                 success: false,
-                message: "Debe proporcionar un array de códigos de categorías",
+                message: error.message,
                 data: null
             });
         }
-
-        const data = await updateLigasService.agregarCategorias(id, categorias);
-
-        res.json({
-            success: true,
-            message: `${data.categorias_agregadas} categoría(s) agregada(s) correctamente`,
-            data: data.liga,
-            codigos_agregados: data.codigos_categorias_agregadas
-        });
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-            data: null
-        });
     }
-}
 
-static async eliminarCategoria(req: Request, res: Response) {
-    try {
-        const { id, idCategoria } = req.params;
-        
-        // Validar que el ID sea válido
-        if (!mongoose.Types.ObjectId.isValid(idCategoria)) {
-            return res.status(400).json({
+    static async eliminarCategoria(req: Request, res: Response) {
+        try {
+            const { id, idCategoria } = req.params;
+
+            // Validar que el ID sea válido
+            if (!mongoose.Types.ObjectId.isValid(idCategoria)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "ID de categoría inválido",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.eliminarCategoria(id, idCategoria);
+
+            res.json({
+                success: true,
+                message: "Categoría eliminada de la liga correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
                 success: false,
-                message: "ID de categoría inválido",
+                message: error.message,
                 data: null
             });
         }
-
-        const data = await updateLigasService.eliminarCategoria(id, idCategoria);
-
-        res.json({
-            success: true,
-            message: "Categoría eliminada de la liga correctamente",
-            data
-        });
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-            data: null
-        });
     }
-}
 
-static async obtenerCategoriasPermitidas(req: Request, res: Response) {
-    try {
-        const { id } = req.params;
-        const data = await updateLigasService.obtenerCategoriasPermitidas(id);
+    static async obtenerCategoriasPermitidas(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigasService.obtenerCategoriasPermitidas(id);
 
-        res.json({
-            success: true,
-            message: "Categorías obtenidas correctamente",
-            data
-        });
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-            data: null
-        });
-    }
-}
-
-static async eliminarCategoriasArray(req: Request, res: Response) {
-    try {
-        const { id } = req.params;
-        const { categorias } = req.body;
-
-        if (!Array.isArray(categorias) || categorias.length === 0) {
-            return res.status(400).json({
+            res.json({
+                success: true,
+                message: "Categorías obtenidas correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
                 success: false,
-                message: "Debe proporcionar un array de IDs de categorías",
+                message: error.message,
                 data: null
             });
         }
+    }
 
-        // Validar que todos los IDs sean válidos
-        const idsInvalidos = categorias.filter(id => !mongoose.Types.ObjectId.isValid(id));
-        if (idsInvalidos.length > 0) {
-            return res.status(400).json({
+    static async eliminarCategoriasArray(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { categorias } = req.body;
+
+            if (!Array.isArray(categorias) || categorias.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de IDs de categorías",
+                    data: null
+                });
+            }
+
+            // Validar que todos los IDs sean válidos
+            const idsInvalidos = categorias.filter(id => !mongoose.Types.ObjectId.isValid(id));
+            if (idsInvalidos.length > 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: `IDs inválidos: ${idsInvalidos.join(', ')}`,
+                    data: null
+                });
+            }
+
+            // Eliminar cada categoría
+            for (const categoriaId of categorias) {
+                await updateLigasService.eliminarCategoria(id, categoriaId);
+            }
+
+            const ligaActualizada = await getLigasService.obtenerDetalleLiga(id);
+
+            res.json({
+                success: true,
+                message: "Categorías eliminadas de la liga correctamente",
+                data: ligaActualizada
+            });
+        } catch (error: any) {
+            res.status(400).json({
                 success: false,
-                message: `IDs inválidos: ${idsInvalidos.join(', ')}`,
+                message: error.message,
                 data: null
             });
         }
-
-        // Eliminar cada categoría
-        for (const categoriaId of categorias) {
-            await updateLigasService.eliminarCategoria(id, categoriaId);
-        }
-        
-        const ligaActualizada = await getLigasService.obtenerDetalleLiga(id);
-
-        res.json({
-            success: true,
-            message: "Categorías eliminadas de la liga correctamente",
-            data: ligaActualizada
-        });
-    } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-            data: null
-        });
     }
-}
+
+    // Añade estos métodos a tu clase LigaController
+
+    // POST: Agregar árbitros a una liga
+    static async agregarArbitros(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { arbitros } = req.body; // Array de clave_organizacion de árbitros
+
+            if (!Array.isArray(arbitros) || arbitros.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de claves de árbitros (clave_organizacion)",
+                    data: null
+                });
+            }
+
+            const data = await updateLigasService.agregarArbitros(id, arbitros);
+
+            res.json({
+                success: true,
+                message: `${data.arbitros_agregados} árbitro(s) agregado(s) correctamente`,
+                data: data.liga,
+                arbitros_no_encontrados: data.arbitros_no_encontrados?.length > 0
+                    ? data.arbitros_no_encontrados
+                    : undefined,
+                arbitros_ya_inscritos: data.arbitros_ya_inscritos && data.arbitros_ya_inscritos.length > 0
+                    ? data.arbitros_ya_inscritos
+                    : undefined
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // DELETE: Eliminar un árbitro de una liga
+    static async eliminarArbitro(req: Request, res: Response) {
+        try {
+            const { id, claveArbitro } = req.params;
+            const data = await updateLigasService.eliminarArbitro(id, claveArbitro);
+
+            res.json({
+                success: true,
+                message: "Árbitro eliminado de la liga correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // DELETE: Eliminar múltiples árbitros de una liga
+    static async eliminarArbitrosArray(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const { arbitros } = req.body;
+
+            if (!Array.isArray(arbitros) || arbitros.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de claves de árbitros",
+                    data: null
+                });
+            }
+
+            for (const arbitroClave of arbitros) {
+                await updateLigasService.eliminarArbitro(id, arbitroClave);
+            }
+
+            const ligaActualizada = await getLigasService.obtenerDetalleLiga(id);
+
+            res.json({
+                success: true,
+                message: "Árbitros eliminados de la liga correctamente",
+                data: ligaActualizada
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+
+    // GET: Obtener árbitros inscritos en una liga
+    static async obtenerArbitrosInscritos(req: Request, res: Response) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigasService.obtenerArbitrosInscritos(id);
+
+            res.json({
+                success: true,
+                message: "Árbitros obtenidos correctamente",
+                data
+            });
+        } catch (error: any) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
 }

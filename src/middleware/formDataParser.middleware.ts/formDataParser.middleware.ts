@@ -5,6 +5,8 @@ import { Request, Response, NextFunction } from 'express';
  * Ejemplo: "datos_personales.nombre" -> { datos_personales: { nombre: "..." } }
  */
 export const parseFormDataToNested = (req: Request, res: Response, next: NextFunction) => {
+  console.log("Parse de chava");
+  console.log(req.body);
   if (!req.body) {
     return next();
   }

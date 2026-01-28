@@ -134,7 +134,7 @@ const registrarOrganizador = async (req, res) => {
                 curp: encontrarValor(['datos_personales.curp', 'curp']),
                 correo: encontrarValor(['datos_personales.correo', 'correo']),
                 telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
-                sexo: encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']) || 'M',
+                sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
                 foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
                 lugar_nacimiento: encontrarValor([
                     'datos_personales.lugar_nacimiento',
@@ -302,7 +302,7 @@ const registrarObservador = async (req, res) => {
                 curp: encontrarValor(['datos_personales.curp', 'curp']),
                 correo: encontrarValor(['datos_personales.correo', 'correo']),
                 telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
-                sexo: sexoFinal,
+                sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
                 // 📸 ASIGNACIÓN DE FOTO
                 foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
                 // Contraseña (Opcional, si viene en el form)
@@ -441,7 +441,7 @@ const registrarParticipante = async (req, res) => {
         // 🎯 ESTRUCTURA CORRECTA: Sacamos documentos, datos_tutor y categoria a nivel raíz
         req.body = {
             tipo: 'participante',
-            sexo: sexoFinal,
+            sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
             clave_organizacion: encontrarValor(['clave_organizacion']) || '',
             datos_personales: {
                 nombre: encontrarValor(['datos_personales.nombre', 'nombre']),
@@ -451,7 +451,7 @@ const registrarParticipante = async (req, res) => {
                 curp: encontrarValor(['datos_personales.curp', 'curp']),
                 correo: encontrarValor(['datos_personales.correo', 'correo']),
                 telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
-                sexo: sexoFinal,
+                sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
                 lugar_nacimiento: encontrarValor(['datos_personales.lugar_nacimiento', 'lugar_nacimiento', 'municipio']),
                 // Foto: Archivo > URL en JSON > Placeholder
                 foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || 'base64_placeholder',
@@ -519,37 +519,40 @@ const registrarEntrenador = async (req, res) => {
     console.log('  - req.usuario:', req.usuario);
     console.log('  - Headers:', req.headers.authorization);
     try {
-        console.log('🟢 Entrenador - Inicio de Registro');
-        console.log('🔥 INPUT RAW (Multer):', JSON.stringify(req.body, null, 2));
-        console.log('🕵️ DEBUG AUTH:', {
-            user: req.user,
-            usuario: req.usuario,
-            headers: req.headers.authorization
-        });
+        // console.log('🟢 Entrenador - Inicio de Registro');
+        // console.log('🔥 INPUT RAW (Multer):', JSON.stringify(req.body, null, 2));
+        // console.log('🕵️ DEBUG AUTH:', {
+        //   user: (req as any).user,
+        //   usuario: (req as any).usuario,
+        //   headers: req.headers.authorization
+        // });
         // -----------------------------------------------------------------------
         // 🔥 PASO CRÍTICO 1: OBTENER EL ID DEL ORGANIZADOR LOGUEADO
         // -----------------------------------------------------------------------
         // Esto asume que tu middleware 'requireOrganizador' agrega el usuario a req
         // 1. OBTENER EL USUARIO LOGUEADO
-        const organizadorLogueado = req.usuario || req.user;
-        // 👇 CORRECCIÓN AQUÍ:
-        // Validamos que exista el usuario y que tenga su clave de organización
-        if (!organizadorLogueado || !organizadorLogueado.clave_organizacion) {
-            console.log('❌ Fallo Auth: Usuario no encontrado o sin clave_organizacion');
-            res.status(401).json({
-                success: false,
-                message: 'No se pudo identificar la organización del usuario logueado.'
-            });
-            return;
-        }
+        // const organizadorLogueado = (req as any).usuario || (req as any).user;
+        // // 👇 CORRECCIÓN AQUÍ:
+        // // Validamos que exista el usuario y que tenga su clave de organización
+        // if (!organizadorLogueado || !organizadorLogueado.clave_organizacion) {
+        //   console.log('❌ Fallo Auth: Usuario no encontrado o sin clave_organizacion');
+        //   res.status(401).json({
+        //     success: false,
+        //     message: 'No se pudo identificar la organización del usuario logueado.'
+        //   });
+        //   return;
+        // }
         // 👇 CORRECCIÓN AQUÍ: Usamos la propiedad que SÍ existe en el token
-        const idOrganizador = organizadorLogueado.clave_organizacion;
-        console.log('🆔 ID Organizador detectado:', idOrganizador);
-        console.log('🆔 ID Organizador detectado (Clave Organización):', idOrganizador);
+        // const idOrganizador = .clave_organizacion;
+        // console.log('🆔 ID Organizador detectado:', idOrganizador);
+        // console.log('🆔 ID Organizador detectado (Clave Organización):', idOrganizador);
         // -----------------------------------------------------------------------
         // 0. DIAGNÓSTICO DE ENTRADA (Manejo de FormData/JSON String)
         // -----------------------------------------------------------------------
+        console.log("Hola");
+        console.log(req.body);
         let body = JSON.parse(JSON.stringify(req.body));
+        console.log("Hola");
         // Si envías un JSON stringificado en el campo 'datos' (opcional)
         if (body.datos && typeof body.datos === 'string') {
             try {
@@ -561,6 +564,7 @@ const registrarEntrenador = async (req, res) => {
                 console.error('⚠️ Error parseando el campo "datos"', e);
             }
         }
+        console.log("Adios");
         // -----------------------------------------------------------------------
         // 1. LÓGICA DE FIREBASE STORAGE (Subida de Foto)
         // -----------------------------------------------------------------------
@@ -622,10 +626,11 @@ const registrarEntrenador = async (req, res) => {
             'lugar_residencia.cp',
             'cp'
         ]);
+        console.log(req.body);
         req.body = {
             tipo: 'entrenador',
             // 🔥 PASO CRÍTICO 2: ASIGNAR LA CLAVE DE ORGANIZACIÓN
-            clave_organizacion: idOrganizador,
+            clave_organizacion: encontrarValor(['clave_organizacion', 'clave_organizacion']),
             datos_personales: {
                 nombre: encontrarValor(['datos_personales.nombre', 'nombre']),
                 apellido_p: encontrarValor(['datos_personales.apellido_p', 'apellido_paterno', 'apellido_p']),
@@ -634,7 +639,7 @@ const registrarEntrenador = async (req, res) => {
                 curp: encontrarValor(['datos_personales.curp', 'curp']),
                 correo: encontrarValor(['datos_personales.correo', 'correo']),
                 telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
-                sexo: sexoFinal,
+                sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
                 // 📸 ASIGNACIÓN DE FOTO
                 foto: urlFotoPerfil || encontrarValor(['datos_personales.foto', 'foto']) || '',
                 // Contraseña (Opcional, si viene en el form)

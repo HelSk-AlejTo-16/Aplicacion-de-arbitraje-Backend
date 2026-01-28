@@ -38,7 +38,7 @@ interface JwtPayload {
 }
 
 class LoginService {
-  private readonly ACCESS_TOKEN_EXPIRES = '15m'; // 15 minutos
+  private readonly ACCESS_TOKEN_EXPIRES = '120m'; // 15 minutos
   private readonly REFRESH_TOKEN_EXPIRES = '7d'; // 7 días
   private readonly REFRESH_TOKEN_TTL_DAYS = 7;
 

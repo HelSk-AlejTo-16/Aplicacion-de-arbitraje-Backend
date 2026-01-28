@@ -12,7 +12,7 @@ const RefreshToken_model_1 = __importDefault(require("../../models/BD/RefreshTok
 const UsuarioFactory_factory_1 = require("../../factories/user_factory/UsuarioFactory.factory");
 class LoginService {
     constructor() {
-        this.ACCESS_TOKEN_EXPIRES = '15m'; // 15 minutos
+        this.ACCESS_TOKEN_EXPIRES = '120m'; // 15 minutos
         this.REFRESH_TOKEN_EXPIRES = '7d'; // 7 días
         this.REFRESH_TOKEN_TTL_DAYS = 7;
     }

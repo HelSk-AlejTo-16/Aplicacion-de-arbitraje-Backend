@@ -12,7 +12,7 @@ import Equipo from '../../../models/BD/Equipo';
 import Jornada from '../../../models/BD/Jornada';
 import Partido from '../../../models/BD/Partido';
 import Categoria from '../../../models/BD/Categoria';
-import CategoriaService  from '../../categoria/get/getCategoria.service';
+import CategoriaService from '../../categoria/get/getCategoria.service';
 
 export class CalendarSaverService {
 
@@ -43,10 +43,18 @@ export class CalendarSaverService {
           // Obtener todos los partidos de todas las categorías en esta jornada
           const todosPartidos = this.obtenerTodosPartidosDeJornada(jornadaGen);
 
+          const jornadasBD = await Jornada.find({ id_liga: idLiga });
+          var numeroJornada = 1;
+          if (jornadasBD.length != 0) {
+            numeroJornada = jornadasBD.length + jornadaGen.numero_jornada;
+          } else {
+            var numeroJornada = jornadaGen.numero_jornada;
+          }
+
           // Crear jornada
           const jornada = new Jornada({
             id_liga: idLiga,
-            numero_jornada: jornadaGen.numero_jornada,
+            numero_jornada: numeroJornada,
             nombre_jornada: jornadaGen.nombre_jornada,
             fechas: {
               inicio: jornadaGen.fechas.inicio,
@@ -73,6 +81,7 @@ export class CalendarSaverService {
 
           for (const categoria of jornadaGen.categorias) {
             console.log(`  Procesando categoría: ${categoria.id_categoria} (${categoria.partidos.length} partidos)`);
+            console.log("Id Jornada" + jornadaGuardada._id);
 
             for (const [pIndex, partidoGen] of categoria.partidos.entries()) {
               try {
@@ -346,8 +355,8 @@ export class CalendarSaverService {
   /**
    * Genera un código único para el partido
    */
-  private async  generarCodigoUnico(idLiga: string, partidoGen: IPartidoGenerado): Promise<string> {
-    const categoria =  await CategoriaService.obtenerPorId(partidoGen.id_categoria!);
+  private async generarCodigoUnico(idLiga: string, partidoGen: IPartidoGenerado): Promise<string> {
+    const categoria = await CategoriaService.obtenerPorId(partidoGen.id_categoria!);
 
     const fecha = new Date(partidoGen.fecha_programada);
     const fechaStr = fecha.toISOString().split('T')[0].replace(/-/g, '');
@@ -393,7 +402,7 @@ export class CalendarSaverService {
    * Genera hash de validación para el partido
    */
   private async generarHashValidacion(partidoGen: IPartidoGenerado): Promise<string> {
-   const categoria =  await CategoriaService.obtenerPorId(partidoGen.id_categoria!);
+    const categoria = await CategoriaService.obtenerPorId(partidoGen.id_categoria!);
     const data = `${partidoGen.equipo_local}-${partidoGen.equipo_visitante}-${categoria?.nombre_categoria}-${partidoGen.fecha_programada}-${partidoGen.hora_inicio}`;
     // Implementar hash real (SHA-256) en producción
     return Buffer.from(data).toString('base64').substring(0, 32);
@@ -461,15 +470,15 @@ export class CalendarSaverService {
       }
 
       // Verificar que no haya jornadas duplicadas
-      const jornadasExistentes = await Jornada.find({
-        id_liga: idLiga,
-        numero_jornada: { $in: jornadasGeneradas.map(j => j.numero_jornada) }
-      });
+      // const jornadasExistentes = await Jornada.find({
+      //   id_liga: idLiga,
+      //   numero_jornada: { $in: jornadasGeneradas.map(j => j.numero_jornada) }
+      // });
 
-      if (jornadasExistentes.length > 0) {
-        const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
-        errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
-      }
+      // if (jornadasExistentes.length > 0) {
+      //   const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
+      //   errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
+      // }
 
       // Verificar conflictos de horarios por categoría
       const conflictos = await this.buscarConflictosHorariosPorCategoria(jornadasGeneradas, idLiga);

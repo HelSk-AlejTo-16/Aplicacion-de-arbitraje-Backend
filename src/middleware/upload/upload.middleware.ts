@@ -2,7 +2,8 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { Request } from 'express';
+import { Request, Response, NextFunction } from 'express';
+
 
 // Crear carpeta si no existe
 const uploadDir = 'uploads/documentos/participantes';
@@ -53,22 +54,34 @@ export const uploadDocumentosParticipante = multer({
   { name: 'ine_tutor', maxCount: 1 },
   { name: 'acta_nacimiento', maxCount: 1 },
   { name: 'boleta_calificacion', maxCount: 1 },
-  { name: 'RUA', maxCount: 1 },
+  { name: 'rua', maxCount: 1 },
   { name: 'ine', maxCount: 1 }
 ]);
 
-export const uploadDocumentosEntrenador = multer({
+// Configuración base de Multer
+const uploadLol = multer({
   storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB máximo por archivo
-  },
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: fileFilter
 }).fields([
-  { name: 'foto', maxCount:1},
-  // { name: 'documento_certificacion', maxCount: 1 },
-  
+  { name: 'foto', maxCount: 1 },
 ]);
 
+export const uploadDocumentosEntrenador = (req: Request, res: Response, next: NextFunction) => {
+  uploadLol(req, res, (err: any) => {
+    if (err) {
+      console.error("❌ Error de Multer en Entrenador:", err);
+      return res.status(400).json({ success: false, message: err.message });
+    }
+
+    // DEBUG: Verificar si Multer llenó el body
+    console.log("✅ Multer finalizado");
+    console.log("Contenido de req.body tras Multer:", req.body);
+    console.log("Archivos recibidos:", req.files);
+
+    next(); // Ahora sí pasamos al parser y luego al controller
+  });
+};
 
 export const uploadDocumentosObservador = multer({
   storage: storage,
