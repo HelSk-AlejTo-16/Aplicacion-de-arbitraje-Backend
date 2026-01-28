@@ -6,19 +6,19 @@ import { StringifyOptions } from 'querystring';
 // Interfaces
 // ------------------------------------------------------------
 
-interface IJugadorPartido {
-  id_jugador: Types.ObjectId;
-  nombre_completo: string;
-  numero_camiseta: number;
-  posicion: string;
-  es_titular: boolean;
-  capitán: boolean;
-  estadisticas: {
-    goles: number;
-    asistencias: number;
-    minutos_jugados: number;
-  };
-}
+// interface IJugadorPartido {
+//   id_jugador: Types.ObjectId;
+//   nombre_completo: string;
+//   numero_camiseta: number;
+//   posicion: string;
+//   es_titular: boolean;
+//   capitán: boolean;
+//   estadisticas: {
+//     goles: number;
+//     asistencias: number;
+//     minutos_jugados: number;
+//   };
+// }
 
 interface IEventoPartido {
   tipo: 'gol' | 'tarjeta_amarilla' | 'tarjeta_roja' | 'cambio' | 'falta' | 'tiro' | 'penal' | 'incidencia' | 'otro';
@@ -63,8 +63,8 @@ interface IEventoPartido {
 interface IEquipoPartido {
   id_equipo: Types.ObjectId;
   nombre: string;
-  alineacion_titular: IJugadorPartido[];
-  suplentes: IJugadorPartido[];
+  // alineacion_titular: IJugadorPartido[];
+  // suplentes: IJugadorPartido[];
 }
 
 interface ISancionPosterior {
@@ -176,55 +176,55 @@ export interface IPartido extends Document {
 // Schemas
 // ------------------------------------------------------------
 
-const JugadorPartidoSchema = new Schema<IJugadorPartido>({
-  id_jugador: {
-    type: Schema.Types.ObjectId,
-    ref: 'Participante',
-    required: true
-  },
-  nombre_completo: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  numero_camiseta: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 99
-  },
-  posicion: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  es_titular: {
-    type: Boolean,
-    required: true,
-    default: false
-  },
-  capitán: {
-    type: Boolean,
-    default: false
-  },
-  estadisticas: {
-    goles: {
-      type: Number,
-      default: 0,
-      min: 0
-    },
-    asistencias: {
-      type: Number,
-      default: 0,
-      min: 0
-    },
-    minutos_jugados: {
-      type: Number,
-      default: 0,
-      min: 0
-    }
-  }
-}, { _id: false });
+// const JugadorPartidoSchema = new Schema<IJugadorPartido>({
+//   id_jugador: {
+//     type: Schema.Types.ObjectId,
+//     ref: 'Participante',
+//     required: true
+//   },
+//   nombre_completo: {
+//     type: String,
+//     required: true,
+//     trim: true
+//   },
+//   numero_camiseta: {
+//     type: Number,
+//     required: true,
+//     min: 1,
+//     max: 99
+//   },
+//   posicion: {
+//     type: String,
+//     required: true,
+//     trim: true
+//   },
+//   es_titular: {
+//     type: Boolean,
+//     required: true,
+//     default: false
+//   },
+//   capitán: {
+//     type: Boolean,
+//     default: false
+//   },
+//   estadisticas: {
+//     goles: {
+//       type: Number,
+//       default: 0,
+//       min: 0
+//     },
+//     asistencias: {
+//       type: Number,
+//       default: 0,
+//       min: 0
+//     },
+//     minutos_jugados: {
+//       type: Number,
+//       default: 0,
+//       min: 0
+//     }
+//   }
+// }, { _id: false });
 
 const EventoPartidoSchema = new Schema<IEventoPartido>({
   tipo: {
@@ -283,8 +283,8 @@ const EquipoPartidoSchema = new Schema<IEquipoPartido>({
     required: true,
     trim: true
   },
-  alineacion_titular: [JugadorPartidoSchema],
-  suplentes: [JugadorPartidoSchema]
+  // alineacion_titular: [JugadorPartidoSchema],
+  // suplentes: [JugadorPartidoSchema]
 }, { _id: false });
 
 const SancionPosteriorSchema = new Schema<ISancionPosterior>({
