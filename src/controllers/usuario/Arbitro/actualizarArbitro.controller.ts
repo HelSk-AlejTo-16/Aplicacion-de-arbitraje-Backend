@@ -1,54 +1,94 @@
-//controllers/usuario/Arbitro/actualizarOrganizador.controller.ts
+// controllers/usuario/arbitro/actualizarArbitro.controller.ts
 import { Request, Response } from "express";
 import actualizarArbitroService from "../../../services/usuario/arbitro/actualizarArbitro.service";
+import { FirebaseStorageService } from "../../../services/firebase/firebase.service";
 
 export const actualizarArbitro = async (
-  req: Request<{id: string}, {}, any>,
+  req: Request<{ id: string }, {}, any>,
   res: Response
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const datosActualizar = req.body;   
+    const datosActualizar = { ...req.body };
+
+    const files = (req.files || {}) as { [fieldname: string]: Express.Multer.File[] };
+
+    // Función helper para subir archivos a Firebase
+    const subirSiExiste = async (campo: string, carpeta: string) => {
+      if (files && files[campo] && files[campo][0]) {
+        console.log(`📤 Subiendo ${campo} a Firebase...`);
+        const resultado = await FirebaseStorageService.subirArchivo(
+          files[campo][0].path,
+          carpeta
+        );
+        return resultado.url;
+      }
+      return null;
+    };
+
+    // 🔥 Subir archivos a Firebase si existen
+    const urlFoto = await subirSiExiste('foto', 'arbitros/fotos');
+    if (urlFoto) {
+      datosActualizar.foto = urlFoto;
+    }
+
+    const urlDocumento = await subirSiExiste('documento_arbitro', 'arbitros/documentos');
+    if (urlDocumento) {
+      datosActualizar.documento_arbitro = urlDocumento;
+    }
+
     // Validar que hay datos para actualizar
     if (Object.keys(datosActualizar).length === 0) {
       res.status(400).json({
-        success:false, 
-        message:"No se proporcionaron datos para actualizar el árbitro."
-        });
-        return;
+        success: false,
+        message: "No se proporcionaron datos para actualizar el árbitro."
+      });
+      return;
     }
-    // Validaciones básicas
-    if (datosActualizar.datos_personales?.correo) {
+
+    // ✅ VALIDACIONES SOBRE DATOS PLANOS (como vienen del request)
+    
+    // Validar correo (puede venir como 'correo' plano)
+    const correo = datosActualizar.correo || datosActualizar.datos_personales?.correo;
+    if (correo) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(datosActualizar.datos_personales.correo)) {
+      if (!emailRegex.test(correo)) {
         res.status(400).json({
-            success: false,
-            message: 'El formato del correo no es válido'
+          success: false,
+          message: 'El formato del correo no es válido'
         });
         return;
       }
     }
-    if (datosActualizar.datos_personales?.contraseña) {
-      if (datosActualizar.datos_personales.contraseña.length < 8) {
-        res.status(400).json({  
-            success: false,
-            message: 'La contraseña debe tener al menos 8 caracteres'
+
+    // Validar contraseña (puede venir como 'contraseña' plano)
+    const contraseña = datosActualizar.contraseña || datosActualizar.datos_personales?.contraseña;
+    if (contraseña) {
+      if (contraseña.length < 8) {
+        res.status(400).json({
+          success: false,
+          message: 'La contraseña debe tener al menos 8 caracteres'
         });
         return;
-      } 
+      }
     }
-    if (datosActualizar.datos_personales?.sexo) {
-      if (datosActualizar.datos_personales.sexo !== 'H' && 
-          datosActualizar.datos_personales.sexo !== 'M') {  
-            res.status(400).json({
-                success: false,
-                message: 'El sexo debe ser H (Hombre) o M (Mujer)'
-            });
-            return;
-        }
+
+    // Validar sexo (puede venir como 'sexo' plano)
+    const sexo = datosActualizar.sexo || datosActualizar.datos_personales?.sexo;
+    if (sexo) {
+      if (sexo !== 'H' && sexo !== 'M') {
+        res.status(400).json({
+          success: false,
+          message: 'El sexo debe ser H (Hombre) o M (Mujer)'
+        });
+        return;
+      }
     }
-    if (datosActualizar.datos_personales?.fecha_nacimiento) {
-      const fecha = new Date(datosActualizar.datos_personales.fecha_nacimiento);
+
+    // Validar fecha_nacimiento (puede venir como 'fecha_nacimiento' plano)
+    const fechaNacimiento = datosActualizar.fecha_nacimiento || datosActualizar.datos_personales?.fecha_nacimiento;
+    if (fechaNacimiento) {
+      const fecha = new Date(fechaNacimiento);
       if (isNaN(fecha.getTime())) {
         res.status(400).json({
           success: false,
@@ -57,34 +97,26 @@ export const actualizarArbitro = async (
         return;
       }
     }
-    if(datosActualizar.documento_arbitro) {
-      if(typeof datosActualizar.documento_arbitro !== 'string' || 
-         datosActualizar.documento_arbitro.trim() === '') {
-          res.status(400).json({
-              success: false,
-              message: 'El documento_arbitro de árbitro debe ser una cadena no vacía'
-          });
-          return;
-      }
-    }
-     if(datosActualizar.numero_licencia) {
-      if(typeof datosActualizar.numero_licencia !== 'string' || 
-         datosActualizar.numero_licencia.trim() === '') {
-          res.status(400).json({
-              success: false,
-              message: 'El numero_licencia de árbitro debe ser una cadena no vacía'
-          });
-          return;
+
+    // Validación específica de árbitro: número de licencia
+    if (datosActualizar.numero_licencia !== undefined) {
+      if (typeof datosActualizar.numero_licencia !== 'string' ||
+        datosActualizar.numero_licencia.trim() === '') {
+        res.status(400).json({
+          success: false,
+          message: 'El número de licencia debe ser una cadena no vacía'
+        });
+        return;
       }
     }
 
-    console.log(datosActualizar);
-
-    const ArbitroActualizado = await actualizarArbitroService.actualizarArbitro(
+    // Llamar al servicio (aquí se reconstruye la estructura)
+    const arbitroActualizado = await actualizarArbitroService.actualizarArbitro(
       id,
       datosActualizar
     );
-    if(!ArbitroActualizado){
+
+    if (!arbitroActualizado) {
       res.status(404).json({
         success: false,
         message: 'Árbitro no encontrado'
@@ -92,17 +124,20 @@ export const actualizarArbitro = async (
       return;
     }
 
-    //obtener sin contraseña
+    // Obtener sin contraseña
     const arbitroRespuesta = actualizarArbitroService.obtenerUsuarioSinContraseña(
-      ArbitroActualizado
+      arbitroActualizado
     );
+
     res.status(200).json({
       success: true,
       message: 'Árbitro actualizado exitosamente',
       data: arbitroRespuesta
     });
-  }catch (error: any) {
+
+  } catch (error: any) {
     console.error('Error al actualizar árbitro:', error);
+
     if (error.name === 'ValidationError') {
       const errores = Object.values(error.errors).map((e: any) => e.message);
       res.status(400).json({
@@ -112,6 +147,7 @@ export const actualizarArbitro = async (
       });
       return;
     }
+
     if (error.code === 11000) {
       const campo = Object.keys(error.keyPattern)[0];
       res.status(409).json({
@@ -119,9 +155,11 @@ export const actualizarArbitro = async (
         message: `Ya existe un usuario con ese ${campo}`
       });
       return;
-    }  if (error.message.includes('Ya existe') || 
-        error.message.includes('no encontrado') ||
-        error.message.includes('inválido')) {
+    }
+
+    if (error.message.includes('Ya existe') ||
+      error.message.includes('no encontrado') ||
+      error.message.includes('inválido')) {
       const status = error.message.includes('no encontrado') ? 404 : 400;
       res.status(status).json({
         success: false,

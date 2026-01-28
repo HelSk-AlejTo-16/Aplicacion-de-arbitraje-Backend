@@ -1,9 +1,9 @@
+// services/usuario/arbitro/actualizarArbitro.service.ts
 import bcrypt from 'bcrypt';
 import Usuario, { IUsuario } from '../../../models/BD/Usuario.model';
 import ArbitroValidator from '../validators/ArbitroValidator';
 
-class PutObservadorService {
-
+class ActualizarArbitroService {
   async encriptarContraseña(contraseña: string): Promise<string> {
     const saltRounds = 12;
     return await bcrypt.hash(contraseña, saltRounds);
@@ -20,28 +20,34 @@ class PutObservadorService {
 
   async actualizarArbitro(
     identificador: string,
-    datos: any
+    datosOriginales: any
   ): Promise<IUsuario | null> {
+    console.log('📥 DATOS ORIGINALES:', JSON.stringify(datosOriginales, null, 2));
+    
+    // ✅ VALIDAR si los datos ya vienen anidados
+    const yaEstaAnidado = !!(datosOriginales.datos_personales || 
+                             datosOriginales.datos_especificos || 
+                             datosOriginales.configuracion ||
+                             datosOriginales.estado);
+    
+    console.log('🔍 ¿Datos anidados?:', yaEstaAnidado);
+    
+    // Si ya vienen anidados, usar tal cual; si no, reconstruir
+    const datos = yaEstaAnidado ? datosOriginales : this.reconstruirEstructura(datosOriginales);
+    
+    console.log('🔄 DATOS A USAR:', JSON.stringify(datos, null, 2));
 
-    const validacion = ArbitroValidator.validarActualizacionArbitro(datos);
-    if (!validacion.valido) {
-      throw new Error(validacion.errores?.join(', '));
-    }
-
+    // 1. Buscar árbitro
     const usuario = await this.obtenerArbitroPorId(identificador);
     if (!usuario) {
       throw new Error('Árbitro no encontrado');
     }
 
-    const nuevoCorreo = datos.datos_personales?.correo;
-          console.log(nuevoCorreo);
-            console.log(usuario.datos_personales.correo);
-
-    if (nuevoCorreo !== undefined &&
-        nuevoCorreo !== usuario.datos_personales.correo) {
-      
+    // 2. Verificar correo único si se está actualizando
+    if (datos.datos_personales?.correo &&
+      datos.datos_personales.correo !== usuario.datos_personales.correo) {
       const correoExiste = await Usuario.findOne({
-        'datos_personales.correo': nuevoCorreo,
+        'datos_personales.correo': datos.datos_personales.correo,
         _id: { $ne: usuario._id }
       });
 
@@ -50,16 +56,18 @@ class PutObservadorService {
       }
     }
 
+    // 3. Encriptar contraseña si se está actualizando
     if (datos.datos_personales?.contraseña) {
       datos.datos_personales.contraseña = await this.encriptarContraseña(
         datos.datos_personales.contraseña
       );
     }
 
+    // 4. Validar CURP si se actualizan datos relacionados
     if (this.debeValidarCURP(datos.datos_personales)) {
       const datosCompletos = this.obtenerDatosCompletosParaCURP(datos.datos_personales, usuario);
       const curpParaValidar = datos.datos_personales?.curp || usuario.datos_personales.curp;
-      
+
       const validacionCURP = ArbitroValidator.validarCURPCompleto(
         curpParaValidar,
         datosCompletos.nombre,
@@ -74,7 +82,10 @@ class PutObservadorService {
       }
     }
 
+    // 5. Construir y aplicar actualización
     const actualizacion = this.construirActualizacion(datos);
+    
+    console.log('📤 ACTUALIZACIÓN FINAL (dot notation):', JSON.stringify(actualizacion, null, 2));
 
     const usuarioActualizado = await Usuario.findByIdAndUpdate(
       usuario._id,
@@ -82,16 +93,121 @@ class PutObservadorService {
       { new: true, runValidators: true }
     );
 
+    console.log('✅ Usuario actualizado:', !!usuarioActualizado);
+
     return usuarioActualizado;
+  }
+
+  /**
+   * 🔥 RECONSTRUIR: Convierte datos planos en estructura anidada correcta
+   */
+  private reconstruirEstructura(datosPlanos: any): any {
+    const datos: any = {};
+
+    // 🔹 DATOS PERSONALES
+    const camposDatosPersonales = [
+      'nombre', 'apellido_paterno', 'apellido_materno', 'apellido_p', 'apellido_m',
+      'fecha_nacimiento', 'curp', 'correo', 'telefono', 'sexo', 'foto', 
+      'contraseña', 'lugar_nacimiento'
+    ];
+
+    const datosPersonales: any = {};
+    let tieneAlgunCampoPersonal = false;
+
+    for (const campo of camposDatosPersonales) {
+      if (datosPlanos[campo] !== undefined) {
+        // Normalizar apellidos
+        if (campo === 'apellido_paterno') {
+          datosPersonales.apellido_p = datosPlanos[campo];
+        } else if (campo === 'apellido_materno') {
+          datosPersonales.apellido_m = datosPlanos[campo];
+        } else {
+          datosPersonales[campo] = datosPlanos[campo];
+        }
+        tieneAlgunCampoPersonal = true;
+      }
+    }
+
+    // 🔹 LUGAR DE RESIDENCIA (dentro de datos_personales)
+    const camposLugarResidencia = ['cp', 'calle', 'colonia', 'municipio', 'estado', 'pais'];
+    const lugarResidencia: any = {};
+    let tieneAlgunCampoLugar = false;
+
+    for (const campo of camposLugarResidencia) {
+      if (datosPlanos[campo] !== undefined) {
+        // Normalizar 'cp' a 'codigo_postal'
+        if (campo === 'cp') {
+          lugarResidencia.codigo_postal = datosPlanos[campo];
+        } else {
+          lugarResidencia[campo] = datosPlanos[campo];
+        }
+        tieneAlgunCampoLugar = true;
+      }
+    }
+
+    if (tieneAlgunCampoLugar) {
+      datosPersonales.lugar_residencia = lugarResidencia;
+    }
+
+    if (tieneAlgunCampoPersonal) {
+      datos.datos_personales = datosPersonales;
+    }
+
+    // 🔹 DATOS ESPECÍFICOS DEL ÁRBITRO
+    const camposDatosArbitro = [
+      'numero_licencia', 'documento_arbitro', 'disponible'
+    ];
+
+    const datosArbitro: any = {};
+    let tieneAlgunCampoArbitro = false;
+
+    for (const campo of camposDatosArbitro) {
+      if (datosPlanos[campo] !== undefined) {
+        datosArbitro[campo] = datosPlanos[campo];
+        tieneAlgunCampoArbitro = true;
+      }
+    }
+
+    // 🔹 ESTADÍSTICAS (dentro de datos_especificos)
+    const camposEstadisticas = ['partidos_arbitrados', 'valoracion_promedio', 'años_experiencia'];
+    const estadisticas: any = {};
+    let tieneAlgunaEstadistica = false;
+
+    for (const campo of camposEstadisticas) {
+      if (datosPlanos[campo] !== undefined) {
+        estadisticas[campo] = datosPlanos[campo];
+        tieneAlgunaEstadistica = true;
+      }
+    }
+
+    if (tieneAlgunaEstadistica) {
+      datosArbitro.estadisticas = estadisticas;
+    }
+
+    if (tieneAlgunCampoArbitro) {
+      datos.datos_especificos = datosArbitro;
+    }
+
+    // 🔹 ESTADO DEL USUARIO (activo/inactivo/suspendido)
+    if (datosPlanos.estado_usuario !== undefined) {
+      datos.estado = datosPlanos.estado_usuario;
+    }
+
+    // 🔹 CONFIGURACIÓN (si viene)
+    if (datosPlanos.configuracion !== undefined) {
+      datos.configuracion = datosPlanos.configuracion;
+    }
+
+    return datos;
   }
 
   private debeValidarCURP(datosPersonales: any): boolean {
     return !!(datosPersonales?.curp ||
-          datosPersonales?.nombre ||
-          datosPersonales?.apellido_p ||
-          datosPersonales?.apellido_m ||
-          datosPersonales?.fecha_nacimiento ||
-          datosPersonales?.sexo);
+      datosPersonales?.nombre ||
+      datosPersonales?.apellido_p ||
+      datosPersonales?.apellido_m ||
+      datosPersonales?.fecha_nacimiento ||
+      datosPersonales?.sexo);
   }
 
   private obtenerDatosCompletosParaCURP(datosPersonales: any, usuario: IUsuario) {
@@ -106,38 +222,52 @@ class PutObservadorService {
     };
   }
 
+  /**
+   * Construye el objeto de actualización usando dot notation de MongoDB.
+   */
   private construirActualizacion(datos: any): any {
     const actualizacion: any = {
       fecha_actualizacion: new Date()
     };
 
+    // 1. Actualizar estado del usuario (activo/inactivo/suspendido)
     if (datos.estado) {
       actualizacion.estado = datos.estado;
     }
 
+    // 2. Actualizar datos_personales
     if (datos.datos_personales) {
-      this.aplanarObjeto(datos.datos_personales, `datos_personales`, actualizacion);
+      this.aplanarObjeto(datos.datos_personales, 'datos_personales', actualizacion);
     }
 
+    // 3. Actualizar configuracion
     if (datos.configuracion) {
-      this.aplanarObjeto(datos.configuracion, `configuracion`, actualizacion);
+      this.aplanarObjeto(datos.configuracion, 'configuracion', actualizacion);
     }
 
+    // 4. Actualizar datos_especificos
     if (datos.datos_especificos) {
-      this.aplanarObjeto(datos.datos_especificos, `datos_especificos`, actualizacion);
+      this.aplanarObjeto(datos.datos_especificos, 'datos_especificos', actualizacion);
     }
-    
+
+    // Convertir fechas
     this.convertirFechas(actualizacion);
 
     return actualizacion;
   }
 
+  /**
+   * Aplana un objeto usando dot notation para MongoDB
+   */
   private aplanarObjeto(objeto: any, prefijo: string, resultado: any) {
     for (const [key, value] of Object.entries(objeto)) {
       if (value !== undefined && value !== null) {
         const nuevaClave = `${prefijo}.${key}`;
-        
-        if (typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value) && Object.keys(value).length > 0) {
+
+        if (typeof value === 'object' &&
+          !(value instanceof Date) &&
+          !Array.isArray(value) &&
+          Object.keys(value).length > 0) {
           this.aplanarObjeto(value, nuevaClave, resultado);
         } else {
           resultado[nuevaClave] = value;
@@ -146,6 +276,9 @@ class PutObservadorService {
     }
   }
 
+  /**
+   * Convierte strings de fecha a objetos Date
+   */
   private convertirFechas(actualizacion: any) {
     const camposFecha = [
       'datos_personales.fecha_nacimiento'
@@ -167,4 +300,4 @@ class PutObservadorService {
   }
 }
 
-export default new PutObservadorService();
+export default new ActualizarArbitroService();

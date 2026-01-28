@@ -18,7 +18,7 @@ export class Participante extends UsuarioBase {
     ine_tutor: string;
     acta_nacimiento: string;
     boleta_calificacion: string;
-    RUA: string;
+    RUA: string;             
   };
 
   // Datos del tutor

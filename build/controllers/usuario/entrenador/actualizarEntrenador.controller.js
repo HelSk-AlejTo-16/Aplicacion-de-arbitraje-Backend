@@ -7,6 +7,7 @@ exports.actualizarEntrenador = void 0;
 const actualizarEntrenador_service_1 = __importDefault(require("../../../services/usuario/entrenador/actualizarEntrenador.service"));
 const firebase_service_1 = require("../../../services/firebase/firebase.service");
 const actualizarEntrenador = async (req, res) => {
+    console.log('📦 BODY RECIBIDO:', req.body);
     try {
         const { id } = req.params;
         // -----------------------------------------------------------------------
