@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.uploadDocumentosEquipo = exports.uploadDocumentosOrganizador = exports.uploadDocumentosObservador = exports.uploadDocumentosEntrenador = exports.uploadDocumentosParticipante = void 0;
+exports.uploadDocumentosArbitro = exports.uploadDocumentosEquipo = exports.uploadDocumentosOrganizador = exports.uploadDocumentosObservador = exports.uploadDocumentosEntrenador = exports.uploadDocumentosParticipante = void 0;
 // middlewares/upload.middleware.ts
 const multer_1 = __importDefault(require("multer"));
 const path_1 = __importDefault(require("path"));
@@ -54,19 +54,31 @@ exports.uploadDocumentosParticipante = (0, multer_1.default)({
     { name: 'ine_tutor', maxCount: 1 },
     { name: 'acta_nacimiento', maxCount: 1 },
     { name: 'boleta_calificacion', maxCount: 1 },
-    { name: 'RUA', maxCount: 1 },
+    { name: 'rua', maxCount: 1 },
     { name: 'ine', maxCount: 1 }
 ]);
-exports.uploadDocumentosEntrenador = (0, multer_1.default)({
+// Configuración base de Multer
+const uploadLol = (0, multer_1.default)({
     storage: storage,
-    limits: {
-        fileSize: 5 * 1024 * 1024 // 5MB máximo por archivo
-    },
+    limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: fileFilter
 }).fields([
     { name: 'foto', maxCount: 1 },
-    // { name: 'documento_certificacion', maxCount: 1 },
 ]);
+const uploadDocumentosEntrenador = (req, res, next) => {
+    uploadLol(req, res, (err) => {
+        if (err) {
+            console.error("❌ Error de Multer en Entrenador:", err);
+            return res.status(400).json({ success: false, message: err.message });
+        }
+        // DEBUG: Verificar si Multer llenó el body
+        console.log("✅ Multer finalizado");
+        console.log("Contenido de req.body tras Multer:", req.body);
+        console.log("Archivos recibidos:", req.files);
+        next(); // Ahora sí pasamos al parser y luego al controller
+    });
+};
+exports.uploadDocumentosEntrenador = uploadDocumentosEntrenador;
 exports.uploadDocumentosObservador = (0, multer_1.default)({
     storage: storage,
     limits: {
@@ -93,3 +105,17 @@ exports.uploadDocumentosEquipo = (0, multer_1.default)({
     },
     fileFilter: fileFilter
 }).single('logo_equipo');
+exports.uploadDocumentosArbitro = (0, multer_1.default)({
+    storage: multer_1.default.diskStorage({
+        destination: (req, file, cb) => {
+            cb(null, './uploads/temp');
+        },
+        filename: (req, file, cb) => {
+            cb(null, `${Date.now()}-${file.originalname}`);
+        }
+    }),
+    limits: { fileSize: 5 * 1024 * 1024 } // 5MB
+}).fields([
+    { name: 'foto', maxCount: 1 },
+    { name: 'documento_arbitro', maxCount: 1 }
+]);

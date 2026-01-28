@@ -9,6 +9,7 @@ const Equipo_1 = __importDefault(require("../../../models/BD/Equipo"));
 const Cancha_1 = __importDefault(require("../../../models/BD/Cancha"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const Categoria_1 = __importDefault(require("../../../models/BD/Categoria"));
+const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
 class UpdateLigaService {
     /**
      * Agrega uno o varios equipos a una liga usando clave_organizacion
@@ -302,6 +303,108 @@ class UpdateLigaService {
             .sort({ orden: 1 })
             .lean();
         return categorias;
+    }
+    // Añade estos métodos a tu clase UpdateLigaService
+    /**
+     * Agrega uno o varios árbitros a una liga usando sus claves
+     */
+    async agregarArbitros(ligaId, clavesArbitros) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        // Verificar que los árbitros existen y están activos en la BD
+        // NOTA: Aquí asumo que tienes un modelo Usuario con tipo 'arbitro'
+        const arbitros = await Usuario_model_1.default.find({
+            tipo: 'arbitro',
+            id_usuario: { $in: clavesArbitros },
+            estado: 'activo'
+        });
+        console.log('🔍 Árbitros encontrados en BD:', arbitros.length);
+        console.log('🔍 Claves buscadas:', clavesArbitros);
+        if (arbitros.length === 0) {
+            throw new Error('No se encontraron árbitros activos con las claves proporcionadas');
+        }
+        const clavesEncontradas = arbitros.map(a => a.id_usuario);
+        const clavesNoEncontradas = clavesArbitros.filter(c => !clavesEncontradas.includes(c));
+        // Limpiar strings vacíos en el array actual
+        const arbitrosActuales = (liga.arbitros_inscritos || [])
+            .filter(clave => clave && clave.trim() !== '');
+        console.log('✅ Árbitros actuales después de limpiar:', arbitrosActuales);
+        const arbitrosNuevos = clavesEncontradas.filter(clave => !arbitrosActuales.includes(clave));
+        console.log('🆕 Árbitros nuevos a agregar:', arbitrosNuevos);
+        if (arbitrosNuevos.length === 0) {
+            const arbitrosDetalle = await Usuario_model_1.default.find({
+                id_usuario: { $in: liga.arbitros_inscritos },
+                tipo: 'arbitro'
+            }).lean();
+            return {
+                liga: {
+                    ...liga.toObject(),
+                    arbitros_detalle: arbitrosDetalle
+                },
+                arbitros_agregados: 0,
+                arbitros_ya_inscritos: clavesEncontradas,
+                arbitros_no_encontrados: clavesNoEncontradas
+            };
+        }
+        // Agregar los árbitros
+        liga.arbitros_inscritos = [...arbitrosActuales, ...arbitrosNuevos];
+        await liga.save();
+        // Obtener detalles de los árbitros inscritos
+        const arbitrosInscritos = await Usuario_model_1.default.find({
+            clave_organizacion: { $in: liga.arbitros_inscritos },
+            tipo: 'arbitro'
+        }).lean();
+        return {
+            liga: {
+                ...liga.toObject(),
+                arbitros_detalle: arbitrosInscritos
+            },
+            arbitros_agregados: arbitrosNuevos.length,
+            arbitros_no_encontrados: clavesNoEncontradas
+        };
+    }
+    /**
+     * Elimina un árbitro de una liga
+     */
+    async eliminarArbitro(ligaId, claveArbitro) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        const arbitrosActuales = liga.arbitros_inscritos || [];
+        // Limpiar el array primero
+        const arbitrosLimpios = arbitrosActuales
+            .filter(clave => clave && clave.trim() !== '');
+        const index = arbitrosLimpios.indexOf(claveArbitro);
+        if (index === -1) {
+            throw new Error('El árbitro no está inscrito en esta liga');
+        }
+        // Eliminar el árbitro
+        liga.arbitros_inscritos = arbitrosLimpios.filter(c => c !== claveArbitro);
+        await liga.save();
+        return liga;
+    }
+    /**
+     * Obtiene los árbitros inscritos en una liga con sus datos completos
+     */
+    async obtenerArbitrosInscritos(ligaId) {
+        const liga = await Liga_1.default.findById(ligaId);
+        if (!liga) {
+            throw new Error('Liga no encontrada');
+        }
+        const clavesArbitros = (liga.arbitros_inscritos || [])
+            .filter(clave => clave && clave.trim() !== '');
+        if (clavesArbitros.length === 0) {
+            return [];
+        }
+        // Buscar los árbitros por sus claves
+        const arbitros = await Usuario_model_1.default.find({
+            tipo: 'arbitro',
+            clave_organizacion: { $in: clavesArbitros }
+        }).lean();
+        return arbitros;
     }
 }
 exports.default = new UpdateLigaService();

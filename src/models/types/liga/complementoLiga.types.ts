@@ -51,6 +51,7 @@ export interface ICanchaReducida {
         iluminacion: boolean;
     };
     precio_por_turno: number;
+    complejo: string;
 }
 
 export interface ICategoriaConEquiposReducida {

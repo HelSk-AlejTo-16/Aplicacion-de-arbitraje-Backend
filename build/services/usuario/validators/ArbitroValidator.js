@@ -7,21 +7,43 @@ exports.ArbitroValidator = void 0;
 const UsuarioValidator_1 = __importDefault(require("./UsuarioValidator"));
 class ArbitroValidator {
     validarDatosArbitro(datos) {
+        // 🛡️ 1. BLINDAJE INICIAL
+        if (!datos) {
+            return { valido: false, errores: ['No se recibieron datos para validar.'] };
+        }
         const errores = [];
-        const { datos_personales, datos_especificos } = datos;
+        // 🛡️ 2. EXTRACCIÓN SEGURA DE DATOS
+        // Buscamos en múltiples ubicaciones posibles
+        const datos_especificos = datos.datos_especificos || {};
+        const datos_personales = datos.datos_personales || {};
+        // 📄 Buscar documento_arbitro en múltiples ubicaciones
+        const documento = datos_especificos.documento_arbitro ||
+            datos.documento_arbitro ||
+            datos_personales.documento_arbitro;
+        // 🎫 Buscar numero_licencia en múltiples ubicaciones
+        const licencia = datos_especificos.numero_licencia ||
+            datos.numero_licencia;
+        // 3. VALIDACIONES
         if (!datos_personales.telefono) {
             errores.push('El teléfono principal es requerido');
         }
-        if (!datos_especificos.documento_arbitro) {
+        if (!documento) {
             errores.push('El documento de árbitro es requerido');
         }
-        if (!datos_especificos.numero_licencia) {
+        if (!licencia) {
             errores.push('El número de licencia es requerido');
         }
+        // Validación de CURP compleja (con manejo de errores)
         if (datos_personales?.curp && datos_personales?.sexo) {
-            const validacionCURP = this.validarCURPCompleto(datos_personales.curp, datos_personales.nombre, datos_personales.apellido_p, datos_personales.apellido_m, new Date(datos_personales.fecha_nacimiento), datos_personales.sexo);
-            if (!validacionCURP.valido && validacionCURP.errores) {
-                errores.push(`CURP inválido: ${validacionCURP.errores.join(', ')}`);
+            try {
+                const validacionCURP = this.validarCURPCompleto(datos_personales.curp, datos_personales.nombre || '', datos_personales.apellido_p || '', datos_personales.apellido_m || '', datos_personales.fecha_nacimiento ? new Date(datos_personales.fecha_nacimiento) : new Date(), datos_personales.sexo);
+                if (!validacionCURP.valido && validacionCURP.errores) {
+                    errores.push(`CURP inválido: ${validacionCURP.errores.join(', ')}`);
+                }
+            }
+            catch (error) {
+                console.error('Error validando CURP:', error);
+                errores.push('Error interno al validar el CURP');
             }
         }
         return {
@@ -35,38 +57,47 @@ class ArbitroValidator {
             errores.push('El formato del CURP no es válido');
             return { valido: false, errores };
         }
-        curp = curp.toUpperCase();
-        const curpApellidoP = curp.substring(0, 2);
-        const curpApellidoM = curp.charAt(2);
-        const curpNombre = curp.charAt(3);
-        const curpFecha = curp.substring(4, 10);
-        const curpSexo = curp.charAt(10);
-        const primeraLetraApellidoP = this.obtenerPrimeraLetra(apellidoP);
-        const primeraVocalApellidoP = this.obtenerPrimeraVocal(apellidoP);
-        if (curpApellidoP.charAt(0) !== primeraLetraApellidoP) {
-            errores.push(`Primera letra apellido paterno: Esperado ${primeraLetraApellidoP}, En CURP: ${curpApellidoP.charAt(0)}`);
+        // Validación básica para evitar crash si faltan datos
+        if (!nombre || !apellidoP || !apellidoM) {
+            return { valido: true }; // Evitamos crash
         }
-        if (curpApellidoP.charAt(1) !== primeraVocalApellidoP) {
-            errores.push(`Primera vocal apellido paterno: Esperado ${primeraVocalApellidoP}, En CURP: ${curpApellidoP.charAt(1)}`);
+        try {
+            curp = curp.toUpperCase();
+            const curpApellidoP = curp.substring(0, 2);
+            const curpApellidoM = curp.charAt(2);
+            const curpNombre = curp.charAt(3);
+            const curpFecha = curp.substring(4, 10);
+            const curpSexo = curp.charAt(10);
+            const primeraLetraApellidoP = this.obtenerPrimeraLetra(apellidoP);
+            const primeraVocalApellidoP = this.obtenerPrimeraVocal(apellidoP);
+            if (curpApellidoP.charAt(0) !== primeraLetraApellidoP) {
+                errores.push(`Primera letra apellido paterno: Esperado ${primeraLetraApellidoP}, En CURP: ${curpApellidoP.charAt(0)}`);
+            }
+            if (curpApellidoP.charAt(1) !== primeraVocalApellidoP) {
+                errores.push(`Primera vocal apellido paterno: Esperado ${primeraVocalApellidoP}, En CURP: ${curpApellidoP.charAt(1)}`);
+            }
+            const primeraLetraApellidoM = this.obtenerPrimeraLetra(apellidoM);
+            if (curpApellidoM !== primeraLetraApellidoM) {
+                errores.push(`Inicial apellido materno: Esperado ${primeraLetraApellidoM}, En CURP: ${curpApellidoM}`);
+            }
+            const primeraLetraNombre = this.obtenerPrimeraLetra(nombre);
+            if (curpNombre !== primeraLetraNombre) {
+                errores.push(`Inicial nombre: Esperado ${primeraLetraNombre}, En CURP: ${curpNombre}`);
+            }
+            const año = fechaNacimiento.getUTCFullYear();
+            const mes = String(fechaNacimiento.getUTCMonth() + 1).padStart(2, '0');
+            const dia = String(fechaNacimiento.getUTCDate()).padStart(2, '0');
+            const añoCorto = String(año).substring(2, 4);
+            const fechaEsperada = `${añoCorto}${mes}${dia}`;
+            if (curpFecha !== fechaEsperada) {
+                errores.push(`Fecha nacimiento: Esperado ${fechaEsperada}, En CURP: ${curpFecha}`);
+            }
+            if (curpSexo !== sexo) {
+                errores.push(`Sexo: Esperado ${sexo}, En CURP: ${curpSexo}`);
+            }
         }
-        const primeraLetraApellidoM = this.obtenerPrimeraLetra(apellidoM);
-        if (curpApellidoM !== primeraLetraApellidoM) {
-            errores.push(`Inicial apellido materno: Esperado ${primeraLetraApellidoM}, En CURP: ${curpApellidoM}`);
-        }
-        const primeraLetraNombre = this.obtenerPrimeraLetra(nombre);
-        if (curpNombre !== primeraLetraNombre) {
-            errores.push(`Inicial nombre: Esperado ${primeraLetraNombre}, En CURP: ${curpNombre}`);
-        }
-        const año = fechaNacimiento.getUTCFullYear();
-        const mes = String(fechaNacimiento.getUTCMonth() + 1).padStart(2, '0');
-        const dia = String(fechaNacimiento.getUTCDate()).padStart(2, '0');
-        const añoCorto = String(año).substring(2, 4);
-        const fechaEsperada = `${añoCorto}${mes}${dia}`;
-        if (curpFecha !== fechaEsperada) {
-            errores.push(`Fecha nacimiento: Esperado ${fechaEsperada}, En CURP: ${curpFecha}`);
-        }
-        if (curpSexo !== sexo) {
-            errores.push(`Sexo: Esperado ${sexo}, En CURP: ${curpSexo}`);
+        catch (e) {
+            console.error("Error calculando CURP", e);
         }
         return {
             valido: errores.length === 0,
@@ -74,6 +105,8 @@ class ArbitroValidator {
         };
     }
     validarFormatoCURP(curp) {
+        if (!curp)
+            return false;
         const curpRegex = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[0-9A-Z]\d$/;
         return curpRegex.test(curp);
     }
@@ -202,12 +235,16 @@ class ArbitroValidator {
         };
     }
     obtenerPrimeraLetra(texto) {
+        if (!texto)
+            return 'X'; // Evitar crash si texto es null
         texto = texto.toUpperCase().trim();
         texto = texto.replace(/Ñ/g, 'X');
         texto = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         return texto.charAt(0);
     }
     obtenerPrimeraVocal(texto) {
+        if (!texto)
+            return 'X'; // Evitar crash
         texto = texto.toUpperCase().trim();
         texto = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const vocales = ['A', 'E', 'I', 'O', 'U'];

@@ -416,6 +416,8 @@ export class JornadaServices {
     session: mongoose.ClientSession
   ): Promise<{ eliminadas: number; errores?: any[] }> {
     const errores: string[] = [];
+    console.log("Jornadas ids");
+    console.log(jornadaIds);
     
     try {
       // Verificar que ninguna jornada tenga partidos iniciados
@@ -557,6 +559,7 @@ export class JornadaServices {
         ));
 
         const jornadaUnificada: IJornadaGenerada = {
+          id: jornada._id.toString(),
           numero_jornada: jornada.numero_jornada,
           nombre_jornada: jornada.nombre_jornada,
           fechas: {

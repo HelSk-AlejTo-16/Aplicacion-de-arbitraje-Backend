@@ -268,6 +268,8 @@ class JornadaServices {
      */
     async eliminarJornadas(jornadaIds, session) {
         const errores = [];
+        console.log("Jornadas ids");
+        console.log(jornadaIds);
         try {
             // Verificar que ninguna jornada tenga partidos iniciados
             const jornadasConPartidosActivos = await Jornada_1.default.aggregate([
@@ -373,6 +375,7 @@ class JornadaServices {
                 const arbitrosUtilizados = Array.from(new Set(partidosPorCategoria.flatMap(cat => cat.partidos.map(p => p.arbitro_principal))));
                 const equiposConPartido = Array.from(new Set(partidosPorCategoria.flatMap(cat => cat.equipos_participantes)));
                 const jornadaUnificada = {
+                    id: jornada._id.toString(),
                     numero_jornada: jornada.numero_jornada,
                     nombre_jornada: jornada.nombre_jornada,
                     fechas: {

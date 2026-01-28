@@ -85,6 +85,7 @@ export interface IPartidosPorCategoria {
 
 // ACTUALIZADO: Jornada con soporte para múltiples categorías
 export interface IJornadaGenerada {
+  id?: string;
   numero_jornada: number;
   nombre_jornada: string;
   fechas: {

@@ -53,6 +53,7 @@ class GetLigaComplementoService {
                 })
             ]);
             // 3. Construir respuesta
+            console.log(errores);
             return {
                 success: errores.length === 0,
                 data: {
@@ -83,7 +84,7 @@ class GetLigaComplementoService {
         if (!arbitrosIds.length)
             return [];
         const arbitros = await Usuario_model_1.default.find({
-            _id: { $in: arbitrosIds },
+            id_usuario: { $in: arbitrosIds },
             tipo: 'arbitro',
             estado: 'activo'
         }, {
@@ -123,20 +124,32 @@ class GetLigaComplementoService {
             'caracteristicas.techada': 1,
             'caracteristicas.iluminacion': 1,
             capacidad_espectadores: 1,
-            precio_por_turno: 1
-        }).lean();
-        return canchas.map(cancha => ({
-            _id: cancha._id,
-            numero_cancha: cancha.numero_cancha,
-            deporte: cancha.deporte,
-            material: cancha.material,
-            caracteristicas: {
-                medidas: cancha.caracteristicas?.medidas || '',
-                techada: cancha.caracteristicas?.techada || false,
-                iluminacion: cancha.caracteristicas?.iluminacion || false
-            },
-            precio_por_turno: cancha.precio_por_turno
-        }));
+            precio_por_turno: 1,
+            id_complejo: 1
+        }).populate({
+            path: 'id_complejo',
+            select: 'nombre direccion servicios contacto horarios',
+            model: 'Complejo' // Especifica el modelo si es necesario
+        });
+        return canchas.map(cancha => {
+            // Manejo seguro del complejo (puede ser null o no estar poblado)
+            const complejoNombre = cancha.id_complejo && typeof cancha.id_complejo === 'object'
+                ? cancha.id_complejo.nombre
+                : 'Complejo no disponible';
+            return {
+                _id: cancha._id,
+                numero_cancha: cancha.numero_cancha,
+                deporte: cancha.deporte,
+                material: cancha.material,
+                caracteristicas: {
+                    medidas: cancha.caracteristicas?.medidas || '',
+                    techada: cancha.caracteristicas?.techada || false,
+                    iluminacion: cancha.caracteristicas?.iluminacion || false
+                },
+                precio_por_turno: cancha.precio_por_turno,
+                complejo: complejoNombre
+            };
+        });
     }
     /**
      * Obtiene categorías con equipos reducidos
@@ -149,7 +162,7 @@ class GetLigaComplementoService {
         // Obtener equipos por categoría en paralelo
         const promesasEquipos = categorias.map(async (categoria) => {
             try {
-                const equipos = await equiposCategoria_service_1.default.obtenerEquiposReducidosPorCategoriaEnLiga(categoria._id.toString(), liga.equipos_inscritos || [], 7);
+                const equipos = await equiposCategoria_service_1.default.obtenerEquiposReducidosPorCategoriaEnLiga(categoria._id.toString(), liga.equipos_inscritos || [], 1);
                 return {
                     _id: categoria._id,
                     nombre_categoria: categoria.nombre_categoria,

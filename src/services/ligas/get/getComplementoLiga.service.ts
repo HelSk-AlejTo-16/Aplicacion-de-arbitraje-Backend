@@ -9,11 +9,11 @@ import { IArbitroReducido, ICanchaReducida, ICategoriaConEquiposReducida, IRespu
 // Interfaces reducidas (definirlas arriba o importarlas)
 
 class GetLigaComplementoService {
-    
+
     async obtenerDetalleComplementosLiga(id: string): Promise<IRespuestaGenerada> {
         try {
             const errores: Array<{ tipo: string, mensaje: string, datos: any }> = [];
-            
+
             // 1. Buscar solo los campos necesarios de la liga
             const liga = await Liga.findById(id, {
                 categorias_permitidas: 1,
@@ -23,7 +23,7 @@ class GetLigaComplementoService {
                 nombre_liga: 1,
                 estado: 1
             });
-            
+
             if (!liga) {
                 return this.crearRespuestaError("NO_ENCONTRADO", "Liga no encontrada", { id });
             }
@@ -57,6 +57,7 @@ class GetLigaComplementoService {
             ]);
 
             // 3. Construir respuesta
+            console.log(errores);
             return {
                 success: errores.length === 0,
                 data: {
@@ -69,8 +70,8 @@ class GetLigaComplementoService {
                         estado: liga.estado
                     }
                 },
-                message: errores.length === 0 
-                    ? "Datos complementarios obtenidos exitosamente" 
+                message: errores.length === 0
+                    ? "Datos complementarios obtenidos exitosamente"
                     : "Datos obtenidos con algunos errores",
                 errores
             };
@@ -88,8 +89,8 @@ class GetLigaComplementoService {
         if (!arbitrosIds.length) return [];
 
         const arbitros = await UsuarioModel.find(
-            { 
-                _id: { $in: arbitrosIds },
+            {
+                id_usuario: { $in: arbitrosIds },
                 tipo: 'arbitro',
                 estado: 'activo'
             },
@@ -123,7 +124,7 @@ class GetLigaComplementoService {
         if (!canchasIds.length) return [];
 
         const canchas = await Cancha.find(
-            { 
+            {
                 _id: { $in: canchasIds },
                 estado: 'activa'
             },
@@ -135,24 +136,36 @@ class GetLigaComplementoService {
                 'caracteristicas.techada': 1,
                 'caracteristicas.iluminacion': 1,
                 capacidad_espectadores: 1,
-                precio_por_turno: 1
+                precio_por_turno: 1,
+                id_complejo: 1
             }
-        ).lean();
+        ).populate({
+            path: 'id_complejo',
+            select: 'nombre direccion servicios contacto horarios',
+            model: 'Complejo' // Especifica el modelo si es necesario
+        });
 
-        return canchas.map(cancha => ({
-            _id: cancha._id,
-            numero_cancha: cancha.numero_cancha,
-            deporte: cancha.deporte,
-            material: cancha.material,
-            caracteristicas: {
-                medidas: cancha.caracteristicas?.medidas || '',
-                techada: cancha.caracteristicas?.techada || false,
-                iluminacion: cancha.caracteristicas?.iluminacion || false
-            },
-            precio_por_turno: cancha.precio_por_turno
-        }));
+        return canchas.map(cancha => {
+            // Manejo seguro del complejo (puede ser null o no estar poblado)
+            const complejoNombre = cancha.id_complejo && typeof cancha.id_complejo === 'object'
+                ? (cancha.id_complejo as any).nombre
+                : 'Complejo no disponible';
+
+            return {
+                _id: cancha._id,
+                numero_cancha: cancha.numero_cancha,
+                deporte: cancha.deporte,
+                material: cancha.material,
+                caracteristicas: {
+                    medidas: cancha.caracteristicas?.medidas || '',
+                    techada: cancha.caracteristicas?.techada || false,
+                    iluminacion: cancha.caracteristicas?.iluminacion || false
+                },
+                precio_por_turno: cancha.precio_por_turno,
+                complejo: complejoNombre
+            };
+        });
     }
-
     /**
      * Obtiene categorías con equipos reducidos
      */
@@ -171,7 +184,7 @@ class GetLigaComplementoService {
                 const equipos = await EquiposCategoriaService.obtenerEquiposReducidosPorCategoriaEnLiga(
                     categoria._id.toString(),
                     liga.equipos_inscritos || [],
-                    7
+                    1
                 );
 
                 return {
