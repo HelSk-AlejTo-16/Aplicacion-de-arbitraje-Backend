@@ -1,9 +1,11 @@
 "use strict";
+// routes/partidos/partido.routes.ts
 Object.defineProperty(exports, "__esModule", { value: true });
-const faltatarjetas_controller_1 = require("./../../controllers/faltatarjetas/faltatarjetas.controller");
 const express_1 = require("express");
 const partidos_controller_1 = require("../../controllers/partidos/partidos.controller");
+const partidoController_1 = require("../../controllers/ligas/partidoController");
 const eventoPartido_controller_1 = require("../../controllers/eventoPartido/eventoPartido.controller");
+const faltatarjetas_controller_1 = require("../../controllers/faltatarjetas/faltatarjetas.controller");
 const eventoCompleto_controller_1 = require("../../controllers/eventoPartido/eventoCompleto.controller");
 class PartidoRoutes {
     constructor() {
@@ -11,13 +13,23 @@ class PartidoRoutes {
         this.config();
     }
     config() {
+        // Rutas de gestión de partido
         this.router.get('/:id', partidos_controller_1.PartidoController.obtenerPartido);
         this.router.get('/:id/estado', partidos_controller_1.PartidoController.obtenerEstado);
         this.router.get('/:id/puede-iniciar', partidos_controller_1.PartidoController.puedeIniciar);
         this.router.get('/:id/puede-terminar', partidos_controller_1.PartidoController.puedeFinalizar);
         this.router.post('/:id/iniciar', partidos_controller_1.PartidoController.iniciarPartido);
         this.router.post('/:id/finalizar', partidos_controller_1.PartidoController.finalizarPartido);
+        // Rutas de consulta
+        this.router.get('/liga/:idLiga', partidoController_1.GetPartidosController.getPartidosByIdLiga);
+        this.router.get('/arbitro/:idUsuario', partidoController_1.GetPartidosController.getPartidosByIdArbitro);
+        this.router.get('/jornada/:idJornada', partidoController_1.GetPartidosController.getPartidosByIdJornada);
+        this.router.get('/jornada/:idJornada/categoria/:idCategoria', partidoController_1.GetPartidosController.getPartidosByIdJornadaYCategoria);
+        this.router.get('/', partidoController_1.GetPartidosController.getAllPartidos);
+        this.router.get('/equipo/:idEquipo', partidoController_1.GetPartidosController.getPartidosByEquipo);
+        this.router.get('/:id', partidos_controller_1.PartidoController.obtenerPartido);
         this.router.get('/:id/goles', eventoPartido_controller_1.EventosPartidoController.obtenerGoles);
+        this.router.get('/:id/integrantes', eventoPartido_controller_1.EventosPartidoController.obtenerIntegrantes);
         this.router.post('/:id/gol', eventoPartido_controller_1.EventosPartidoController.registrarGol);
         this.router.post('/:id/gol/anular', eventoPartido_controller_1.EventosPartidoController.anularGol);
         this.router.get('/:id/faltas', faltatarjetas_controller_1.FaltasTarjetasController.obtenerFaltas);

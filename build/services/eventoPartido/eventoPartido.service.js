@@ -5,11 +5,25 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EventosPartidoService = void 0;
 const Partido_1 = __importDefault(require("../../models/BD/Partido"));
+const Usuario_model_1 = __importDefault(require("../../models/BD/Usuario.model")); // Importar el modelo de Usuario
 const mongoose_1 = require("mongoose");
 // ============================================
 // Servicio de Eventos del Partido
 // ============================================
 class EventosPartidoService {
+    // Método auxiliar para obtener fotos de usuarios
+    static async obtenerFotoUsuario(id_usuario) {
+        try {
+            const usuario = await Usuario_model_1.default.findById(id_usuario)
+                .select('datos_personales.foto');
+            // Retornar la foto si existe, sino una por defecto
+            return usuario?.datos_personales?.foto || 'default-avatar.jpg';
+        }
+        catch (error) {
+            console.error(`Error al obtener foto del usuario ${id_usuario}:`, error);
+            return 'default-avatar.jpg';
+        }
+    }
     // ============================================
     // REGISTRAR GOL
     // ============================================
@@ -69,29 +83,11 @@ class EventosPartidoService {
             const equipoData = dto.equipo === 'local' ? partido.equipos.local : partido.equipos.visitante;
             const todosJugadores = [...equipoData.alineacion_titular, ...equipoData.suplentes];
             const jugadorEncontrado = todosJugadores.find(j => j.id_jugador.toString() === dto.jugador.id_jugador);
-            // TODO: Descomentar después de pruebas
-            // if (!jugadorEncontrado && !dto.es_autogol) {
-            //   return {
-            //     success: false,
-            //     message: 'Jugador no encontrado',
-            //     errors: [`El jugador no pertenece al equipo ${dto.equipo}`]
-            //   };
-            // }
-            // 8. Si hay asistencia, validar que el jugador asistente pertenezca al mismo equipo
-            // TODO: Descomentar después de pruebas
-            // if (dto.asistencia && !dto.es_autogol) {
-            //   const asistenciaEncontrada = todosJugadores.find(
-            //     j => j.id_jugador.toString() === dto.asistencia!.id_jugador
-            //   );
-            //
-            //   if (!asistenciaEncontrada) {
-            //     return {
-            //       success: false,
-            //       message: 'Jugador de asistencia no encontrado',
-            //       errors: ['El jugador que dio la asistencia no pertenece al equipo']
-            //     };
-            //   }
+            // 8. Obtener fotos del jugador y asistente
+            const fotoJugador = await this.obtenerFotoUsuario(dto.jugador.id_jugador);
+            let fotoAsistente = null;
             if (dto.asistencia && !dto.es_autogol) {
+                fotoAsistente = await this.obtenerFotoUsuario(dto.asistencia.id_jugador);
                 // Validar que no sea el mismo jugador
                 if (dto.asistencia.id_jugador === dto.jugador.id_jugador) {
                     return {
@@ -104,7 +100,7 @@ class EventosPartidoService {
             // 9. Obtener hora actual para el evento
             const ahora = new Date();
             const horaEvento = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
-            // 10. Crear el evento de gol
+            // 10. Crear el evento de gol con foto
             const nuevoEvento = {
                 tipo: 'gol',
                 minuto: dto.minuto,
@@ -113,7 +109,8 @@ class EventosPartidoService {
                 jugador: {
                     id_jugador: new mongoose_1.Types.ObjectId(dto.jugador.id_jugador),
                     nombre: dto.jugador.nombre,
-                    numero: dto.jugador.numero
+                    numero: dto.jugador.numero,
+                    foto: fotoJugador // Agregar foto
                 },
                 datos_adicionales: {
                     es_penal: dto.es_penal || false,
@@ -121,10 +118,11 @@ class EventosPartidoService {
                     descripcion_gol: dto.descripcion || ''
                 }
             };
-            // 11. Agregar asistencia si existe
-            if (dto.asistencia && !dto.es_autogol) {
+            // 11. Agregar asistencia si existe (con foto)
+            if (dto.asistencia && !dto.es_autogol && fotoAsistente) {
                 nuevoEvento.datos_adicionales.asistencia_jugador_id = new mongoose_1.Types.ObjectId(dto.asistencia.id_jugador);
                 nuevoEvento.datos_adicionales.asistencia_jugador_nombre = dto.asistencia.nombre;
+                nuevoEvento.datos_adicionales.asistencia_jugador_foto = fotoAsistente; // Agregar foto del asistente
             }
             // 12. Agregar evento al partido
             partido.eventos.push(nuevoEvento);
@@ -347,7 +345,7 @@ class EventosPartidoService {
         }
     }
     // ============================================
-    // OBTENER GOLES DE UN PARTIDO
+    // OBTENER GOLES DE UN PARTIDO (ahora con fotos)
     // ============================================
     static async obtenerGoles(id_partido) {
         try {
@@ -380,14 +378,14 @@ class EventosPartidoService {
                 jugador: {
                     id: gol.jugador.id_jugador,
                     nombre: gol.jugador.nombre,
-                    numero: gol.jugador.numero
+                    numero: gol.jugador.numero,
                 },
                 es_penal: gol.datos_adicionales?.es_penal || false,
                 es_autogol: gol.datos_adicionales?.es_autogol || false,
                 asistencia: gol.datos_adicionales?.asistencia_jugador_nombre
                     ? {
                         id: gol.datos_adicionales.asistencia_jugador_id,
-                        nombre: gol.datos_adicionales.asistencia_jugador_nombre
+                        nombre: gol.datos_adicionales.asistencia_jugador_nombre,
                     }
                     : null,
                 descripcion: gol.datos_adicionales?.descripcion_gol || null
@@ -410,7 +408,7 @@ class EventosPartidoService {
         }
     }
     // ============================================
-    // OBTENER INTEGRANTES DE AMBOS EQUIPOS
+    // OBTENER INTEGRANTES DE AMBOS EQUIPOS CON FOTOS
     // Para que el árbitro pueda seleccionar jugadores
     // ============================================
     static async obtenerIntegrantesEquipos(id_partido) {
@@ -431,16 +429,29 @@ class EventosPartidoService {
                     errors: ['No existe un partido con ese ID']
                 };
             }
-            // Mapear jugadores para una respuesta más limpia
-            const mapearJugadores = (jugadores, incluirCapitan = true) => {
-                return jugadores.map(j => ({
-                    id_jugador: j.id_jugador.toString(),
-                    nombre: j.nombre_completo,
-                    numero: j.numero_camiseta,
-                    posicion: j.posicion,
-                    ...(incluirCapitan && { es_capitan: j.capitán || false })
-                }));
+            // Función para mapear jugadores y obtener sus fotos
+            const mapearJugadoresConFotos = async (jugadores, incluirCapitan = true) => {
+                const jugadoresConFotos = [];
+                for (const jugador of jugadores) {
+                    const foto = await this.obtenerFotoUsuario(jugador.id_jugador.toString());
+                    jugadoresConFotos.push({
+                        foto,
+                        id_jugador: jugador.id_jugador.toString(),
+                        nombre: jugador.nombre_completo,
+                        numero: jugador.numero_camiseta,
+                        posicion: jugador.posicion,
+                        ...(incluirCapitan && { es_capitan: jugador.capitán || false })
+                    });
+                }
+                return jugadoresConFotos;
             };
+            // Obtener todos los jugadores con fotos de manera concurrente
+            const [titularesLocal, suplentesLocal, titularesVisitante, suplentesVisitante] = await Promise.all([
+                mapearJugadoresConFotos(partido.equipos.local.alineacion_titular, true),
+                mapearJugadoresConFotos(partido.equipos.local.suplentes, false),
+                mapearJugadoresConFotos(partido.equipos.visitante.alineacion_titular, true),
+                mapearJugadoresConFotos(partido.equipos.visitante.suplentes, false)
+            ]);
             return {
                 success: true,
                 message: 'Integrantes obtenidos exitosamente',
@@ -448,20 +459,48 @@ class EventosPartidoService {
                     local: {
                         id_equipo: partido.equipos.local.id_equipo.toString(),
                         nombre: partido.equipos.local.nombre,
-                        titulares: mapearJugadores(partido.equipos.local.alineacion_titular, true),
-                        suplentes: mapearJugadores(partido.equipos.local.suplentes, false)
+                        titulares: titularesLocal,
+                        suplentes: suplentesLocal
                     },
                     visitante: {
                         id_equipo: partido.equipos.visitante.id_equipo.toString(),
                         nombre: partido.equipos.visitante.nombre,
-                        titulares: mapearJugadores(partido.equipos.visitante.alineacion_titular, true),
-                        suplentes: mapearJugadores(partido.equipos.visitante.suplentes, false)
+                        titulares: titularesVisitante,
+                        suplentes: suplentesVisitante
                     }
                 }
             };
         }
         catch (error) {
             console.error('Error al obtener integrantes:', error);
+            return {
+                success: false,
+                message: 'Error interno del servidor',
+                errors: [error instanceof Error ? error.message : 'Error desconocido']
+            };
+        }
+    }
+    // ============================================
+    // OBTENER FOTO DE UN JUGADOR ESPECÍFICO
+    // ============================================
+    static async obtenerFotoJugador(id_jugador) {
+        try {
+            if (!mongoose_1.Types.ObjectId.isValid(id_jugador)) {
+                return {
+                    success: false,
+                    message: 'ID de jugador inválido',
+                    errors: ['El ID proporcionado no es válido']
+                };
+            }
+            const foto = await this.obtenerFotoUsuario(id_jugador);
+            return {
+                success: true,
+                message: 'Foto obtenida exitosamente',
+                foto
+            };
+        }
+        catch (error) {
+            console.error('Error al obtener foto de jugador:', error);
             return {
                 success: false,
                 message: 'Error interno del servidor',

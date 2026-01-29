@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GetPartidosServices = void 0;
 const Liga_1 = __importDefault(require("../../../models/BD/Liga"));
+const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
 const Partido_1 = __importDefault(require("../../../models/BD/Partido"));
 const Jornada_1 = __importDefault(require("../../../models/BD/Jornada"));
 class GetPartidosServices {
@@ -19,6 +20,20 @@ class GetPartidosServices {
             if (!liga)
                 throw new Error('Liga no encontrada');
             const partidos = await Partido_1.default.find({ id_liga: liga.id });
+            return partidos;
+        }
+        catch (error) {
+            console.error('Error generando jornadas:', error);
+            throw error;
+        }
+    }
+    async getPartidosByIdArbitro(idUsuario) {
+        try {
+            // 2. Obtener información de la liga
+            const user = await Usuario_model_1.default.findOne({ id_usuario: idUsuario });
+            if (!user)
+                throw new Error('Arbitro no encontrado');
+            const partidos = await Partido_1.default.find({ 'arbitraje.id_arbitro_principal': user._id });
             return partidos;
         }
         catch (error) {

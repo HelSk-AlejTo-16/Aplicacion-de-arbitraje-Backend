@@ -768,12 +768,12 @@ const registrarArbitro = async (req, res) => {
         };
         // Normalización de Sexo
         const sexoInput = encontrarValor(['datos_personales.sexo', 'datos_personales.genero', 'sexo', 'genero']);
-        let sexoFinal = 'H'; // Valor por defecto
+        let sexoFinal = 'H';
         if (sexoInput) {
             const s = sexoInput.toString().toLowerCase().trim();
-            if (['femenino', 'mujer', 'f', 'woman'].includes(s))
+            if (['femenino', 'mujer', 'f', 'woman', "M"].includes(s))
                 sexoFinal = 'M';
-            else if (['masculino', 'hombre', 'h', 'man'].includes(s))
+            else if (['masculino', 'hombre', 'h', 'man, "H'].includes(s))
                 sexoFinal = 'H';
         }
         // -----------------------------------------------------------------------
@@ -816,7 +816,7 @@ const registrarArbitro = async (req, res) => {
                 curp: encontrarValor(['datos_personales.curp', 'curp']),
                 correo: encontrarValor(['datos_personales.correo', 'correo']),
                 telefono: encontrarValor(['datos_personales.telefono', 'telefono']),
-                sexo: sexoFinal,
+                sexo: encontrarValor(['datos_personales.sexo ', 'sexo']),
                 // 📸 ASIGNACIÓN DE FOTO
                 foto: urlFotoArbitro || encontrarValor(['datos_personales.foto', 'foto']) || '',
                 // Contraseña (Opcional, si viene en el form)

@@ -1,88 +1,183 @@
-import { TerminarPartidoService } from './../../services/partidos/finalizarPartido.service';
+// controllers/partidos/partidos.controller.ts
+
 import { Request, Response } from 'express';
-import { ComenzarPartidoService} from '../../services/partidos/comenzarPartido.service';
-import Partido from '../../models/BD/Partido';
+import { ComenzarPartidoService } from '../../services/partidos/comenzarPartido.service';
+import { TerminarPartidoService } from '../../services/partidos/finalizarPartido.service';
+
 
 export class PartidoController {
   
   /**
-   * POST /api/partidos/:id/iniciar
-   * Iniciar un partido
+   * POST /partidos/:id/iniciar
+   * Inicia un partido con las alineaciones completas
    */
-  static async iniciarPartido(req: Request, res: Response) {
+  static async iniciarPartido(req: Request, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const { 
-        hora_inicio_real, 
-        condiciones_climaticas, 
-        observaciones_inicio 
+      const {
+        hora_inicio_real,
+        id_arbitro,
+        alineacion_local,
+        alineacion_visitante,
+        condiciones_climaticas,
+        observaciones_inicio
       } = req.body;
 
-      // Opción 1: Type Assertion con 'as any'
-      const id_arbitro = (req as any).user?.id || req.body.id_arbitro;
+      console.log(req.body);
 
-      if (!id_arbitro) {
-        return res.status(401).json({
+      // Validar campos requeridos
+      if (!hora_inicio_real || !id_arbitro) {
+        res.status(400).json({
           success: false,
-          message: 'No autorizado',
-          errors: ['No se encontró ID de árbitro']
+          message: 'Faltan campos requeridos',
+          errors: ['Se requiere hora_inicio_real e id_arbitro']
         });
+        return;
       }
 
-      if (!hora_inicio_real) {
-        return res.status(400).json({
+      if (!alineacion_local || !alineacion_visitante) {
+        res.status(400).json({
           success: false,
-          message: 'Datos incompletos',
-          errors: ['hora_inicio_real es requerido']
+          message: 'Faltan alineaciones',
+          errors: ['Se requieren las alineaciones de ambos equipos']
         });
+        return;
       }
 
-      const data = await ComenzarPartidoService.iniciarPartido({
+      const resultado = await ComenzarPartidoService.iniciarPartido({
         id_partido: id,
         hora_inicio_real,
+        id_arbitro,
+        alineacion_local,
+        alineacion_visitante,
         condiciones_climaticas,
-        observaciones_inicio,
-        id_arbitro
+        observaciones_inicio
       });
 
-      res.status(data.success ? 200 : 400).json(data);
-
-    } catch (error: any) {
+      if (resultado.success) {
+        res.status(200).json(resultado);
+      } else {
+        res.status(400).json(resultado);
+      }
+    } catch (error) {
       console.error('Error en iniciarPartido:', error);
       res.status(500).json({
         success: false,
-        message: error.message,
-        data: null
+        message: 'Error interno del servidor',
+        errors: [error instanceof Error ? error.message : 'Error desconocido']
       });
     }
   }
 
   /**
-   * POST /api/partidos/:id/finalizar
-   * Finalizar un partido
+   * GET /partidos/:id/puede-iniciar
+   * Verifica si un partido puede iniciarse
    */
-  static async finalizarPartido(req: Request, res: Response) {
+  static async puedeIniciar(req: Request, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const { 
+      
+      const resultado = await ComenzarPartidoService.puedeIniciarPartido(id);
+      
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error('Error en puedeIniciar:', error);
+      res.status(500).json({
+        puede: false,
+        razones: ['Error al verificar el partido']
+      });
+    }
+  }
+
+  /**
+   * GET /partidos/:id/estado
+   * Obtiene el estado actual del partido
+   */
+  static async obtenerEstado(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const Partido = (await import('../../models/BD/Partido')).default;
+      
+      const partido = await Partido.findById(id).select('estado acta_cerrada');
+      
+      if (!partido) {
+        res.status(404).json({
+          success: false,
+          message: 'Partido no encontrado'
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        estado: partido.estado,
+        acta_cerrada: partido.acta_cerrada
+      });
+    } catch (error) {
+      console.error('Error en obtenerEstado:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error al obtener estado'
+      });
+    }
+  }
+
+  /**
+   * GET /partidos/:id
+   * Obtiene un partido por ID
+   */
+  static async obtenerPartido(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const Partido = (await import('../../models/BD/Partido')).default;
+      
+      const partido = await Partido.findById(id);
+      
+      if (!partido) {
+        res.status(404).json({
+          success: false,
+          message: 'Partido no encontrado'
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: partido
+      });
+    } catch (error) {
+      console.error('Error en obtenerPartido:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error al obtener partido'
+      });
+    }
+  }
+
+  /**
+   * POST /partidos/:id/finalizar
+   * Finaliza un partido
+   */
+  static async finalizarPartido(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const {
+        id_arbitro,
         hora_termino_manual,
         tiempo_adicional_total,
         observaciones_cierre,
-        cerrar_acta 
+        cerrar_acta
       } = req.body;
 
-      // Opción 1: Type Assertion con 'as any'
-      const id_arbitro = (req as any).user?.id || req.body.id_arbitro;
-
       if (!id_arbitro) {
-        return res.status(401).json({
+        res.status(400).json({
           success: false,
-          message: 'No autorizado',
-          errors: ['No se encontró ID de árbitro']
+          message: 'Falta id_arbitro'
         });
+        return;
       }
 
-      const data = await TerminarPartidoService.finalizarPartido({
+      const resultado = await TerminarPartidoService.finalizarPartido({
         id_partido: id,
         id_arbitro,
         hora_termino_manual,
@@ -91,124 +186,37 @@ export class PartidoController {
         cerrar_acta
       });
 
-      res.status(data.success ? 200 : 400).json(data);
-
-    } catch (error: any) {
+      if (resultado.success) {
+        res.status(200).json(resultado);
+      } else {
+        res.status(400).json(resultado);
+      }
+    } catch (error) {
       console.error('Error en finalizarPartido:', error);
       res.status(500).json({
         success: false,
-        message: error.message,
-        data: null
+        message: 'Error interno del servidor'
       });
     }
   }
 
   /**
-   * GET /api/partidos/:id/puede-iniciar
-   * Verificar si un partido puede ser iniciado
+   * GET /partidos/:id/puede-terminar
+   * Verifica si un partido puede finalizarse
    */
-  static async puedeIniciar(req: Request, res: Response) {
+  static async puedeFinalizar(req: Request, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const data = await ComenzarPartidoService.puedeIniciarPartido(id);
-
-      res.json(data);
-
-    } catch (error: any) {
+      
+      const resultado = await TerminarPartidoService.puedeFinalizarPartido(id);
+      
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error('Error en puedeFinalizar:', error);
       res.status(500).json({
         puede: false,
-        razones: ['Error al verificar partido']
-      });
-    }
-  }
-
-  /**
-   * GET /api/partidos/:id
-   * Obtener un partido por ID
-   */
-  static async obtenerPartido(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-
-      const partido = await Partido.findById(id)
-       
-      if (!partido) {
-        return res.status(404).json({
-          success: false,
-          message: 'Partido no encontrado',
-          data: null
-        });
-      }
-
-      res.json({
-        success: true,
-        message: 'Partido obtenido',
-        data: partido
-      });
-
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message,
-        data: null
-      });
-    }
-  }
-  /**
-   * GET /api/partidos/:id/estado
-   * Obtener estado actual del partido (para polling)
-   */
-  static async obtenerEstado(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-
-      const partido = await Partido.findById(id)
-        .select('estado horarios resultado eventos acta_cerrada');
-
-      if (!partido) {
-        return res.status(404).json({
-          success: false,
-          message: 'Partido no encontrado'
-        });
-      }
-
-      res.json({
-        success: true,
-        data: {
-          estado: partido.estado,
-          acta_cerrada: partido.acta_cerrada,
-          hora_inicio_real: partido.horarios.real?.hora_inicio,
-          hora_termino_real: partido.horarios.real?.hora_termino,
-          resultado: partido.resultado,
-          total_eventos: partido.eventos?.length || 0
-        }
-      });
-
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message
-      });
-    }
-  }
-  /**
-   * GET /api/partidos/:id/puede-finalizar
-   * Verificar si un partido puede ser finalizado
-   */
-  static async puedeFinalizar(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      const data = await TerminarPartidoService.puedeFinalizarPartido(id);
-
-      res.json(data);
-
-    } catch (error: any) {
-      res.status(500).json({
-        puede: false,
-        razones: ['Error al verificar partido']
+        razones: ['Error al verificar el partido']
       });
     }
   }
 }
-  
-

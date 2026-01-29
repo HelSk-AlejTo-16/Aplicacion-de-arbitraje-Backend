@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const actualizarEntrenador_controller_1 = require("../../../controllers/usuario/entrenador/actualizarEntrenador.controller");
-const createUsuario_controller_1 = require("../../../controllers/usuario/create/createUsuario.controller");
 const upload_middleware_1 = require("../../../middleware/upload/upload.middleware");
 const obtenerEntrenador_controller_1 = require("../../../controllers/usuario/entrenador/obtenerEntrenador.controller");
 class EntrenadorRoutes {

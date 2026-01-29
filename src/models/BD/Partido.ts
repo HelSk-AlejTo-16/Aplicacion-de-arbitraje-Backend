@@ -28,7 +28,7 @@ interface IEventoPartido {
   jugador: {
     id_jugador: Types.ObjectId;
     nombre: string;
-    numero: number;
+    numero: number | 0;
   };
   datos_adicionales?: {
     // Para goles

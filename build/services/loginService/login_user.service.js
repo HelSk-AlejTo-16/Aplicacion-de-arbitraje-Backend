@@ -9,7 +9,6 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const mongoose_1 = require("mongoose");
 const Usuario_model_1 = __importDefault(require("../../models/BD/Usuario.model"));
 const RefreshToken_model_1 = __importDefault(require("../../models/BD/RefreshToken.model"));
-const UsuarioFactory_factory_1 = require("../../factories/user_factory/UsuarioFactory.factory");
 class LoginService {
     constructor() {
         this.ACCESS_TOKEN_EXPIRES = '120m'; // 15 minutos
@@ -54,12 +53,11 @@ class LoginService {
             // 6. Almacenar refresh token en MongoDB
             await this.almacenarRefreshToken(usuario.id.toString(), tokens.refresh_token, deviceInfo);
             // 7. Crear usuario con la clase correspondiente
-            const usuarioInstancia = UsuarioFactory_factory_1.UsuarioFactory.crearUsuario(usuario.tipo, usuario);
             console.log('✅ Login exitoso para:', usuario.tipo);
             return {
                 message: 'Login exitoso',
                 success: true,
-                usuario: usuarioInstancia,
+                usuario: usuario,
                 access_token: tokens.access_token,
                 refresh_token: tokens.refresh_token
             };

@@ -39,6 +39,23 @@ export class GetPartidosServices {
         }
     }
 
+    async getPartidosByIdArbitro(idUsuario: string): Promise<IPartido[]> {
+        try {
+
+            // 2. Obtener información de la liga
+            const user = await Usuario.findOne({ id_usuario: idUsuario });
+            if (!user) throw new Error('Arbitro no encontrado');
+
+            const partidos = await Partido.find({ 'arbitraje.id_arbitro_principal': user._id });
+
+            return partidos;
+        } catch (error) {
+            console.error('Error generando jornadas:', error);
+            throw error;
+        }
+    }
+
+
     async getPartidosByIdJornada(idJornada: string): Promise<IPartido[]> {
         try {
             const jornada = await Jornada.findById(idJornada);
