@@ -15,67 +15,83 @@ class PartidoRoutes {
     }
 
     config(): void {
-        // Rutas de gestión de partido
-        this.router.get('/:id', PartidoController.obtenerPartido);
-        this.router.get('/:id/estado', PartidoController.obtenerEstado);
-        this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
-        this.router.get('/:id/puede-terminar', PartidoController.puedeFinalizar);
-        this.router.post('/:id/iniciar', PartidoController.iniciarPartido);
-        this.router.post('/:id/finalizar', PartidoController.finalizarPartido);
-
-        // Rutas de consulta
+        // ============================================
+        // RUTAS DE CATÁLOGOS (DEBEN IR PRIMERO)
+        // ============================================
+        this.router.get('/catalogo/faltas', FaltasTarjetasController.obtenerCatalogoFaltas);
+        this.router.get('/catalogo/tarjetas', FaltasTarjetasController.obtenerCatalogoTarjetas);
+        
+        // ============================================
+        // RUTAS DE CONSULTA GENERAL (ANTES DE :id)
+        // ============================================
+        this.router.get('/', GetPartidosController.getAllPartidos);
         this.router.get('/liga/:idLiga', GetPartidosController.getPartidosByIdLiga);
         this.router.get('/arbitro/:idUsuario', GetPartidosController.getPartidosByIdArbitro);
         this.router.get('/jornada/:idJornada', GetPartidosController.getPartidosByIdJornada);
         this.router.get('/jornada/:idJornada/categoria/:idCategoria',
             GetPartidosController.getPartidosByIdJornadaYCategoria);
-        this.router.get('/', GetPartidosController.getAllPartidos);
         this.router.get('/equipo/:idEquipo', GetPartidosController.getPartidosByEquipo);
+
+        // ============================================
+        // RUTAS ESPECÍFICAS POR PARTIDO (:id)
+        // ============================================
+        // Información básica del partido
         this.router.get('/:id', PartidoController.obtenerPartido);
+        this.router.get('/:id/estado', PartidoController.obtenerEstado);
+        this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
+        this.router.get('/:id/puede-terminar', PartidoController.puedeFinalizar);
+        
+        // Gestión del partido
+        this.router.post('/:id/iniciar', PartidoController.iniciarPartido);
+        this.router.post('/:id/finalizar', PartidoController.finalizarPartido);
 
-
-
+        // ============================================
+        // RUTAS DE EVENTOS - GOLES
+        // ============================================
         this.router.get('/:id/goles', EventosPartidoController.obtenerGoles);
-        this.router.get('/:id/integrantes', EventosPartidoController.obtenerIntegrantes);
         this.router.post('/:id/gol', EventosPartidoController.registrarGol);
         this.router.post('/:id/gol/anular', EventosPartidoController.anularGol);
 
+        // ============================================
+        // RUTAS DE EVENTOS - INTEGRANTES
+        // ============================================
+        this.router.get('/:id/integrantes', EventosPartidoController.obtenerIntegrantes);
 
+        // ============================================
+        // RUTAS DE EVENTOS - FALTAS Y TARJETAS
+        // ============================================
         this.router.get('/:id/faltas', FaltasTarjetasController.obtenerFaltas);
         this.router.post('/:id/falta', FaltasTarjetasController.registrarFalta);
-
         this.router.get('/:id/tarjetas', FaltasTarjetasController.obtenerTarjetas);
         this.router.post('/:id/tarjeta', FaltasTarjetasController.registrarTarjeta);
 
-
-
         // ============================================
-        // RUTAS DE EVENTOS - CAMBIOS
+        // RUTAS DE EVENTOS COMPLETOS - CAMBIOS
         // ============================================
         this.router.post('/:id/cambio', EventosCompletosController.registrarCambio);
 
         // ============================================
-        // RUTAS DE EVENTOS - LESIONES
+        // RUTAS DE EVENTOS COMPLETOS - LESIONES
         // ============================================
         this.router.post('/:id/lesion', EventosCompletosController.registrarLesion);
 
         // ============================================
-        // RUTAS DE EVENTOS - CONDUCTA ENTRENADOR
+        // RUTAS DE EVENTOS COMPLETOS - CONDUCTA ENTRENADOR
         // ============================================
         this.router.post('/:id/conducta-entrenador', EventosCompletosController.registrarConductaEntrenador);
 
         // ============================================
-        // RUTAS DE EVENTOS - TIEMPO EXTRA
+        // RUTAS DE EVENTOS COMPLETOS - TIEMPO EXTRA
         // ============================================
         this.router.post('/:id/tiempo-extra', EventosCompletosController.registrarTiempoExtra);
 
         // ============================================
-        // RUTAS DE EVENTOS - INCIDENCIAS GENERALES
+        // RUTAS DE EVENTOS COMPLETOS - INCIDENCIAS GENERALES
         // ============================================
         this.router.post('/:id/incidencia', EventosCompletosController.registrarIncidencia);
 
         // ============================================
-        // RUTAS DE EVENTOS - OBTENER TODOS
+        // RUTAS DE EVENTOS COMPLETOS - OBTENER TODOS
         // ============================================
         this.router.get('/:id/eventos', EventosCompletosController.obtenerEventos);
 

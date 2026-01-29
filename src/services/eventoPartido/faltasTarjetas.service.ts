@@ -654,7 +654,7 @@ export class FaltasTarjetasService {
   static async obtenerCatalogoFaltas(): Promise<{
     success: boolean;
     message: string;
-    catalogo?: any[];
+    data?: any[];
     errors?: string[];
   }> {
     try {
@@ -666,7 +666,7 @@ export class FaltasTarjetasService {
       return {
         success: true,
         message: 'Catálogo de faltas obtenido exitosamente',
-        catalogo: faltas
+        data: faltas
       };
 
     } catch (error) {
@@ -682,7 +682,7 @@ export class FaltasTarjetasService {
   static async obtenerCatalogoTarjetas(tipo?: 'amarilla' | 'roja'): Promise<{
     success: boolean;
     message: string;
-    catalogo?: any[];
+    data?: any[];
     errors?: string[];
   }> {
     try {
@@ -703,7 +703,7 @@ export class FaltasTarjetasService {
       return {
         success: true,
         message: 'Catálogo de tarjetas obtenido exitosamente',
-        catalogo: tarjetas
+        data: tarjetas
       };
 
     } catch (error) {

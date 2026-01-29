@@ -8,7 +8,8 @@
     "dev": "nodemon build/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node build/index.js",
-    "seed:categorias": "ts-node src/scripts/seed-categorias.ts"
+    "seed:categorias": "ts-node src/scripts/seed-categorias.ts",
+    "seed:faltas": "ts-node src/scripts/seed-catalogos-arbitrajes.ts"
   },
   "author": "",
   "license": "ISC",
