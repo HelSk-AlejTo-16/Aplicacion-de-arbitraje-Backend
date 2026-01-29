@@ -1,9 +1,8 @@
-// routes/partidos.routes.ts
-import { Router } from 'express';
-import { GetPartidosController } from '../../controllers/ligas/partidoController';
+import { Router } from "express";
+import { PartidoController } from "../../controllers/partidos/partidos.controller";
+import { GetPartidosController } from "../../controllers/ligas/partidoController";
 
-
-class PartidosRoutes {
+class PartidoRoutes {
     public router: Router = Router();
 
     constructor() {
@@ -11,23 +10,32 @@ class PartidosRoutes {
     }
 
     config(): void {
-        // ========== RUTAS PRINCIPALES ==========
-        
-        // GET: Obtener partidos por ID de liga
+        this.router.get('/:id', PartidoController.obtenerPartido);
+
+        this.router.get('/:id/estado', PartidoController.obtenerEstado);
+
+        this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
+
+        this.router.get('/:id/puede-terminar', PartidoController.puedeFinalizar)
+
+        this.router.post('/:id/iniciar', PartidoController.iniciarPartido);
+
+        this.router.post('/:id/finalizar', PartidoController.finalizarPartido);
+
         this.router.get('/liga/:idLiga', GetPartidosController.getPartidosByIdLiga);
-        
+
         // GET: Obtener partidos por ID de árbitro
         this.router.get('/arbitro/:idUsuario', GetPartidosController.getPartidosByIdArbitro);
-        
+
         // GET: Obtener partidos por ID de jornada
         this.router.get('/jornada/:idJornada', GetPartidosController.getPartidosByIdJornada);
-        
+
         // GET: Obtener partidos por ID de jornada y categoría
-        this.router.get('/jornada/:idJornada/categoria/:idCategoria', 
+        this.router.get('/jornada/:idJornada/categoria/:idCategoria',
             GetPartidosController.getPartidosByIdJornadaYCategoria);
 
         // ========== RUTAS CON FILTROS Y PAGINACIÓN ==========
-        
+
         // GET: Obtener todos los partidos con filtros opcionales
         // Ejemplos de uso:
         //   - /partidos?liga=123
@@ -39,10 +47,11 @@ class PartidosRoutes {
         this.router.get('/', GetPartidosController.getAllPartidos);
 
         // ========== RUTAS PARA FUTURA IMPLEMENTACIÓN ==========
-        
+
         // GET: Obtener partidos por equipo (EN DESARROLLO)
         this.router.get('/equipo/:idEquipo', GetPartidosController.getPartidosByEquipo);
+
     }
 }
-
-export default new PartidosRoutes().router;
+const partidoRoutes = new PartidoRoutes();
+export default partidoRoutes.router;

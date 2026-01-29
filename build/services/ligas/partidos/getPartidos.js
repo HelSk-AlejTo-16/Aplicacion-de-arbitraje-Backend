@@ -33,7 +33,7 @@ class GetPartidosServices {
             const user = await Usuario_model_1.default.findOne({ id_usuario: idUsuario });
             if (!user)
                 throw new Error('Arbitro no encontrado');
-            const partidos = await Partido_1.default.find({ 'arbitraje.id_arbitro_principal': user.id_usuario });
+            const partidos = await Partido_1.default.find({ 'arbitraje.id_arbitro_principal': user._id });
             return partidos;
         }
         catch (error) {

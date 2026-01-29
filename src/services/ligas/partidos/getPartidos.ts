@@ -46,7 +46,7 @@ export class GetPartidosServices {
             const user = await Usuario.findOne({ id_usuario: idUsuario });
             if (!user) throw new Error('Arbitro no encontrado');
 
-            const partidos = await Partido.find({ 'arbitraje.id_arbitro_principal': user.id_usuario });
+            const partidos = await Partido.find({ 'arbitraje.id_arbitro_principal': user._id });
 
             return partidos;
         } catch (error) {

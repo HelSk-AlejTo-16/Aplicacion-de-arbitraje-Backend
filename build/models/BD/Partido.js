@@ -38,55 +38,55 @@ const mongoose_1 = __importStar(require("mongoose"));
 // ------------------------------------------------------------
 // Schemas
 // ------------------------------------------------------------
-// const JugadorPartidoSchema = new Schema<IJugadorPartido>({
-//   id_jugador: {
-//     type: Schema.Types.ObjectId,
-//     ref: 'Participante',
-//     required: true
-//   },
-//   nombre_completo: {
-//     type: String,
-//     required: true,
-//     trim: true
-//   },
-//   numero_camiseta: {
-//     type: Number,
-//     required: true,
-//     min: 1,
-//     max: 99
-//   },
-//   posicion: {
-//     type: String,
-//     required: true,
-//     trim: true
-//   },
-//   es_titular: {
-//     type: Boolean,
-//     required: true,
-//     default: false
-//   },
-//   capitán: {
-//     type: Boolean,
-//     default: false
-//   },
-//   estadisticas: {
-//     goles: {
-//       type: Number,
-//       default: 0,
-//       min: 0
-//     },
-//     asistencias: {
-//       type: Number,
-//       default: 0,
-//       min: 0
-//     },
-//     minutos_jugados: {
-//       type: Number,
-//       default: 0,
-//       min: 0
-//     }
-//   }
-// }, { _id: false });
+const JugadorPartidoSchema = new mongoose_1.Schema({
+    id_jugador: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: 'Participante',
+        required: true
+    },
+    nombre_completo: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    numero_camiseta: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: 99
+    },
+    posicion: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    es_titular: {
+        type: Boolean,
+        required: true,
+        default: false
+    },
+    capitán: {
+        type: Boolean,
+        default: false
+    },
+    estadisticas: {
+        goles: {
+            type: Number,
+            default: 0,
+            min: 0
+        },
+        asistencias: {
+            type: Number,
+            default: 0,
+            min: 0
+        },
+        minutos_jugados: {
+            type: Number,
+            default: 0,
+            min: 0
+        }
+    }
+}, { _id: false });
 const EventoPartidoSchema = new mongoose_1.Schema({
     tipo: {
         type: String,
@@ -143,8 +143,8 @@ const EquipoPartidoSchema = new mongoose_1.Schema({
         required: true,
         trim: true
     },
-    // alineacion_titular: [JugadorPartidoSchema],
-    // suplentes: [JugadorPartidoSchema]
+    alineacion_titular: [JugadorPartidoSchema],
+    suplentes: [JugadorPartidoSchema]
 }, { _id: false });
 const SancionPosteriorSchema = new mongoose_1.Schema({
     id_jugador: {

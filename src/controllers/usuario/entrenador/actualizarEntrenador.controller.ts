@@ -7,6 +7,7 @@ export const actualizarEntrenador = async (
   req: Request<{id: string}, {}, any>,
   res: Response
 ): Promise<void> => {
+  console.log('📦 BODY RECIBIDO:', req.body); 
   try {
     const { id } = req.params;
     
