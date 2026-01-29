@@ -1,4 +1,5 @@
 import Partido, { IPartido } from '../../models/BD/Partido';
+import Usuario from '../../models/BD/Usuario.model'; // Importar el modelo de Usuario
 import { Types } from 'mongoose';
 
 // ============================================
@@ -41,6 +42,20 @@ interface ServiceResponse {
 // ============================================
 
 export class EventosPartidoService {
+  
+  // Método auxiliar para obtener fotos de usuarios
+  private static async obtenerFotoUsuario(id_usuario: string): Promise<string> {
+    try {
+      const usuario = await Usuario.findById(id_usuario)
+        .select('datos_personales.foto');
+      
+      // Retornar la foto si existe, sino una por defecto
+      return usuario?.datos_personales?.foto || 'default-avatar.jpg';
+    } catch (error) {
+      console.error(`Error al obtener foto del usuario ${id_usuario}:`, error);
+      return 'default-avatar.jpg';
+    }
+  }
 
   // ============================================
   // REGISTRAR GOL
@@ -108,36 +123,18 @@ export class EventosPartidoService {
       // 7. Validar que el jugador pertenezca al equipo indicado
       const equipoData = dto.equipo === 'local' ? partido.equipos.local : partido.equipos.visitante;
       const todosJugadores = [...equipoData.alineacion_titular, ...equipoData.suplentes];
-      
+
       const jugadorEncontrado = todosJugadores.find(
         j => j.id_jugador.toString() === dto.jugador.id_jugador
       );
 
-      // TODO: Descomentar después de pruebas
-      // if (!jugadorEncontrado && !dto.es_autogol) {
-      //   return {
-      //     success: false,
-      //     message: 'Jugador no encontrado',
-      //     errors: [`El jugador no pertenece al equipo ${dto.equipo}`]
-      //   };
-      // }
-
-      // 8. Si hay asistencia, validar que el jugador asistente pertenezca al mismo equipo
-      // TODO: Descomentar después de pruebas
-      // if (dto.asistencia && !dto.es_autogol) {
-      //   const asistenciaEncontrada = todosJugadores.find(
-      //     j => j.id_jugador.toString() === dto.asistencia!.id_jugador
-      //   );
-      //
-      //   if (!asistenciaEncontrada) {
-      //     return {
-      //       success: false,
-      //       message: 'Jugador de asistencia no encontrado',
-      //       errors: ['El jugador que dio la asistencia no pertenece al equipo']
-      //     };
-      //   }
+      // 8. Obtener fotos del jugador y asistente
+      const fotoJugador = await this.obtenerFotoUsuario(dto.jugador.id_jugador);
+      let fotoAsistente = null;
+      
       if (dto.asistencia && !dto.es_autogol) {
-
+        fotoAsistente = await this.obtenerFotoUsuario(dto.asistencia.id_jugador);
+        
         // Validar que no sea el mismo jugador
         if (dto.asistencia.id_jugador === dto.jugador.id_jugador) {
           return {
@@ -152,7 +149,7 @@ export class EventosPartidoService {
       const ahora = new Date();
       const horaEvento = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
 
-      // 10. Crear el evento de gol
+      // 10. Crear el evento de gol con foto
       const nuevoEvento: any = {
         tipo: 'gol',
         minuto: dto.minuto,
@@ -161,7 +158,8 @@ export class EventosPartidoService {
         jugador: {
           id_jugador: new Types.ObjectId(dto.jugador.id_jugador),
           nombre: dto.jugador.nombre,
-          numero: dto.jugador.numero
+          numero: dto.jugador.numero,
+          foto: fotoJugador  // Agregar foto
         },
         datos_adicionales: {
           es_penal: dto.es_penal || false,
@@ -170,10 +168,11 @@ export class EventosPartidoService {
         }
       };
 
-      // 11. Agregar asistencia si existe
-      if (dto.asistencia && !dto.es_autogol) {
+      // 11. Agregar asistencia si existe (con foto)
+      if (dto.asistencia && !dto.es_autogol && fotoAsistente) {
         nuevoEvento.datos_adicionales.asistencia_jugador_id = new Types.ObjectId(dto.asistencia.id_jugador);
         nuevoEvento.datos_adicionales.asistencia_jugador_nombre = dto.asistencia.nombre;
+        nuevoEvento.datos_adicionales.asistencia_jugador_foto = fotoAsistente;  // Agregar foto del asistente
       }
 
       // 12. Agregar evento al partido
@@ -235,8 +234,8 @@ export class EventosPartidoService {
 
       return {
         success: true,
-        message: dto.es_autogol 
-          ? 'Autogol registrado exitosamente' 
+        message: dto.es_autogol
+          ? 'Autogol registrado exitosamente'
           : 'Gol registrado exitosamente',
         partido,
         evento: nuevoEvento,
@@ -316,8 +315,8 @@ export class EventosPartidoService {
       // 3. Buscar el evento de gol a anular
       const golIndex = partido.eventos.findIndex(
         e => e.tipo === 'gol' &&
-             e.minuto === minuto &&
-             e.jugador.id_jugador.toString() === id_jugador
+          e.minuto === minuto &&
+          e.jugador.id_jugador.toString() === id_jugador
       );
 
       if (golIndex === -1) {
@@ -358,10 +357,10 @@ export class EventosPartidoService {
 
         if (jugadorIndex !== -1) {
           if (golAnulado.equipo === 'local') {
-            partido.equipos.local.alineacion_titular[jugadorIndex].estadisticas.goles = 
+            partido.equipos.local.alineacion_titular[jugadorIndex].estadisticas.goles =
               Math.max(0, partido.equipos.local.alineacion_titular[jugadorIndex].estadisticas.goles - 1);
           } else {
-            partido.equipos.visitante.alineacion_titular[jugadorIndex].estadisticas.goles = 
+            partido.equipos.visitante.alineacion_titular[jugadorIndex].estadisticas.goles =
               Math.max(0, partido.equipos.visitante.alineacion_titular[jugadorIndex].estadisticas.goles - 1);
           }
         }
@@ -374,10 +373,10 @@ export class EventosPartidoService {
 
           if (asistenciaIndex !== -1) {
             if (golAnulado.equipo === 'local') {
-              partido.equipos.local.alineacion_titular[asistenciaIndex].estadisticas.asistencias = 
+              partido.equipos.local.alineacion_titular[asistenciaIndex].estadisticas.asistencias =
                 Math.max(0, partido.equipos.local.alineacion_titular[asistenciaIndex].estadisticas.asistencias - 1);
             } else {
-              partido.equipos.visitante.alineacion_titular[asistenciaIndex].estadisticas.asistencias = 
+              partido.equipos.visitante.alineacion_titular[asistenciaIndex].estadisticas.asistencias =
                 Math.max(0, partido.equipos.visitante.alineacion_titular[asistenciaIndex].estadisticas.asistencias - 1);
             }
           }
@@ -434,7 +433,7 @@ export class EventosPartidoService {
   }
 
   // ============================================
-  // OBTENER GOLES DE UN PARTIDO
+  // OBTENER GOLES DE UN PARTIDO (ahora con fotos)
   // ============================================
 
   static async obtenerGoles(id_partido: string): Promise<{
@@ -471,21 +470,21 @@ export class EventosPartidoService {
           minuto: gol.minuto,
           hora: gol.hora,
           equipo: gol.equipo,
-          equipo_nombre: gol.equipo === 'local' 
-            ? partido.equipos.local.nombre 
+          equipo_nombre: gol.equipo === 'local'
+            ? partido.equipos.local.nombre
             : partido.equipos.visitante.nombre,
           jugador: {
             id: gol.jugador.id_jugador,
             nombre: gol.jugador.nombre,
-            numero: gol.jugador.numero
+            numero: gol.jugador.numero,
           },
           es_penal: gol.datos_adicionales?.es_penal || false,
           es_autogol: gol.datos_adicionales?.es_autogol || false,
-          asistencia: gol.datos_adicionales?.asistencia_jugador_nombre 
+          asistencia: gol.datos_adicionales?.asistencia_jugador_nombre
             ? {
-                id: gol.datos_adicionales.asistencia_jugador_id,
-                nombre: gol.datos_adicionales.asistencia_jugador_nombre
-              }
+              id: gol.datos_adicionales.asistencia_jugador_id,
+              nombre: gol.datos_adicionales.asistencia_jugador_nombre,
+            }
             : null,
           descripcion: gol.datos_adicionales?.descripcion_gol || null
         }))
@@ -509,7 +508,7 @@ export class EventosPartidoService {
   }
 
   // ============================================
-  // OBTENER INTEGRANTES DE AMBOS EQUIPOS
+  // OBTENER INTEGRANTES DE AMBOS EQUIPOS CON FOTOS
   // Para que el árbitro pueda seleccionar jugadores
   // ============================================
 
@@ -521,6 +520,7 @@ export class EventosPartidoService {
         id_equipo: string;
         nombre: string;
         titulares: Array<{
+          foto: string;
           id_jugador: string;
           nombre: string;
           numero: number;
@@ -528,6 +528,7 @@ export class EventosPartidoService {
           es_capitan?: boolean;
         }>;
         suplentes: Array<{
+          foto: string;
           id_jugador: string;
           nombre: string;
           numero: number;
@@ -538,6 +539,7 @@ export class EventosPartidoService {
         id_equipo: string;
         nombre: string;
         titulares: Array<{
+          foto: string;
           id_jugador: string;
           nombre: string;
           numero: number;
@@ -545,6 +547,7 @@ export class EventosPartidoService {
           es_capitan?: boolean;
         }>;
         suplentes: Array<{
+          foto: string;
           id_jugador: string;
           nombre: string;
           numero: number;
@@ -574,22 +577,40 @@ export class EventosPartidoService {
         };
       }
 
-      // Mapear jugadores para una respuesta más limpia
-      const mapearJugadores = (jugadores: any[], incluirCapitan: boolean = true): Array<{
+      // Función para mapear jugadores y obtener sus fotos
+      const mapearJugadoresConFotos = async (jugadores: any[], incluirCapitan: boolean = true): Promise<Array<{
+        foto: string;
         id_jugador: string;
         nombre: string;
         numero: number;
         posicion: string;
         es_capitan?: boolean;
-      }> => {
-        return jugadores.map(j => ({
-          id_jugador: j.id_jugador.toString(),
-          nombre: j.nombre_completo,
-          numero: j.numero_camiseta,
-          posicion: j.posicion,
-          ...(incluirCapitan && { es_capitan: j.capitán || false })
-        }));
+      }>> => {
+        const jugadoresConFotos = [];
+        
+        for (const jugador of jugadores) {
+          const foto = await this.obtenerFotoUsuario(jugador.id_jugador.toString());
+          
+          jugadoresConFotos.push({
+            foto,
+            id_jugador: jugador.id_jugador.toString(),
+            nombre: jugador.nombre_completo,
+            numero: jugador.numero_camiseta,
+            posicion: jugador.posicion,
+            ...(incluirCapitan && { es_capitan: jugador.capitán || false })
+          });
+        }
+        
+        return jugadoresConFotos;
       };
+
+      // Obtener todos los jugadores con fotos de manera concurrente
+      const [titularesLocal, suplentesLocal, titularesVisitante, suplentesVisitante] = await Promise.all([
+        mapearJugadoresConFotos(partido.equipos.local.alineacion_titular, true),
+        mapearJugadoresConFotos(partido.equipos.local.suplentes, false),
+        mapearJugadoresConFotos(partido.equipos.visitante.alineacion_titular, true),
+        mapearJugadoresConFotos(partido.equipos.visitante.suplentes, false)
+      ]);
 
       return {
         success: true,
@@ -598,20 +619,57 @@ export class EventosPartidoService {
           local: {
             id_equipo: partido.equipos.local.id_equipo.toString(),
             nombre: partido.equipos.local.nombre,
-            titulares: mapearJugadores(partido.equipos.local.alineacion_titular, true),
-            suplentes: mapearJugadores(partido.equipos.local.suplentes, false)
+            titulares: titularesLocal,
+            suplentes: suplentesLocal
           },
           visitante: {
             id_equipo: partido.equipos.visitante.id_equipo.toString(),
             nombre: partido.equipos.visitante.nombre,
-            titulares: mapearJugadores(partido.equipos.visitante.alineacion_titular, true),
-            suplentes: mapearJugadores(partido.equipos.visitante.suplentes, false)
+            titulares: titularesVisitante,
+            suplentes: suplentesVisitante
           }
         }
       };
 
     } catch (error) {
       console.error('Error al obtener integrantes:', error);
+      return {
+        success: false,
+        message: 'Error interno del servidor',
+        errors: [error instanceof Error ? error.message : 'Error desconocido']
+      };
+    }
+  }
+
+  // ============================================
+  // OBTENER FOTO DE UN JUGADOR ESPECÍFICO
+  // ============================================
+
+  static async obtenerFotoJugador(id_jugador: string): Promise<{
+    success: boolean;
+    message: string;
+    foto?: string;
+    errors?: string[];
+  }> {
+    try {
+      if (!Types.ObjectId.isValid(id_jugador)) {
+        return {
+          success: false,
+          message: 'ID de jugador inválido',
+          errors: ['El ID proporcionado no es válido']
+        };
+      }
+
+      const foto = await this.obtenerFotoUsuario(id_jugador);
+
+      return {
+        success: true,
+        message: 'Foto obtenida exitosamente',
+        foto
+      };
+
+    } catch (error) {
+      console.error('Error al obtener foto de jugador:', error);
       return {
         success: false,
         message: 'Error interno del servidor',

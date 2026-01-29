@@ -31,6 +31,7 @@ export class UsuarioFactory {
     }
 
     return {
+      id: usuario._id, //
       tipo: usuario.tipo,
       clave_organizacion: usuario.clave_organizacion,
       id_usuario: usuario.id_usuario,
