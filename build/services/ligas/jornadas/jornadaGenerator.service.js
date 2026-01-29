@@ -46,7 +46,7 @@ class JornadaGeneratorService {
     async obtenerEquiposPorCategoria(liga) {
         const equiposPorCategoria = new Map();
         for (const categoria of liga.categorias_permitidas) {
-            const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoriaEnLiga(categoria.toString(), liga.equipos_inscritos, 7 // Mínimo 7 jugadores
+            const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoriaEnLiga(categoria.toString(), liga.equipos_inscritos, 1 // Mínimo 7 jugadores
             );
             const idsEquipos = equiposValidos.map(e => e.id_equipo); //Que hace esto
             equiposPorCategoria.set(categoria.toString(), idsEquipos);
@@ -97,45 +97,82 @@ class JornadaGeneratorService {
      * NUEVO: Asigna partidos organizados por categoría
      */
     async asignarPartidosPorCategoria(equiposPorCategoria, bloquesJornadas, calendarioCompleto, config, liga) {
+        console.log('=== INICIO asignarPartidosPorCategoria ===');
+        console.log('Categorías disponibles:', Array.from(equiposPorCategoria.keys()));
+        console.log('Número de jornadas/bloques:', bloquesJornadas.length);
+        console.log('Configuración:', config);
+        console.log('Liga ID:', liga._id);
         const jornadas = [];
         // Estructuras de disponibilidad por categoría
         const equiposDisponibilidadPorCategoria = new Map();
         const arbitrosDisponibilidad = new Map();
         // Inicializar disponibilidad de equipos por categoría
+        console.log('\n=== Inicializando disponibilidad de equipos ===');
         for (const [categoria, equipos] of equiposPorCategoria) {
+            console.log(`Categoría ${categoria}: ${equipos.length} equipos`);
             const dispCategoria = new Map();
             for (const equipoId of equipos) {
-                dispCategoria.set(equipoId, {
-                    equipo_id: equipoId,
-                    categoria: categoria,
-                    ultimo_partido: null,
-                    partidos_jugados: 0,
-                    partidos_local: 0,
-                    partidos_visitante: 0,
-                    dias_descanso: 0,
-                    jugadores_disponibles: await this.contarJugadoresDisponibles(equipoId, categoria)
-                });
+                try {
+                    const jugadoresDisponibles = await this.contarJugadoresDisponibles(equipoId, categoria);
+                    dispCategoria.set(equipoId, {
+                        equipo_id: equipoId,
+                        categoria: categoria,
+                        ultimo_partido: null,
+                        partidos_jugados: 0,
+                        partidos_local: 0,
+                        partidos_visitante: 0,
+                        dias_descanso: 0,
+                        jugadores_disponibles: jugadoresDisponibles
+                    });
+                }
+                catch (error) {
+                    console.error(`Error contando jugadores para equipo ${equipoId}:`, error);
+                    throw error;
+                }
             }
             equiposDisponibilidadPorCategoria.set(categoria, dispCategoria);
         }
+        console.log('Disponibilidad equipos inicializada:', equiposDisponibilidadPorCategoria.size, 'categorías');
         // Inicializar disponibilidad de árbitros
-        for (const arbitroId of liga.arbitros_inscritos) {
-            arbitrosDisponibilidad.set(arbitroId, {
-                arbitro_id: arbitroId,
-                partidos_asignados: 0,
-                ultimo_partido: null,
-                complejo_asignado: null,
-                disponibilidad_diaria: 0
-            });
+        console.log('\n=== Inicializando disponibilidad de árbitros ===');
+        if (!liga.arbitros_inscritos || liga.arbitros_inscritos.length === 0) {
+            console.warn('ADVERTENCIA: No hay árbitros inscritos en la liga');
+        }
+        else {
+            console.log('Número de árbitros:', liga.arbitros_inscritos.length);
+            for (const arbitroId of liga.arbitros_inscritos) {
+                arbitrosDisponibilidad.set(arbitroId, {
+                    arbitro_id: arbitroId,
+                    partidos_asignados: 0,
+                    ultimo_partido: null,
+                    complejo_asignado: null,
+                    disponibilidad_diaria: 0
+                });
+            }
+            console.log('Disponibilidad árbitros inicializada:', arbitrosDisponibilidad.size, 'árbitros');
         }
         // Generar emparejamientos por categoría
+        console.log('\n=== Generando emparejamientos por categoría ===');
         const emparejamientosPorCategoria = new Map();
         for (const [categoria, equipos] of equiposPorCategoria) {
-            const emparejamientos = await this.generarEmparejamientos(equipos, config.tipo_calendario, config.configuracion_competencia);
-            emparejamientosPorCategoria.set(categoria, emparejamientos);
+            console.log(`Generando emparejamientos para categoría ${categoria}`);
+            try {
+                const emparejamientos = await this.generarEmparejamientos(equipos, config.tipo_calendario, config.configuracion_competencia);
+                console.log(`Categoría ${categoria}: ${emparejamientos.length} emparejamientos generados`);
+                emparejamientosPorCategoria.set(categoria, emparejamientos);
+            }
+            catch (error) {
+                console.error(`Error generando emparejamientos para categoría ${categoria}:`, error);
+                throw error;
+            }
         }
         // Procesar cada jornada
+        console.log('\n=== Procesando jornadas ===');
         for (const bloque of bloquesJornadas) {
+            console.log(`\n--- Procesando jornada ${bloque.jornada} ---`);
+            console.log('Fecha inicio:', bloque.fecha_inicio);
+            console.log('Fecha fin:', bloque.fecha_fin);
+            console.log('Días disponibles:', bloque.dias.length);
             const categorias = [];
             const equiposEnJornada = new Set();
             const canchasUtilizadas = new Set();
@@ -145,21 +182,41 @@ class JornadaGeneratorService {
                 arbitro.disponibilidad_diaria = 0;
             });
             // Procesar cada categoría en esta jornada
+            let partidosTotalesJornada = 0;
             for (const [nombreCategoria, emparejamientos] of emparejamientosPorCategoria) {
-                const partidosCategoria = await this.asignarPartidosCategoria(nombreCategoria, emparejamientos, bloque, calendarioCompleto, equiposDisponibilidadPorCategoria.get(nombreCategoria), arbitrosDisponibilidad, config, liga);
-                if (partidosCategoria.partidos.length > 0) {
-                    categorias.push(partidosCategoria);
-                    // Actualizar conjuntos globales
-                    partidosCategoria.equipos_participantes.forEach(eq => equiposEnJornada.add(eq));
-                    partidosCategoria.partidos.forEach(p => {
-                        canchasUtilizadas.add(p.id_cancha.toString());
-                        arbitrosUtilizados.add(p.arbitro_principal);
-                    });
+                console.log(`\nProcesando categoría ${nombreCategoria}`);
+                const dispCategoria = equiposDisponibilidadPorCategoria.get(nombreCategoria);
+                if (!dispCategoria) {
+                    console.error(`ERROR: No se encontró disponibilidad para categoría ${nombreCategoria}`);
+                    continue;
+                }
+                try {
+                    const partidosCategoria = await this.asignarPartidosCategoria(nombreCategoria, emparejamientos, bloque, calendarioCompleto, dispCategoria, arbitrosDisponibilidad, config, liga);
+                    console.log(`Categoría ${nombreCategoria}: ${partidosCategoria.partidos.length} partidos asignados`);
+                    if (partidosCategoria.partidos.length > 0) {
+                        categorias.push(partidosCategoria);
+                        partidosTotalesJornada += partidosCategoria.total_partidos;
+                        // Actualizar conjuntos globales
+                        partidosCategoria.equipos_participantes.forEach(eq => equiposEnJornada.add(eq));
+                        partidosCategoria.partidos.forEach(p => {
+                            canchasUtilizadas.add(p.id_cancha.toString());
+                            arbitrosUtilizados.add(p.arbitro_principal);
+                        });
+                    }
+                    else {
+                        console.warn(`Categoría ${nombreCategoria} no tiene partidos asignados en esta jornada`);
+                    }
+                }
+                catch (error) {
+                    console.error(`Error asignando partidos para categoría ${nombreCategoria}:`, error);
+                    // Decidir si continuar con otras categorías o lanzar error
+                    // throw error; // Descomentar para detener en caso de error
                 }
             }
             // Crear jornada si tiene partidos
             if (categorias.length > 0) {
                 const totalPartidos = categorias.reduce((sum, cat) => sum + cat.total_partidos, 0);
+                console.log(`Jornada ${bloque.jornada}: ${totalPartidos} partidos en ${categorias.length} categorías`);
                 const jornada = {
                     numero_jornada: bloque.jornada,
                     nombre_jornada: `Jornada ${bloque.jornada}`,
@@ -180,37 +237,90 @@ class JornadaGeneratorService {
                     }
                 };
                 jornadas.push(jornada);
+                console.log(`Jornada ${bloque.jornada} creada exitosamente`);
+            }
+            else {
+                console.warn(`Jornada ${bloque.jornada} no tiene partidos asignados`);
             }
         }
+        console.log('\n=== FIN asignarPartidosPorCategoria ===');
+        console.log(`Total jornadas generadas: ${jornadas.length}`);
+        console.log(`Total partidos en todas las jornadas: ${jornadas.reduce((sum, j) => sum + j.metadata.total_partidos, 0)}`);
         return jornadas;
     }
     /**
      * NUEVO: Asigna partidos de una categoría específica
      */
     async asignarPartidosCategoria(categoria, emparejamientos, bloque, calendarioCompleto, equiposDisponibilidad, arbitrosDisponibilidad, config, liga) {
+        console.log(`\n[asignarPartidosCategoria] === INICIO para categoría: ${categoria} ===`);
+        console.log(`[asignarPartidosCategoria] Jornada: ${bloque.jornada}`);
+        console.log(`[asignarPartidosCategoria] Emparejamientos recibidos: ${emparejamientos.length}`);
+        console.log(`[asignarPartidosCategoria] Días en bloque: ${bloque.dias.length}`);
+        console.log(`[asignarPartidosCategoria] Equipos en disponibilidad: ${equiposDisponibilidad.size}`);
+        console.log(`[asignarPartidosCategoria] Árbitros en disponibilidad: ${arbitrosDisponibilidad.size}`);
         const partidos = [];
         const equiposParticipantes = new Set();
+        // Calcular índice de emparejamiento
         let indiceEmparejamiento = (bloque.jornada - 1) * Math.floor(emparejamientos.length / bloque.jornada);
+        console.log(`[asignarPartidosCategoria] Índice inicial emparejamiento: ${indiceEmparejamiento}`);
+        console.log(`[asignarPartidosCategoria] Emparejamientos:`, JSON.stringify(emparejamientos));
+        // Verificar calendario
+        console.log(`[asignarPartidosCategoria] Keys en calendarioCompleto:`, Object.keys(calendarioCompleto));
+        console.log(`[asignarPartidosCategoria] Primeros 3 keys:`, Object.keys(calendarioCompleto).slice(0, 3));
         // Iterar por cada día de la jornada
         for (let diaIndex = 0; diaIndex < bloque.dias.length; diaIndex++) {
             const fechaDia = bloque.dias[diaIndex];
             const fechaKey = fechaDia.toISOString().split('T')[0];
+            console.log(`\n[asignarPartidosCategoria] Procesando día ${diaIndex + 1}: ${fechaKey}`);
+            console.log(`[asignarPartidosCategoria] Buscando horarios para fecha: ${fechaKey}`);
             const horariosDia = calendarioCompleto[fechaKey] || [];
+            console.log(`[asignarPartidosCategoria] Horarios disponibles para ${fechaKey}: ${horariosDia.length}`);
+            if (horariosDia.length === 0) {
+                console.warn(`[asignarPartidosCategoria] NO hay horarios disponibles para ${fechaKey}`);
+                console.log(`[asignarPartidosCategoria] Calendario tiene estas fechas:`, Object.keys(calendarioCompleto));
+            }
+            else {
+                console.log(`[asignarPartidosCategoria] Primer horario ejemplo:`, {
+                    hora_inicio: horariosDia[0]?.hora_inicio,
+                    id_cancha: horariosDia[0]?.id_cancha,
+                    complejo: horariosDia[0]?.complejo_nombre
+                });
+            }
             const equiposConPartidoHoy = new Set();
             // Intentar asignar partidos en los horarios disponibles
             for (const horario of horariosDia) {
-                if (indiceEmparejamiento >= emparejamientos.length)
+                console.log(`\n[asignarPartidosCategoria] Procesando horario: ${horario.hora_inicio} en cancha ${horario.id_cancha}`);
+                if (indiceEmparejamiento >= emparejamientos.length) {
+                    console.log(`[asignarPartidosCategoria] Índice ${indiceEmparejamiento} >= emparejamientos ${emparejamientos.length}, saliendo del loop`);
                     break;
+                }
                 const emparejamiento = emparejamientos[indiceEmparejamiento];
+                console.log(`[asignarPartidosCategoria] Emparejamiento actual (índice ${indiceEmparejamiento}):`, emparejamiento);
+                // Verificar si equipos del emparejamiento existen en disponibilidad
+                const localExiste = equiposDisponibilidad.has(emparejamiento.local);
+                const visitanteExiste = equiposDisponibilidad.has(emparejamiento.visitante);
+                console.log(`[asignarPartidosCategoria] Equipo local existe: ${localExiste}, visitante existe: ${visitanteExiste}`);
                 // Verificar restricciones
+                console.log(`[asignarPartidosCategoria] Verificando restricciones...`);
                 const restricciones = await this.verificarRestriccionesEmparejamiento(emparejamiento, fechaDia, horario, equiposConPartidoHoy, equiposDisponibilidad, config, liga);
-                if (!restricciones.esValido)
+                console.log(`[asignarPartidosCategoria] Resultado restricciones:`, {
+                    esValido: restricciones.esValido,
+                });
+                if (!restricciones.esValido) {
+                    console.log(`[asignarPartidosCategoria] Emparejamiento NO válido por restricciones`);
                     continue;
+                }
                 // Asignar árbitro
+                console.log(`[asignarPartidosCategoria] Asignando árbitro...`);
                 const arbitroAsignado = await this.asignarArbitroParaHorario(liga.arbitros_inscritos, horario, fechaDia, arbitrosDisponibilidad, config.configuracion_arbitraje);
-                if (!arbitroAsignado)
+                console.log(`[asignarPartidosCategoria] Árbitro asignado:`, arbitroAsignado || 'NINGUNO');
+                if (!arbitroAsignado) {
+                    console.warn(`[asignarPartidosCategoria] NO se pudo asignar árbitro`);
                     continue;
+                }
                 // Crear partido
+                console.log(`[asignarPartidosCategoria] Creando partido...`);
+                const horaFin = this.calcularHoraFinPartido(horario.hora_inicio, config.configuracion_partidos.duracion_partido_minutos, config.configuracion_partidos.tiempo_entre_partidos_minutos);
                 const partido = {
                     id_temporal: `partido_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
                     equipo_local: emparejamiento.local,
@@ -219,7 +329,7 @@ class JornadaGeneratorService {
                     fecha_programada: fechaDia,
                     dia_jornada: diaIndex + 1,
                     hora_inicio: horario.hora_inicio,
-                    hora_fin: this.calcularHoraFinPartido(horario.hora_inicio, config.configuracion_partidos.duracion_partido_minutos, config.configuracion_partidos.tiempo_entre_partidos_minutos),
+                    hora_fin: horaFin,
                     id_cancha: horario.id_cancha,
                     arbitro_principal: arbitroAsignado,
                     orden_dia: partidos.length + 1,
@@ -233,6 +343,14 @@ class JornadaGeneratorService {
                         horario_permitido: true
                     }
                 };
+                console.log(`[asignarPartidosCategoria] Partido creado:`, {
+                    local: partido.equipo_local,
+                    visitante: partido.equipo_visitante,
+                    fecha: partido.fecha_programada.toISOString().split('T')[0],
+                    hora: partido.hora_inicio,
+                    cancha: partido.id_cancha,
+                    arbitro: partido.arbitro_principal
+                });
                 partidos.push(partido);
                 equiposConPartidoHoy.add(emparejamiento.local);
                 equiposConPartidoHoy.add(emparejamiento.visitante);
@@ -255,9 +373,19 @@ class JornadaGeneratorService {
                     complejo: horario.complejo_nombre
                 };
                 arbitroInfo.disponibilidad_diaria++;
+                console.log(`[asignarPartidosCategoria] Disponibilidad actualizada para:`, {
+                    local: { jugados: equipoLocalInfo.partidos_jugados, como_local: equipoLocalInfo.partidos_local },
+                    visitante: { jugados: equipoVisitanteInfo.partidos_jugados, como_visitante: equipoVisitanteInfo.partidos_visitante },
+                    arbitro: { partidos_asignados: arbitroInfo.partidos_asignados }
+                });
                 indiceEmparejamiento++;
+                console.log(`[asignarPartidosCategoria] Nuevo índice emparejamiento: ${indiceEmparejamiento}`);
             }
+            console.log(`[asignarPartidosCategoria] Fin del día ${fechaKey}. Partidos acumulados: ${partidos.length}`);
         }
+        console.log(`\n[asignarPartidosCategoria] === FIN para categoría: ${categoria} ===`);
+        console.log(`[asignarPartidosCategoria] Total partidos asignados: ${partidos.length}`);
+        console.log(`[asignarPartidosCategoria] Equipos participantes:`, Array.from(equiposParticipantes));
         return {
             id_categoria: categoria,
             partidos: partidos,
@@ -285,7 +413,7 @@ class JornadaGeneratorService {
             // Validar equipos por categoría
             const partidosPorCategoria = new Map();
             for (const categoria of liga.categorias_permitidas) {
-                const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoria(categoria.toString(), liga.id_organizador, 7);
+                const equiposValidos = await equiposCategoria_service_1.default.obtenerEquiposPorCategoria(categoria.toString(), liga.id_organizador, 1);
                 if (equiposValidos.length < 2) {
                     advertencias.push(`Categoría ${categoria}: solo ${equiposValidos.length} equipos con suficientes jugadores`);
                 }
@@ -300,7 +428,7 @@ class JornadaGeneratorService {
                 errores.push('No hay canchas disponibles activas');
             }
             const arbitros = await Usuario_model_1.default.find({
-                _id: { $in: liga.arbitros_inscritos },
+                id_usuario: { $in: liga.arbitros_inscritos },
                 tipo: 'arbitro',
                 estado: 'activo'
             });
@@ -359,15 +487,21 @@ class JornadaGeneratorService {
         const fechaFin = new Date(config.periodo_competencia.fecha_fin);
         const diasPermitidos = config.configuracion_jornadas.dias_semana_jornada.map(d => d.toLowerCase());
         const diasFestivos = config.periodo_competencia.dias_festivos || [];
+        console.log(fechaFin);
+        console.log(fechaActual);
         while (fechaActual <= fechaFin) {
             const diaSemana = this.getNombreDia(fechaActual.getDay()).toLowerCase();
             const esDiaPermitido = diasPermitidos.includes(diaSemana);
+            console.log(diaSemana);
+            console.log(esDiaPermitido);
             const esFestivo = diasFestivos.some(festivo => new Date(festivo).toDateString() === fechaActual.toDateString());
             if (esDiaPermitido && !(config.periodo_competencia.excluir_festivos && esFestivo)) {
                 count++;
             }
             fechaActual.setDate(fechaActual.getDate() + 1);
         }
+        console.log("Dias disponibles");
+        console.log(count);
         return count;
     }
     generarBloquesJornadas(config, cantidadJornadas) {
@@ -490,45 +624,124 @@ class JornadaGeneratorService {
         return emparejamientos;
     }
     async generarCalendarioCompleto(config, liga) {
+        console.log('\n=== INICIO generarCalendarioCompleto ===');
+        console.log('Configuración recibida:', {
+            fecha_inicio: config.periodo_competencia.fecha_inicio,
+            fecha_fin: config.periodo_competencia.fecha_fin,
+            dias_semana: config.configuracion_jornadas.dias_semana_jornada,
+            excluir_festivos: config.periodo_competencia.excluir_festivos,
+            dias_festivos: config.periodo_competencia.dias_festivos?.length || 0
+        });
+        console.log('Liga ID:', liga._id);
+        console.log('Canchas previstas en liga:', liga.canchas_previstas?.length || 0, 'canchas');
+        console.log('IDs de canchas previstas:', liga.canchas_previstas);
+        // Buscar canchas
         const canchas = await Cancha_1.default.find({
             _id: { $in: liga.canchas_previstas },
             estado: 'activa'
         }).populate('id_complejo');
+        console.log('Canchas encontradas:', canchas.length);
+        console.log('Detalle canchas:', canchas.map(c => ({
+            id: c._id,
+            complejo: c.id_complejo?.nombre || 'sin complejo',
+            turnos_disponibles: c.turnos_disponibles
+        })));
         const horariosPorFecha = {};
         let fechaActual = new Date(config.periodo_competencia.fecha_inicio);
         const fechaFin = new Date(config.periodo_competencia.fecha_fin);
+        console.log('Fecha inicio procesamiento:', fechaActual.toISOString());
+        console.log('Fecha fin procesamiento:', fechaFin.toISOString());
+        let totalDiasProcesados = 0;
+        let totalDiasPermitidos = 0;
+        let totalHorariosGenerados = 0;
         while (fechaActual <= fechaFin) {
+            totalDiasProcesados++;
             const fechaKey = fechaActual.toISOString().split('T')[0];
             const diaSemana = this.getNombreDia(fechaActual.getDay()).toLowerCase();
+            console.log(`\n--- Procesando fecha ${fechaKey} (${diaSemana}) ---`);
             const esFestivo = config.periodo_competencia.dias_festivos?.some(festivo => new Date(festivo).toDateString() === fechaActual.toDateString()) || false;
             const esDiaPermitido = config.configuracion_jornadas.dias_semana_jornada
                 .map(d => d.toLowerCase())
                 .includes(diaSemana);
             const excluirPorFestivo = config.periodo_competencia.excluir_festivos && esFestivo;
+            console.log(`Resultado validaciones:`, {
+                diaSemana,
+                esDiaPermitido,
+                esFestivo,
+                excluirPorFestivo,
+                diasPermitidosConfig: config.configuracion_jornadas.dias_semana_jornada.map(d => d.toLowerCase())
+            });
             if (esDiaPermitido && !excluirPorFestivo) {
+                totalDiasPermitidos++;
+                console.log(`Fecha ${fechaKey} ES día permitido. Procesando canchas...`);
+                if (canchas.length === 0) {
+                    console.warn(`No hay canchas disponibles para la fecha ${fechaKey}`);
+                }
                 for (const cancha of canchas) {
                     const turnosDia = cancha.turnos_disponibles[diaSemana] || [];
+                    console.log(`Cancha (${cancha._id}):`, {
+                        turnosDisponibles: turnosDia,
+                        diaSemanaClave: diaSemana,
+                        keysDisponibles: Object.keys(cancha.turnos_disponibles)
+                    });
                     for (const turno of turnosDia) {
                         const [horaInicio, horaFin] = turno.split('-').map(t => t.trim());
+                        totalHorariosGenerados++;
                         if (!horariosPorFecha[fechaKey]) {
                             horariosPorFecha[fechaKey] = [];
                         }
-                        horariosPorFecha[fechaKey].push({
+                        const horario = {
                             fecha: new Date(fechaActual),
                             hora_inicio: horaInicio,
                             hora_fin: horaFin,
                             id_cancha: cancha._id,
-                            complejo_nombre: cancha.id_complejo.nombre,
+                            complejo_nombre: cancha.id_complejo?.nombre || 'Sin nombre',
                             turno_original: turno
+                        };
+                        horariosPorFecha[fechaKey].push(horario);
+                        console.log(`  Horario generado:`, {
+                            cancha: cancha.id,
+                            horario: `${horaInicio}-${horaFin}`,
+                            complejo: horario.complejo_nombre
                         });
                     }
                 }
             }
+            else {
+                console.log(`Fecha ${fechaKey} NO es día permitido o es festivo excluido`);
+            }
             fechaActual.setDate(fechaActual.getDate() + 1);
         }
+        // Ordenar horarios por hora
         Object.keys(horariosPorFecha).forEach(fechaKey => {
             horariosPorFecha[fechaKey].sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
         });
+        console.log('\n=== RESUMEN generarCalendarioCompleto ===');
+        console.log('Total días procesados:', totalDiasProcesados);
+        console.log('Total días permitidos:', totalDiasPermitidos);
+        console.log('Total horarios generados:', totalHorariosGenerados);
+        console.log('Fechas con horarios disponibles:', Object.keys(horariosPorFecha).length);
+        console.log('Fechas con horarios:', Object.keys(horariosPorFecha));
+        if (Object.keys(horariosPorFecha).length === 0) {
+            console.error('ERROR: No se generaron horarios para ninguna fecha');
+            console.log('Posibles causas:');
+            console.log('1. No hay canchas activas con los IDs de liga.canchas_previstas');
+            console.log('2. Los días de semana configurados no coinciden con las fechas del período');
+            console.log('3. Los turnos_disponibles en las canchas no están configurados');
+            console.log('4. Todas las fechas son festivas y está configurado excluir_festivos: true');
+        }
+        else {
+            console.log('Ejemplo primera fecha con horarios:');
+            const primeraFecha = Object.keys(horariosPorFecha)[0];
+            console.log(`Fecha: ${primeraFecha}`, {
+                horarios: horariosPorFecha[primeraFecha].map(h => ({
+                    hora: `${h.hora_inicio}-${h.hora_fin}`,
+                    cancha: h.id_cancha,
+                    complejo: h.complejo_nombre
+                }))
+            });
+        }
+        console.log('=== FIN generarCalendarioCompleto ===\n');
         return horariosPorFecha;
     }
     async verificarRestriccionesEmparejamiento(emparejamiento, fecha, horario, equiposConPartidoHoy, equiposDisponibilidad, config, liga) {
@@ -591,7 +804,7 @@ class JornadaGeneratorService {
                     continue;
                 }
             }
-            const arbitro = await Usuario_model_1.default.findById(arbitroId);
+            const arbitro = await Usuario_model_1.default.findOne({ id_usuario: arbitroId });
             if (arbitro && arbitro.estado === 'activo') {
                 return arbitroId;
             }

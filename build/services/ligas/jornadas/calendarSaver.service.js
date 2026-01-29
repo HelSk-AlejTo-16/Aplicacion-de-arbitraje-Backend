@@ -31,10 +31,18 @@ class CalendarSaverService {
                 try {
                     // Obtener todos los partidos de todas las categorías en esta jornada
                     const todosPartidos = this.obtenerTodosPartidosDeJornada(jornadaGen);
+                    const jornadasBD = await Jornada_1.default.find({ id_liga: idLiga });
+                    var numeroJornada = 1;
+                    if (jornadasBD.length != 0) {
+                        numeroJornada = jornadasBD.length + jornadaGen.numero_jornada;
+                    }
+                    else {
+                        var numeroJornada = jornadaGen.numero_jornada;
+                    }
                     // Crear jornada
                     const jornada = new Jornada_1.default({
                         id_liga: idLiga,
-                        numero_jornada: jornadaGen.numero_jornada,
+                        numero_jornada: numeroJornada,
                         nombre_jornada: jornadaGen.nombre_jornada,
                         fechas: {
                             inicio: jornadaGen.fechas.inicio,
@@ -58,6 +66,7 @@ class CalendarSaverService {
                     let totalPartidosGuardados = 0;
                     for (const categoria of jornadaGen.categorias) {
                         console.log(`  Procesando categoría: ${categoria.id_categoria} (${categoria.partidos.length} partidos)`);
+                        console.log("Id Jornada" + jornadaGuardada._id);
                         for (const [pIndex, partidoGen] of categoria.partidos.entries()) {
                             try {
                                 const partido = await this.crearPartidoFromGenerado(partidoGen, jornadaGuardada._id, idLiga, usuarioId, session);
@@ -373,14 +382,14 @@ class CalendarSaverService {
                 return { esValido: false, errores, advertencias };
             }
             // Verificar que no haya jornadas duplicadas
-            const jornadasExistentes = await Jornada_1.default.find({
-                id_liga: idLiga,
-                numero_jornada: { $in: jornadasGeneradas.map(j => j.numero_jornada) }
-            });
-            if (jornadasExistentes.length > 0) {
-                const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
-                errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
-            }
+            // const jornadasExistentes = await Jornada.find({
+            //   id_liga: idLiga,
+            //   numero_jornada: { $in: jornadasGeneradas.map(j => j.numero_jornada) }
+            // });
+            // if (jornadasExistentes.length > 0) {
+            //   const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
+            //   errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
+            // }
             // Verificar conflictos de horarios por categoría
             const conflictos = await this.buscarConflictosHorariosPorCategoria(jornadasGeneradas, idLiga);
             if (conflictos.length > 0) {

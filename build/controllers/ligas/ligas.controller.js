@@ -342,8 +342,7 @@ class LigaController {
         try {
             const { id } = req.params;
             const data = await getComplementoLiga_service_1.default.obtenerDetalleComplementosLiga(id);
-            console.log(data);
-            console.log("Hola");
+            console.log(data.data.categorias);
             res.json(data); // Ya incluye la estructura IRespuestaGenerada
         }
         catch (error) {
@@ -455,6 +454,108 @@ class LigaController {
                 success: true,
                 message: "Categorías eliminadas de la liga correctamente",
                 data: ligaActualizada
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    // Añade estos métodos a tu clase LigaController
+    // POST: Agregar árbitros a una liga
+    static async agregarArbitros(req, res) {
+        try {
+            const { id } = req.params;
+            const { arbitros } = req.body; // Array de clave_organizacion de árbitros
+            if (!Array.isArray(arbitros) || arbitros.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de claves de árbitros (clave_organizacion)",
+                    data: null
+                });
+            }
+            const data = await updateLigas_service_1.default.agregarArbitros(id, arbitros);
+            res.json({
+                success: true,
+                message: `${data.arbitros_agregados} árbitro(s) agregado(s) correctamente`,
+                data: data.liga,
+                arbitros_no_encontrados: data.arbitros_no_encontrados?.length > 0
+                    ? data.arbitros_no_encontrados
+                    : undefined,
+                arbitros_ya_inscritos: data.arbitros_ya_inscritos && data.arbitros_ya_inscritos.length > 0
+                    ? data.arbitros_ya_inscritos
+                    : undefined
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    // DELETE: Eliminar un árbitro de una liga
+    static async eliminarArbitro(req, res) {
+        try {
+            const { id, claveArbitro } = req.params;
+            const data = await updateLigas_service_1.default.eliminarArbitro(id, claveArbitro);
+            res.json({
+                success: true,
+                message: "Árbitro eliminado de la liga correctamente",
+                data
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    // DELETE: Eliminar múltiples árbitros de una liga
+    static async eliminarArbitrosArray(req, res) {
+        try {
+            const { id } = req.params;
+            const { arbitros } = req.body;
+            if (!Array.isArray(arbitros) || arbitros.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Debe proporcionar un array de claves de árbitros",
+                    data: null
+                });
+            }
+            for (const arbitroClave of arbitros) {
+                await updateLigas_service_1.default.eliminarArbitro(id, arbitroClave);
+            }
+            const ligaActualizada = await getLigas_service_1.default.obtenerDetalleLiga(id);
+            res.json({
+                success: true,
+                message: "Árbitros eliminados de la liga correctamente",
+                data: ligaActualizada
+            });
+        }
+        catch (error) {
+            res.status(400).json({
+                success: false,
+                message: error.message,
+                data: null
+            });
+        }
+    }
+    // GET: Obtener árbitros inscritos en una liga
+    static async obtenerArbitrosInscritos(req, res) {
+        try {
+            const { id } = req.params;
+            const data = await updateLigas_service_1.default.obtenerArbitrosInscritos(id);
+            res.json({
+                success: true,
+                message: "Árbitros obtenidos correctamente",
+                data
             });
         }
         catch (error) {
