@@ -66,16 +66,19 @@ class ComenzarPartidoService {
                     errors: ['No se puede modificar un acta cerrada']
                 };
             }
-            // 6. Validar alineaciones
-            const validacionAlineacion = this.validarAlineaciones(partido);
-            if (!validacionAlineacion.valido) {
-                errors.push(...validacionAlineacion.errores);
-            }
-            // 7. Validar formato de hora
-            const formatoHoraValido = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(dto.hora_inicio_real);
-            if (!formatoHoraValido) {
-                errors.push('Formato de hora inválido. Use HH:MM');
-            }
+            /**
+                  // 6. Validar alineaciones
+                  const validacionAlineacion = this.validarAlineaciones(partido);
+                  if (!validacionAlineacion.valido) {
+                    errors.push(...validacionAlineacion.errores);
+                  }
+            
+                  // 7. Validar formato de hora
+                  const formatoHoraValido = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(dto.hora_inicio_real);
+                  if (!formatoHoraValido) {
+                    errors.push('Formato de hora inválido. Use HH:MM');
+                  }
+            */
             if (errors.length > 0) {
                 return { success: false, message: 'Validación fallida', errors };
             }
@@ -109,20 +112,21 @@ class ComenzarPartidoService {
                 partido.arbitraje.observaciones += `[INICIO] ${dto.observaciones_inicio}\n`;
             }
             // 9. Registrar evento de inicio
-            partido.eventos.push({
-                tipo: 'otro',
-                minuto: 0,
-                hora: dto.hora_inicio_real,
-                equipo: 'local',
-                jugador: {
-                    id_jugador: partido.equipos.local.alineacion_titular[0].id_jugador,
-                    nombre: 'Sistema',
-                    numero: 0
-                },
-                datos_adicionales: {
-                    descripcion: 'Inicio oficial del partido'
-                }
+            /*partido.eventos.push({
+              tipo: 'otro',
+              minuto: 0,
+              hora: dto.hora_inicio_real,
+              equipo: 'local',
+              jugador: {
+                id_jugador: partido.equipos.local.alineacion_titular[0].id_jugador,
+                nombre: 'Sistema',
+                numero: 0
+              },
+              datos_adicionales: {
+                descripcion: 'Inicio oficial del partido'
+              }
             });
+      */
             // 10. Incrementar versión
             if (partido.metadata) {
                 partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;

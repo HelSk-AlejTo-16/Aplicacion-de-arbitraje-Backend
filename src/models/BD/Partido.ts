@@ -35,13 +35,17 @@ interface IEventoPartido {
     asistencia_jugador_id?: Types.ObjectId;
     asistencia_jugador_nombre?: string;
     es_penal?: boolean;
+    es_autogol?: boolean;
     descripcion_gol?: string;
 
     // Para tarjetas
     tarjeta_tipo?: 'amonestacion' | 'expulsion';
     motivo_tarjeta?: string;
+    motivo_tarjeta_nombre?: string;
     arbitro_id?: Types.ObjectId;
     consecuencia?: string;
+    es_entrenador?: boolean;
+    derivada_de_falta?: string;
 
     // Para cambios
     jugador_entrante_id?: Types.ObjectId;
@@ -50,7 +54,11 @@ interface IEventoPartido {
 
     // Para faltas
     tipo_falta?: string;
+    tipo_falta_nombre?: string;
+    gravedad?: 'leve' | 'moderada' | 'grave';
     jugador_afectado_id?: Types.ObjectId;
+    jugador_afectado_nombre?: string;
+    jugador_afectado_numero?: number;
 
     // Para tiros
     es_a_gol?: boolean;

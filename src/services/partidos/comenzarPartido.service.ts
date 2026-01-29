@@ -112,7 +112,7 @@ export class ComenzarPartidoService {
           errors: ['No se puede modificar un acta cerrada']
         };
       }
-
+/** 
       // 6. Validar alineaciones
       const validacionAlineacion = this.validarAlineaciones(partido);
       if (!validacionAlineacion.valido) {
@@ -124,7 +124,7 @@ export class ComenzarPartidoService {
       if (!formatoHoraValido) {
         errors.push('Formato de hora inválido. Use HH:MM');
       }
-
+*/
       if (errors.length > 0) {
         return { success: false, message: 'Validación fallida', errors };
       }
@@ -173,8 +173,7 @@ export class ComenzarPartidoService {
       // 9. Registrar evento de inicio
 
       
-     
-      partido.eventos.push({
+      /*partido.eventos.push({
         tipo: 'otro',
         minuto: 0,
         hora: dto.hora_inicio_real,
@@ -188,7 +187,7 @@ export class ComenzarPartidoService {
           descripcion: 'Inicio oficial del partido'
         }
       });
-
+*/
       // 10. Incrementar versión
       if (partido.metadata) {
         partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
