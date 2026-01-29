@@ -1,5 +1,4 @@
 "use strict";
-// routes/partidos/partido.routes.ts
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const partidos_controller_1 = require("../../controllers/partidos/partidos.controller");
