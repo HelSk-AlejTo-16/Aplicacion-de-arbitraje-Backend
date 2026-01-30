@@ -9,7 +9,7 @@ interface IRedesSocialesOrg {
 interface IDatosOrganizacion {
   nombre_organizacion: string;
   fecha_creacion_organizacion: Date | string;
-  rfc: string;
+  rfc?: string;
   giro: string;
   telefono_empresa: string;
   pagina_web?: string;

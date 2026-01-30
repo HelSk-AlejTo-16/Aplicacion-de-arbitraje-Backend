@@ -13,12 +13,12 @@ export class Participante extends UsuarioBase {
   } | null;
 
   // Documentos básicos
-  documentos: {
-    permiso_tutor: string;
-    ine_tutor: string;
-    acta_nacimiento: string;
-    boleta_calificacion: string;
-    RUA: string;             
+  documentos?: {
+    permiso_tutor?: string;
+    ine_tutor?: string;
+    acta_nacimiento?: string;
+    boleta_calificacion?: string;
+    RUA?: string;             
   };
 
   // Datos del tutor
