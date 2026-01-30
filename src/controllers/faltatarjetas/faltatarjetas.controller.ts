@@ -102,7 +102,7 @@ static async registrarFalta(req: Request, res: Response) {
       if (tarjeta) {
         console.log('🟡 Validando datos de tarjeta:', tarjeta);
         
-        if (!tarjeta.tipo || !['amarilla', 'roja'].includes(tarjeta.tipo)) {
+        if (!tarjeta.tipo || !['amarilla', 'roja', 'sin_tarjeta'].includes(tarjeta.tipo)) {
           console.warn('⚠️  Error: Tipo de tarjeta inválido');
           console.warn('🔍 Tipo recibido:', tarjeta.tipo);
           console.warn('🔍 Valores permitidos: "amarilla", "roja"');
@@ -113,15 +113,15 @@ static async registrarFalta(req: Request, res: Response) {
           });
         }
 
-        if (!tarjeta.codigo_motivo) {
-          console.warn('⚠️  Error: Código motivo de tarjeta no proporcionado');
-          console.warn('🔍 Tarjeta completa:', tarjeta);
-          return res.status(400).json({
-            success: false,
-            message: 'Datos de tarjeta incompletos',
-            errors: ['El codigo_motivo de la tarjeta es requerido']
-          });
-        }
+        // if (!tarjeta.codigo_motivo) {
+        //   console.warn('⚠️  Error: Código motivo de tarjeta no proporcionado');
+        //   console.warn('🔍 Tarjeta completa:', tarjeta);
+        //   return res.status(400).json({
+        //     success: false,
+        //     message: 'Datos de tarjeta incompletos',
+        //     errors: ['El codigo_motivo de la tarjeta es requerido']
+        //   });
+        // }
 
         console.log('✅ Validación de tarjeta completada');
       } else {
