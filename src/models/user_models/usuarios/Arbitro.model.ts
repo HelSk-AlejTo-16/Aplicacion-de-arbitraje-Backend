@@ -8,7 +8,7 @@ export class Arbitro extends UsuarioBase {
     años_experiencia: number;
   };
   disponible: boolean;
-  numero_licencia: string;
+  numero_licencia?: string;
   documento_arbitro?: string;
   
 

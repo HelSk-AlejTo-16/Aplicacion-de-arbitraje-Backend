@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 export class Entrenador extends UsuarioBase {
   certificaciones: {
     numero_licencia: string;
-    documento_certificacion: string;
+    documento_certificacion?: string;
     nivel: string;
     especialidad: string;
     //Conducta entrenador.

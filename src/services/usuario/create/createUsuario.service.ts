@@ -103,6 +103,7 @@ class UsuarioService {
 
     /**
      * 🆕 Validaciones adicionales específicas para participantes
+     * ⚠️ VALIDACIONES DE DOCUMENTOS COMENTADAS PARA PRODUCCIÓN INICIAL
      */
    private async validarParticipanteAdicional(datos: any): Promise<void> {
     
@@ -142,47 +143,74 @@ class UsuarioService {
         }
     };
     
+    // =====================================================================
+    // ⚠️ VALIDACIÓN DE CATEGORÍA COMENTADA PARA PRODUCCIÓN INICIAL
+    // =====================================================================
     // AHORA SÍ validar con la categoría correcta Y sexo normalizado
-    const validacionCategoria = await ParticipanteValidator.validarConCategoria(datosParaValidacion);
+    // const validacionCategoria = await ParticipanteValidator.validarConCategoria(datosParaValidacion);
 
-    if (!validacionCategoria.valido) {
-        throw new Error(validacionCategoria.errores?.join(' | '));
-    }
+    // if (!validacionCategoria.valido) {
+    //     throw new Error(validacionCategoria.errores?.join(' | '));
+    // }
 
-    // Guardar la categoría completa para usarla después
-    if (validacionCategoria.data) {
-        datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
-        datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
-        if(validacionCategoria.data.id_categoria) {
-            datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
-        }
-    }
+    // // Guardar la categoría completa para usarla después
+    // if (validacionCategoria.data) {
+    //     datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
+    //     datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
+    //     if(validacionCategoria.data.id_categoria) {
+    //         datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
+    //     }
+    // }
+    // =====================================================================
     
     // IMPORTANTE: datos.datos_personales.sexo sigue siendo 'H' (el original)
 }
 
     private async validarDatosComunes(datos: any): Promise<void> {
         const { datos_personales } = datos;
-        const validacionPersonales = UsuarioValidator.validarDatosPersonales(datos_personales);
-        if (!validacionPersonales.valido) {
-            throw new Error(validacionPersonales.errores?.join(', '));
+        
+        // =====================================================================
+        // ⚠️ VALIDACIÓN DE DATOS PERSONALES COMENTADA PARA PRODUCCIÓN INICIAL
+        // =====================================================================
+        // const validacionPersonales = UsuarioValidator.validarDatosPersonales(datos_personales);
+        // if (!validacionPersonales.valido) {
+        //     throw new Error(validacionPersonales.errores?.join(', '));
+        // }
+        // =====================================================================
+        
+        // ✅ VALIDACIÓN DE FORMATO CURP - ACTIVA
+        if (datos_personales.curp && !UsuarioValidator.validarFormatoCURP(datos_personales.curp)) {
+            throw new Error('El formato del CURP no es válido');
         }
+        
         await this.verificarExistencia(datos_personales.correo, datos_personales.curp);
     }
 
     private validarDatosEspecificos(tipo: TipoUsuario, datos: any): void {
-        let validacion: any;
-        switch (tipo) {
-            case 'organizador': validacion = OrganizadorValidator.validarDatosOrganizador(datos); break;
-            case 'participante': validacion = ParticipanteValidator.validarDatosParticipante(datos); break;
-            case 'entrenador': validacion = EntrenadorValidator.validarDatosEntrenador(datos); break;
-            case 'arbitro': validacion = ArbitroValidator.validarDatosArbitro(datos); break;
-            case 'observador': validacion = ObservadorValidator.validarDatosObservador(datos); break;
-            default: throw new Error(`Tipo de usuario no válido: ${tipo}`);
+        // =====================================================================
+        // ⚠️ VALIDACIONES ESPECÍFICAS COMENTADAS PARA PRODUCCIÓN INICIAL
+        // =====================================================================
+        // let validacion: any;
+        // switch (tipo) {
+        //     case 'organizador': validacion = OrganizadorValidator.validarDatosOrganizador(datos); break;
+        //     case 'participante': validacion = ParticipanteValidator.validarDatosParticipante(datos); break;
+        //     case 'entrenador': validacion = EntrenadorValidator.validarDatosEntrenador(datos); break;
+        //     case 'arbitro': validacion = ArbitroValidator.validarDatosArbitro(datos); break;
+        //     case 'observador': validacion = ObservadorValidator.validarDatosObservador(datos); break;
+        //     default: throw new Error(`Tipo de usuario no válido: ${tipo}`);
+        // }
+        // if (!validacion.valido) {
+        //     throw new Error(validacion.errores?.join(', '));
+        // }
+        // =====================================================================
+        
+        // Solo validamos que el tipo sea válido
+        const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
+        if (!tiposValidos.includes(tipo)) {
+            throw new Error(`Tipo de usuario no válido: ${tipo}`);
         }
-        if (!validacion.valido) {
-            throw new Error(validacion.errores?.join(', '));
-        }
+        
+        console.log(`⚠️ Validaciones de documentos deshabilitadas para: ${tipo}`);
     }
 
     private async prepararDatos(tipo: TipoUsuario, datos: any, clave_organizacion: string, identificador: string): Promise<any> {
