@@ -1,10 +1,10 @@
-// types/ActaPartidoPDF.ts
+// models/types/ActaPartidoPDF.ts
 
 export interface JugadorPDF {
   numero: number;
   nombre: string;
   posicion: string;
-  capitan?: boolean;
+  capitan: boolean;
   goles?: number;
   minuto_gol?: number;
 }
@@ -25,81 +25,81 @@ export interface TarjetaPDF {
   motivo: string;
 }
 
-export interface CuerpoTecnicoPDF {
-  dt_nombre?: string;
-  dt_cargo?: string;
-  auxiliares?: Array<{
-    nombre: string;
-    cargo: string;
-  }>;
+export interface GolDetalladoPDF {
+  minuto: number;
+  jugador_nombre: string;
+  jugador_numero: number;
+  equipo: 'local' | 'visitante';
+  tipo_gol?: string;
 }
 
 export interface ActaPartidoPDF {
-  // Información del torneo
+  // Código único del partido → se muestra como "N° Acta" en el encabezado
+  codigo_unico: string;
+
   liga_nombre: string;
   jornada_numero: number;
   temporada: string;
   categoria: string;
   
-  // Fecha y lugar
   fecha: Date;
   hora_inicio_programada: string;
   hora_inicio_real: string;
   hora_termino_real: string;
   
-  // Cancha
   estadio_nombre: string;
   ciudad: string;
   estado: string;
   
-  // Equipos
   equipo_local: {
     nombre: string;
     alineacion_titular: JugadorPDF[];
     suplentes: JugadorPDF[];
-    cuerpo_tecnico: CuerpoTecnicoPDF;
+    cuerpo_tecnico: {
+      dt_nombre: string;
+      dt_cargo: string;
+      auxiliares: any[];
+    };
   };
   
   equipo_visitante: {
     nombre: string;
     alineacion_titular: JugadorPDF[];
     suplentes: JugadorPDF[];
-    cuerpo_tecnico: CuerpoTecnicoPDF;
+    cuerpo_tecnico: {
+      dt_nombre: string;
+      dt_cargo: string;
+      auxiliares: any[];
+    };
   };
   
-  // Resultado
   goles_local: number;
   goles_visitante: number;
   
-  // Cambios
+  goles_detalle: GolDetalladoPDF[];
+  
   cambios_local: CambioPDF[];
   cambios_visitante: CambioPDF[];
   
-  // Tarjetas
   tarjetas_local: TarjetaPDF[];
   tarjetas_visitante: TarjetaPDF[];
   
-  // Arbitraje
   arbitro_principal: string;
   arbitro_asistente_1?: string;
   arbitro_asistente_2?: string;
   cuarto_arbitro?: string;
   
-  // Incidentes
   incidentes?: string[];
   
-  // Condiciones
-  estado_terreno?: 'Bueno' | 'Regular' | 'Malo';
-  estado_instalaciones?: 'Buena' | 'Regular' | 'Mala';
-  conducta_publico?: 'Buena' | 'Regular' | 'Grosera';
+  estado_terreno?: string;
+  estado_instalaciones?: string;
+  conducta_publico?: string;
+  
   condiciones_climaticas?: {
-    temperatura?: number;
     clima?: string;
+    temperatura?: number;
   };
   
-  // Asistencia
-  asistencia_aproximada?: number;
-  
-  // Información adicional
   observaciones_arbitro?: string;
+  asistencia_aproximada?: number;
 }
