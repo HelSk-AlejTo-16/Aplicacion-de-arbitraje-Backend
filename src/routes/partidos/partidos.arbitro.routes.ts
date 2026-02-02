@@ -99,6 +99,8 @@ class PartidoRoutes {
         // RUTAS DE ESTADÍSTICAS
         // ============================================
         this.router.post('/:id/actualizar-estadisticas', EventosCompletosController.actualizarEstadisticas);
+
+        
     }
 }
 

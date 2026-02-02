@@ -187,7 +187,7 @@ export interface IPartido extends Document {
 const JugadorPartidoSchema = new Schema<IJugadorPartido>({
   id_jugador: {
     type: Schema.Types.ObjectId,
-    ref: 'Participante',
+    ref: 'Usuario',
     required: true
   },
   nombre_completo: {
@@ -259,7 +259,7 @@ const EventoPartidoSchema = new Schema<IEventoPartido>({
   jugador: {
     id_jugador: {
       type: Schema.Types.ObjectId,
-      ref: 'Participante',
+      ref: 'Usuario',
       required: true
     },
     nombre: {
@@ -298,7 +298,7 @@ const EquipoPartidoSchema = new Schema<IEquipoPartido>({
 const SancionPosteriorSchema = new Schema<ISancionPosterior>({
   id_jugador: {
     type: Schema.Types.ObjectId,
-    ref: 'Participante',
+    ref: 'Usuario',
     required: true
   },
   nombre: {
@@ -400,7 +400,7 @@ const PartidoSchema = new Schema<IPartido>({
     goles_detalle: [{
       id_jugador: {
         type: Schema.Types.ObjectId,
-        ref: 'Participante',
+        ref: 'Usuario',
         required: true
       },
       jugador_nombre: {
@@ -421,7 +421,7 @@ const PartidoSchema = new Schema<IPartido>({
       },
       asistencia_id: {
         type: Schema.Types.ObjectId,
-        ref: 'Participante'
+        ref: 'Usuario'
       },
       asistencia_nombre: String
     }]
@@ -430,12 +430,12 @@ const PartidoSchema = new Schema<IPartido>({
   arbitraje: {
     id_arbitro_principal: {
       type: Schema.Types.ObjectId,
-      ref: 'Arbitro',
+      ref: 'Usuario',
       required: true
     },
     arbitros_asistentes: [{
       type: Schema.Types.ObjectId,
-      ref: 'Arbitro'
+      ref: 'Usuario'
     }],
     observaciones: String,
     incidencias_arbitrales: [{
