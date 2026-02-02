@@ -13,11 +13,7 @@ import Usuario from '../../../models/BD/Usuario.model';
 
 export class ActaPartidoService {
 
-    /**
-     * Obtiene los datos completos de un partido para generar el acta
-     */
     async obtenerDatosPartidoCompleto(partidoId: string): Promise<ActaPartidoPDF> {
-        // Buscar partido con todas las relaciones
         const partido = await Partido.findById(partidoId)
             .populate('id_liga')
             .populate('id_jornada')
@@ -30,32 +26,26 @@ export class ActaPartidoService {
             throw new Error('Partido no encontrado');
         }
 
-        // Obtener datos de la liga
         const liga = await Liga.findById(partido.id_liga).lean();
         if (!liga) {
             throw new Error('Liga no encontrada');
         }
 
-        // Obtener datos de la jornada
         const jornada = await Jornada.findById(partido.id_jornada).lean();
         if (!jornada) {
             throw new Error('Jornada no encontrada');
         }
 
-        // Obtener datos del árbitro principal
         const arbitroPrincipal = await Usuario.findById(
           partido.arbitraje.id_arbitro_principal
         ).lean();
 
-        // Obtener datos de árbitros asistentes
         const arbitrosAsistentes = await Usuario.find({
             id_usuario: { $in: partido.arbitraje.arbitros_asistentes || [] }
         }).lean();
 
-        // Obtener datos de la cancha
         const cancha = await Cancha.findById(partido.cancha.id_cancha).lean();
 
-        // Transformar datos al formato del PDF
         const datosActa = await this.transformarPartidoAActa(
             partido,
             liga,
@@ -68,9 +58,6 @@ export class ActaPartidoService {
         return datosActa;
     }
 
-    /**
-     * Transforma los datos del partido al formato requerido para el PDF
-     */
     private async transformarPartidoAActa(
         partido: any,
         liga: any,
@@ -80,14 +67,12 @@ export class ActaPartidoService {
         cancha: any
     ): Promise<ActaPartidoPDF> {
 
-        // Procesar equipo local
         const equipoLocal = await this.procesarEquipo(
             partido.equipos.local,
             partido.eventos,
             'local'
         );
 
-        // Procesar equipo visitante
         const equipoVisitante = await this.procesarEquipo(
             partido.equipos.visitante,
             partido.eventos,
@@ -95,6 +80,9 @@ export class ActaPartidoService {
         );
 
         return {
+            // codigo_unico: usa partido.codigo_unico si existe, sino cae al _id de Mongo
+            codigo_unico: partido.codigo_unico || partido._id.toString(),
+
             liga_nombre: liga.nombre_liga,
             jornada_numero: jornada.numero_jornada,
             temporada: liga.temporada,
@@ -142,13 +130,12 @@ export class ActaPartidoService {
             condiciones_climaticas: partido.condiciones_climaticas,
             observaciones_arbitro: partido.arbitraje.observaciones,
 
-            asistencia_aproximada: partido.metadata?.asistencia_aproximada
+            asistencia_aproximada: partido.metadata?.asistencia_aproximada,
+            
+            goles_detalle: this.extraerGolesDetallados(partido.eventos)
         };
     }
 
-    /**
-     * Procesa los datos de un equipo (local o visitante)
-     */
     private async procesarEquipo(equipoData: any, eventos: any[], tipo: 'local' | 'visitante') {
         return {
             nombre: equipoData.nombre,
@@ -170,16 +157,12 @@ export class ActaPartidoService {
         };
     }
 
-    /**
-     * Transforma los jugadores agregando estadísticas del partido
-     */
     private transformarJugadores(
         jugadores: any[],
         eventos: any[],
         equipo: 'local' | 'visitante'
     ): JugadorPDF[] {
         return jugadores.map(jugador => {
-            // Buscar goles del jugador
             const goles = eventos.filter(e =>
                 e.tipo === 'gol' &&
                 e.equipo === equipo &&
@@ -198,9 +181,25 @@ export class ActaPartidoService {
         });
     }
 
-    /**
-     * Extrae los cambios realizados en el partido
-     */
+    private extraerGolesDetallados(eventos: any[]): Array<{
+        minuto: number;
+        jugador_nombre: string;
+        jugador_numero: number;
+        equipo: 'local' | 'visitante';
+        tipo_gol?: string;
+    }> {
+        return eventos
+            .filter(e => e.tipo === 'gol' && !e.datos_adicionales?.es_autogol)
+            .map(e => ({
+                minuto: e.minuto,
+                jugador_nombre: e.jugador.nombre,
+                jugador_numero: e.jugador.numero,
+                equipo: e.equipo,
+                tipo_gol: e.datos_adicionales?.tipo_gol
+            }))
+            .sort((a, b) => a.minuto - b.minuto);
+    }
+
     private extraerCambios(eventos: any[], equipo: 'local' | 'visitante'): CambioPDF[] {
         return eventos
             .filter(e => e.tipo === 'cambio' && e.equipo === equipo)
@@ -214,9 +213,6 @@ export class ActaPartidoService {
             .sort((a, b) => a.minuto - b.minuto);
     }
 
-    /**
-     * Extrae las tarjetas mostradas en el partido
-     */
     private extraerTarjetas(eventos: any[], equipo: 'local' | 'visitante'): TarjetaPDF[] {
         return eventos
             .filter(e =>
@@ -239,9 +235,6 @@ export class ActaPartidoService {
             .sort((a, b) => a.minuto - b.minuto);
     }
 
-    /**
-     * Mapea la posición del jugador a formato abreviado
-     */
     private mapearPosicion(posicion: string): string {
         const mapeo: { [key: string]: string } = {
             'Portero': 'POR',
@@ -261,56 +254,38 @@ export class ActaPartidoService {
         return mapeo[posicion] || posicion.substring(0, 3).toUpperCase();
     }
 
-    /**
-     * Extrae la ciudad de la dirección
-     */
     private extraerCiudad(direccion: string): string {
         if (!direccion) return 'No especificado';
         const partes = direccion.split(',');
         return partes[partes.length - 3]?.trim() || partes[0]?.trim() || 'No especificado';
     }
 
-    /**
-     * Extrae el estado de la dirección
-     */
     private extraerEstado(direccion: string): string {
         if (!direccion) return 'No especificado';
         const partes = direccion.split(',');
         return partes[partes.length - 2]?.trim() || 'No especificado';
     }
 
-    /**
-     * Genera el PDF del acta de partido
-     */
     async generarPDFActa(partidoId: string, outputDir?: string): Promise<string> {
-        // Obtener datos completos del partido
         const datosActa = await this.obtenerDatosPartidoCompleto(partidoId);
 
-        // Configurar rutas
-        // Esto siempre buscará desde la raíz de tu proyecto
         const logoPath = path.join(process.cwd(), 'assets', 'logo_bioprode.png');
         const defaultOutputDir = path.join(__dirname, '../../pdfs');
         const finalOutputDir = outputDir || defaultOutputDir;
 
-        // Crear directorio si no existe
         if (!fs.existsSync(finalOutputDir)) {
             fs.mkdirSync(finalOutputDir, { recursive: true });
         }
 
         const outputPath = path.join(finalOutputDir, `acta_${partidoId}_${Date.now()}.pdf`);
 
-        // Generar PDF
         const generator = new ActaPartidoPDFGenerator(logoPath);
         await generator.generarActa(datosActa, outputPath);
 
         return outputPath;
     }
 
-    /**
-     * Genera PDFs de todos los partidos de una liga
-     */
     async generarActasPorLiga(ligaId: string, outputDir?: string): Promise<string[]> {
-        // Buscar todos los partidos finalizados de la liga
         const partidos = await Partido.find({
             id_liga: ligaId,
             estado: 'finalizado',
@@ -323,7 +298,6 @@ export class ActaPartidoService {
 
         const pdfPaths: string[] = [];
 
-        // Generar PDF para cada partido
         for (const partido of partidos) {
             try {
                 const pdfPath = await this.generarPDFActa(
@@ -339,11 +313,7 @@ export class ActaPartidoService {
         return pdfPaths;
     }
 
-    /**
-     * Genera PDF del acta de un partido específico de una jornada
-     */
     async generarActaPorJornada(jornadaId: string, outputDir?: string): Promise<string[]> {
-        // Buscar todos los partidos de la jornada
         const partidos = await Partido.find({
             id_jornada: jornadaId,
             estado: 'finalizado'
