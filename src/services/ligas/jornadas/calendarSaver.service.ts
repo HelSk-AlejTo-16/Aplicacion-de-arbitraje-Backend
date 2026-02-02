@@ -18,19 +18,16 @@ export class CalendarSaverService {
 
   /**
    * Guarda jornadas y partidos generados en la base de datos
-   * ACTUALIZADO: Maneja partidos organizados por categoría
+   * ACTUALIZADO: SIN TRANSACCIONES (compatible con Railway MongoDB)
    */
   async guardarJornadas(
     jornadasGeneradas: IJornadaGenerada[],
     idLiga: string,
     usuarioId: string
   ): Promise<IRespuestaGuardado> {
-    const session = await mongoose.startSession();
     const errores: Array<{ tipo: string, mensaje: string, datos: any }> = [];
 
     try {
-      session.startTransaction();
-
       const jornadasGuardadas = [];
       const partidosGuardados = [];
       const idsJornadas: string[] = [];
@@ -51,7 +48,7 @@ export class CalendarSaverService {
             var numeroJornada = jornadaGen.numero_jornada;
           }
 
-          // Crear jornada
+          // Crear jornada SIN session
           const jornada = new Jornada({
             id_liga: idLiga,
             numero_jornada: numeroJornada,
@@ -64,15 +61,12 @@ export class CalendarSaverService {
             },
             estado: 'programada',
             metadata: {
-              // total_dias: jornadaGen.metadata.total_dias ?? 0,
-              // // total_partidos: jornadaGen.metadata.total_partidos ?? 0,
-              // total_categorias: jornadaGen.metadata.total_categorias,
               usuario_creacion: usuarioId,
               fecha_creacion: new Date()
             }
           });
 
-          const jornadaGuardada = await jornada.save({ session });
+          const jornadaGuardada = await jornada.save(); // ✅ SIN { session }
           jornadasGuardadas.push(jornadaGuardada);
           idsJornadas.push(jornadaGuardada._id.toString());
 
@@ -89,8 +83,8 @@ export class CalendarSaverService {
                   partidoGen,
                   jornadaGuardada._id,
                   idLiga,
-                  usuarioId,
-                  session
+                  usuarioId
+                  // ✅ SIN session
                 );
 
                 partidosGuardados.push(partido);
@@ -125,16 +119,11 @@ export class CalendarSaverService {
             mensaje: `Error guardando jornada ${index + 1}: ${jornadaError.message}`,
             datos: {
               numero_jornada: jornadaGen.numero_jornada,
-              // total_categorias: jornadaGen.categorias.length,
-              // total_partidos: jornadaGen.metadata.total_partidos
             }
           });
           console.error(`Error en jornada ${index + 1}:`, jornadaError);
         }
       }
-
-      await session.commitTransaction();
-      session.endSession();
 
       console.log(`Guardado completado: ${jornadasGuardadas.length} jornadas, ${partidosGuardados.length} partidos`);
 
@@ -150,14 +139,11 @@ export class CalendarSaverService {
       };
 
     } catch (error: any) {
-      await session.abortTransaction();
-      session.endSession();
-
       console.error('Error general en guardado:', error);
 
       errores.push({
-        tipo: 'ERROR_TRANSACCION',
-        mensaje: `Error en transacción: ${error.message}`,
+        tipo: 'ERROR_GENERAL',
+        mensaje: `Error en guardado: ${error.message}`,
         datos: { error: error.toString() }
       });
 
@@ -183,7 +169,6 @@ export class CalendarSaverService {
 
   /**
    * Obtiene la hora más temprana de los partidos de una jornada
-   * ACTUALIZADO: Considera todas las categorías
    */
   private obtenerHoraMasTempranaDeJornada(jornada: IJornadaGenerada): string {
     const todosPartidos = this.obtenerTodosPartidosDeJornada(jornada);
@@ -197,7 +182,6 @@ export class CalendarSaverService {
 
   /**
    * Obtiene la hora más tardía de los partidos de una jornada
-   * ACTUALIZADO: Considera todas las categorías
    */
   private obtenerHoraMasTardiaDeJornada(jornada: IJornadaGenerada): string {
     const todosPartidos = this.obtenerTodosPartidosDeJornada(jornada);
@@ -211,20 +195,20 @@ export class CalendarSaverService {
 
   /**
    * Crea un partido en la base de datos a partir de los datos generados
-   * ACTUALIZADO: Maneja información de categoría
+   * ACTUALIZADO: SIN session
    */
   private async crearPartidoFromGenerado(
     partidoGen: IPartidoGenerado,
     idJornada: mongoose.Types.ObjectId,
     idLiga: string,
-    usuarioId: string,
-    session: mongoose.ClientSession
+    usuarioId: string
+    // ✅ SIN session parameter
   ): Promise<any> {
 
-    // Obtener información de equipos
+    // Obtener información de equipos SIN session
     const [equipoLocal, equipoVisitante] = await Promise.all([
-      Equipo.findById(partidoGen.equipo_local).session(session),
-      Equipo.findById(partidoGen.equipo_visitante).session(session)
+      Equipo.findById(partidoGen.equipo_local),
+      Equipo.findById(partidoGen.equipo_visitante)
     ]);
     console.log(partidoGen);
 
@@ -236,14 +220,14 @@ export class CalendarSaverService {
       throw new Error(`Equipo visitante no encontrado: ${partidoGen.equipo_visitante}`);
     }
 
-    // Obtener información del árbitro
-    const arbitro = await Usuario.findById(partidoGen.arbitro_principal).session(session);
+    // Obtener información del árbitro SIN session
+    const arbitro = await Usuario.findById(partidoGen.arbitro_principal);
     if (!arbitro) {
       throw new Error(`Árbitro no encontrado: ${partidoGen.arbitro_principal}`);
     }
 
-    // Obtener información de la cancha
-    const cancha = await Cancha.findById(partidoGen.id_cancha).session(session);
+    // Obtener información de la cancha SIN session
+    const cancha = await Cancha.findById(partidoGen.id_cancha);
     if (!cancha) {
       throw new Error(`Cancha no encontrada: ${partidoGen.id_cancha}`);
     }
@@ -252,8 +236,8 @@ export class CalendarSaverService {
     const codigoUnico = await this.generarCodigoUnico(idLiga, partidoGen);
 
     // Crear alineaciones vacías
-    const alineacionLocal = await this.crearAlineacionVacia(equipoLocal._id, session);
-    const alineacionVisitante = await this.crearAlineacionVacia(equipoVisitante._id, session);
+    const alineacionLocal = await this.crearAlineacionVacia(equipoLocal._id);
+    const alineacionVisitante = await this.crearAlineacionVacia(equipoVisitante._id);
 
     // Crear partido con información de categoría
     const partido = new Partido({
@@ -295,7 +279,7 @@ export class CalendarSaverService {
       cancha: {
         id_cancha: cancha._id,
         nombre: `Cancha ${cancha.numero_cancha}`,
-        direccion: await this.obtenerDireccionCancha(cancha._id, session),
+        direccion: await this.obtenerDireccionCancha(cancha._id),
         condiciones: '',
         observaciones: ''
       },
@@ -348,7 +332,7 @@ export class CalendarSaverService {
       }
     });
 
-    const partidoGuardado = await partido.save({ session });
+    const partidoGuardado = await partido.save(); // ✅ SIN { session }
     return partidoGuardado;
   }
 
@@ -368,15 +352,13 @@ export class CalendarSaverService {
   }
 
   /**
-   * Obtiene la dirección de una cancha
+   * Obtiene la dirección de una cancha SIN session
    */
   private async obtenerDireccionCancha(
-    idCancha: mongoose.Types.ObjectId,
-    session: mongoose.ClientSession
+    idCancha: mongoose.Types.ObjectId
   ): Promise<string> {
     const cancha = await Cancha.findById(idCancha)
-      .populate('id_complejo')
-      .session(session);
+      .populate('id_complejo');
 
     if (cancha && cancha.id_complejo) {
       const complejo = cancha.id_complejo as any;
@@ -387,14 +369,11 @@ export class CalendarSaverService {
   }
 
   /**
-   * Crea alineación vacía para un equipo
+   * Crea alineación vacía para un equipo SIN session
    */
   private async crearAlineacionVacia(
-    idEquipo: mongoose.Types.ObjectId,
-    session: mongoose.ClientSession
+    idEquipo: mongoose.Types.ObjectId
   ): Promise<any[]> {
-    // Aquí podrías implementar la lógica para crear una alineación inicial
-    // basada en los jugadores del equipo
     return [];
   }
 
@@ -404,13 +383,11 @@ export class CalendarSaverService {
   private async generarHashValidacion(partidoGen: IPartidoGenerado): Promise<string> {
     const categoria = await CategoriaService.obtenerPorId(partidoGen.id_categoria!);
     const data = `${partidoGen.equipo_local}-${partidoGen.equipo_visitante}-${categoria?.nombre_categoria}-${partidoGen.fecha_programada}-${partidoGen.hora_inicio}`;
-    // Implementar hash real (SHA-256) en producción
     return Buffer.from(data).toString('base64').substring(0, 32);
   }
 
   /**
    * Formatea las jornadas y partidos para respuesta al frontend
-   * ACTUALIZADO: Maneja estructura de categorías
    */
   async formatearParaFrontend(jornadasGeneradas: IJornadaGenerada[]): Promise<any> {
     return jornadasGeneradas.map(jornada => ({
@@ -425,10 +402,8 @@ export class CalendarSaverService {
         estado: jornada.estado,
         metadata: jornada.metadata
       },
-      // NUEVO: Organizar por categorías
       categorias: jornada.categorias.map(categoria => ({
         id_categoria: categoria.id_categoria,
-        // total_partidos: categoria.total_partidos ?? 0,
         equipos_participantes: categoria.equipos_participantes,
         datos_partido: categoria.partidos.map((partido, index) => ({
           partido_numero: index + 1,
@@ -452,7 +427,6 @@ export class CalendarSaverService {
 
   /**
    * Valida si se pueden guardar las jornadas
-   * ACTUALIZADO: Maneja validación por categoría
    */
   async validarGuardadoJornadas(
     jornadasGeneradas: IJornadaGenerada[],
@@ -462,31 +436,17 @@ export class CalendarSaverService {
     const advertencias: string[] = [];
 
     try {
-      // Verificar que la liga existe
       const liga = await Liga.findById(idLiga);
       if (!liga) {
         errores.push('La liga no existe');
         return { esValido: false, errores, advertencias };
       }
 
-      // Verificar que no haya jornadas duplicadas
-      // const jornadasExistentes = await Jornada.find({
-      //   id_liga: idLiga,
-      //   numero_jornada: { $in: jornadasGeneradas.map(j => j.numero_jornada) }
-      // });
-
-      // if (jornadasExistentes.length > 0) {
-      //   const numerosDuplicados = jornadasExistentes.map(j => j.numero_jornada);
-      //   errores.push(`Ya existen jornadas con los números: ${numerosDuplicados.join(', ')}`);
-      // }
-
-      // Verificar conflictos de horarios por categoría
       const conflictos = await this.buscarConflictosHorariosPorCategoria(jornadasGeneradas, idLiga);
       if (conflictos.length > 0) {
         advertencias.push(`Se detectaron ${conflictos.length} posibles conflictos de horario`);
       }
 
-      // Validar que todas las categorías sean válidas para la liga
       const categoriasLiga = liga.categorias_permitidas || [];
       const categoriasGeneradas = new Set<string>();
 
@@ -525,11 +485,9 @@ export class CalendarSaverService {
     const conflictos: Array<{ tipo: string; detalles: string; categoria?: string }> = [];
 
     try {
-      // Obtener todos los partidos existentes de la liga
       const partidosExistentes = await Partido.find({ id_liga: idLiga })
         .populate('equipos.local.id_equipo equipos.visitante.id_equipo');
 
-      // Recolectar todos los partidos generados organizados por categoría
       const partidosGeneradosPorCategoria = new Map<string, Array<{
         equipo_local: string;
         equipo_visitante: string;
@@ -558,10 +516,8 @@ export class CalendarSaverService {
         });
       });
 
-      // Verificar conflictos por categoría
       for (const [categoria, partidosGenerados] of partidosGeneradosPorCategoria) {
         for (const partidoGen of partidosGenerados) {
-          // Verificar conflictos de cancha
           const conflictosCancha = partidosExistentes.filter(p => {
             const fechaPartido = new Date(p.horarios.programado.fecha);
             const fechaGen = new Date(partidoGen.fecha);
@@ -584,12 +540,10 @@ export class CalendarSaverService {
             });
           }
 
-          // Verificar conflictos de equipo (misma categoría)
           const conflictosEquipo = partidosExistentes.filter(p => {
             const fechaPartido = new Date(p.horarios.programado.fecha);
             const fechaGen = new Date(partidoGen.fecha);
 
-            // Verificar si es el mismo equipo y misma categoría
             const mismoEquipo =
               p.equipos.local.id_equipo.toString() === partidoGen.equipo_local ||
               p.equipos.local.id_equipo.toString() === partidoGen.equipo_visitante ||

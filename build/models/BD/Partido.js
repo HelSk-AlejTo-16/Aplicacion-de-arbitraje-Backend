@@ -41,7 +41,7 @@ const mongoose_1 = __importStar(require("mongoose"));
 const JugadorPartidoSchema = new mongoose_1.Schema({
     id_jugador: {
         type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Participante',
+        ref: 'Usuario',
         required: true
     },
     nombre_completo: {
@@ -112,7 +112,7 @@ const EventoPartidoSchema = new mongoose_1.Schema({
     jugador: {
         id_jugador: {
             type: mongoose_1.Schema.Types.ObjectId,
-            ref: 'Participante',
+            ref: 'Usuario',
             required: true
         },
         nombre: {
@@ -149,7 +149,7 @@ const EquipoPartidoSchema = new mongoose_1.Schema({
 const SancionPosteriorSchema = new mongoose_1.Schema({
     id_jugador: {
         type: mongoose_1.Schema.Types.ObjectId,
-        ref: 'Participante',
+        ref: 'Usuario',
         required: true
     },
     nombre: {
@@ -242,7 +242,7 @@ const PartidoSchema = new mongoose_1.Schema({
         goles_detalle: [{
                 id_jugador: {
                     type: mongoose_1.Schema.Types.ObjectId,
-                    ref: 'Participante',
+                    ref: 'Usuario',
                     required: true
                 },
                 jugador_nombre: {
@@ -263,7 +263,7 @@ const PartidoSchema = new mongoose_1.Schema({
                 },
                 asistencia_id: {
                     type: mongoose_1.Schema.Types.ObjectId,
-                    ref: 'Participante'
+                    ref: 'Usuario'
                 },
                 asistencia_nombre: String
             }]
@@ -271,12 +271,12 @@ const PartidoSchema = new mongoose_1.Schema({
     arbitraje: {
         id_arbitro_principal: {
             type: mongoose_1.Schema.Types.ObjectId,
-            ref: 'Arbitro',
+            ref: 'Usuario',
             required: true
         },
         arbitros_asistentes: [{
                 type: mongoose_1.Schema.Types.ObjectId,
-                ref: 'Arbitro'
+                ref: 'Usuario'
             }],
         observaciones: String,
         incidencias_arbitrales: [{

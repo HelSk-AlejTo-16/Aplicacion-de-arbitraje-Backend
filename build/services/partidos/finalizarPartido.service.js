@@ -7,6 +7,7 @@ exports.TerminarPartidoService = void 0;
 const Partido_1 = __importDefault(require("../../models/BD/Partido"));
 const Liga_1 = __importDefault(require("../../models/BD/Liga"));
 const mongoose_1 = require("mongoose");
+const actualizarEstadisticas_service_1 = require("../usuario/participante/update/actualizarEstadisticas.service");
 class TerminarPartidoService {
     static async finalizarPartido(dto) {
         const errors = [];
@@ -145,7 +146,7 @@ class TerminarPartidoService {
                 jugador: {
                     id_jugador: partido.equipos.local.alineacion_titular[0].id_jugador,
                     nombre: 'Sistema',
-                    numero: 0
+                    numero: 99
                 },
                 datos_adicionales: {
                     descripcion: `Final del partido - Resultado: ${estadisticas.goles_local}-${estadisticas.goles_visitante}`
@@ -160,6 +161,15 @@ class TerminarPartidoService {
                 partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
             }
             await partido.save();
+            const resultadoEstadisticas = await actualizarEstadisticas_service_1.ActualizarEstadisticasService
+                .actualizarEstadisticasCompletas(partido._id.toString());
+            if (!resultadoEstadisticas.success) {
+                console.warn('⚠️  Advertencia: Error al actualizar estadísticas:', resultadoEstadisticas.errors);
+                // No fallamos el partido, solo advertimos
+            }
+            else {
+                console.log('✅ Estadísticas actualizadas correctamente:', resultadoEstadisticas.detalles);
+            }
             return {
                 success: true,
                 message: dto.cerrar_acta
@@ -339,11 +349,11 @@ class TerminarPartidoService {
     static validarAlineaciones(partido) {
         const errores = [];
         if (!partido.equipos.local.alineacion_titular ||
-            partido.equipos.local.alineacion_titular.length < 7) {
+            partido.equipos.local.alineacion_titular.length < 1) {
             errores.push('El equipo local debe tener al menos 7 jugadores titulares');
         }
         if (!partido.equipos.visitante.alineacion_titular ||
-            partido.equipos.visitante.alineacion_titular.length < 7) {
+            partido.equipos.visitante.alineacion_titular.length < 1) {
             errores.push('El equipo visitante debe tener al menos 7 jugadores titulares');
         }
         const capitanLocal = partido.equipos.local.alineacion_titular.some(j => j.capitán);

@@ -425,7 +425,7 @@ export async function seedCatalogosArbitraje() {
 
 // Si se ejecuta directamente: npx ts-node src/scripts/seed-catalogos-arbitraje.ts
 if (require.main === module) {
-  const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/arbitraje';
+  const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/APABioprode';
   
   mongoose.connect(MONGO_URI)
     .then(() => {

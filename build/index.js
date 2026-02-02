@@ -29,6 +29,7 @@ const ligas_routes_1 = __importDefault(require("./routes/ligas/ligas.routes"));
 const jornadas_routes_1 = __importDefault(require("./routes/ligas/jornadas.routes"));
 const calendar_routes_1 = __importDefault(require("./routes/ligas/calendar.routes"));
 const partidos_arbitro_routes_1 = __importDefault(require("./routes/partidos/partidos.arbitro.routes"));
+const acta_routes_1 = __importDefault(require("./routes/ligas/acta.routes"));
 class Server {
     constructor() {
         this.app = (0, express_1.default)();
@@ -63,6 +64,7 @@ class Server {
         this.app.use('/api/jornadas/', jornadas_routes_1.default);
         this.app.use('/api/calendar/', calendar_routes_1.default);
         this.app.use('/api/partidos/', partidos_arbitro_routes_1.default);
+        this.app.use('/api/actas/', acta_routes_1.default);
     }
     async start() {
         await (0, database_1.connectDB)();

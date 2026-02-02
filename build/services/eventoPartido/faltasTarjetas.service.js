@@ -518,7 +518,7 @@ class FaltasTarjetasService {
             return {
                 success: true,
                 message: 'Catálogo de faltas obtenido exitosamente',
-                catalogo: faltas
+                data: faltas
             };
         }
         catch (error) {
@@ -546,7 +546,7 @@ class FaltasTarjetasService {
             return {
                 success: true,
                 message: 'Catálogo de tarjetas obtenido exitosamente',
-                catalogo: tarjetas
+                data: tarjetas
             };
         }
         catch (error) {

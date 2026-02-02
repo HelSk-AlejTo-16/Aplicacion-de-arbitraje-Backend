@@ -9,13 +9,8 @@ const ContraseniaGenerador_1 = require("./generators/ContraseniaGenerador");
 const UsuarioFactory_factory_1 = require("../../../factories/user_factory/UsuarioFactory.factory");
 const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
 const UsuarioValidator_1 = __importDefault(require("../validators/UsuarioValidator"));
-const OrganizadorValidator_1 = __importDefault(require("../validators/OrganizadorValidator"));
-const ParticipanteValidator_1 = __importDefault(require("../validators/ParticipanteValidator"));
-const EntrenadorValidator_1 = __importDefault(require("../validators/EntrenadorValidator"));
-const ArbitroValidator_1 = __importDefault(require("../validators/ArbitroValidator"));
 const IdentificadorGenerator_1 = __importDefault(require("./generators/IdentificadorGenerator"));
 const Email_service_1 = __importDefault(require("../../passwordRecovery/Email.service"));
-const ObservadorValidator_1 = __importDefault(require("../validators/ObservadorValidator"));
 const findCategoriaAuto_service_1 = require("../../categoria/get/findCategoriaAuto.service");
 class UsuarioService {
     /**
@@ -89,6 +84,7 @@ class UsuarioService {
     }
     /**
      * 🆕 Validaciones adicionales específicas para participantes
+     * ⚠️ VALIDACIONES DE DOCUMENTOS COMENTADAS PARA PRODUCCIÓN INICIAL
      */
     async validarParticipanteAdicional(datos) {
         // 🔥 NUEVA LÓGICA: Buscar categoría correcta PRIMERO
@@ -124,52 +120,64 @@ class UsuarioService {
                 sexo: sexoNormalizado // ← Usar 'masculino'/'femenino' para validar
             }
         };
+        // =====================================================================
+        // ⚠️ VALIDACIÓN DE CATEGORÍA COMENTADA PARA PRODUCCIÓN INICIAL
+        // =====================================================================
         // AHORA SÍ validar con la categoría correcta Y sexo normalizado
-        const validacionCategoria = await ParticipanteValidator_1.default.validarConCategoria(datosParaValidacion);
-        if (!validacionCategoria.valido) {
-            throw new Error(validacionCategoria.errores?.join(' | '));
-        }
-        // Guardar la categoría completa para usarla después
-        if (validacionCategoria.data) {
-            datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
-            datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
-            if (validacionCategoria.data.id_categoria) {
-                datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
-            }
-        }
+        // const validacionCategoria = await ParticipanteValidator.validarConCategoria(datosParaValidacion);
+        // if (!validacionCategoria.valido) {
+        //     throw new Error(validacionCategoria.errores?.join(' | '));
+        // }
+        // // Guardar la categoría completa para usarla después
+        // if (validacionCategoria.data) {
+        //     datos.categoria.nombre_categoria = validacionCategoria.data.nombre_categoria;
+        //     datos.categoria.codigo_categoria = validacionCategoria.data.codigo_categoria;
+        //     if(validacionCategoria.data.id_categoria) {
+        //         datos.categoria.id_categoria = validacionCategoria.data.id_categoria;
+        //     }
+        // }
+        // =====================================================================
         // IMPORTANTE: datos.datos_personales.sexo sigue siendo 'H' (el original)
     }
     async validarDatosComunes(datos) {
         const { datos_personales } = datos;
-        const validacionPersonales = UsuarioValidator_1.default.validarDatosPersonales(datos_personales);
-        if (!validacionPersonales.valido) {
-            throw new Error(validacionPersonales.errores?.join(', '));
+        // =====================================================================
+        // ⚠️ VALIDACIÓN DE DATOS PERSONALES COMENTADA PARA PRODUCCIÓN INICIAL
+        // =====================================================================
+        // const validacionPersonales = UsuarioValidator.validarDatosPersonales(datos_personales);
+        // if (!validacionPersonales.valido) {
+        //     throw new Error(validacionPersonales.errores?.join(', '));
+        // }
+        // =====================================================================
+        // ✅ VALIDACIÓN DE FORMATO CURP - ACTIVA
+        if (datos_personales.curp && !UsuarioValidator_1.default.validarFormatoCURP(datos_personales.curp)) {
+            throw new Error('El formato del CURP no es válido');
         }
         await this.verificarExistencia(datos_personales.correo, datos_personales.curp);
     }
     validarDatosEspecificos(tipo, datos) {
-        let validacion;
-        switch (tipo) {
-            case 'organizador':
-                validacion = OrganizadorValidator_1.default.validarDatosOrganizador(datos);
-                break;
-            case 'participante':
-                validacion = ParticipanteValidator_1.default.validarDatosParticipante(datos);
-                break;
-            case 'entrenador':
-                validacion = EntrenadorValidator_1.default.validarDatosEntrenador(datos);
-                break;
-            case 'arbitro':
-                validacion = ArbitroValidator_1.default.validarDatosArbitro(datos);
-                break;
-            case 'observador':
-                validacion = ObservadorValidator_1.default.validarDatosObservador(datos);
-                break;
-            default: throw new Error(`Tipo de usuario no válido: ${tipo}`);
+        // =====================================================================
+        // ⚠️ VALIDACIONES ESPECÍFICAS COMENTADAS PARA PRODUCCIÓN INICIAL
+        // =====================================================================
+        // let validacion: any;
+        // switch (tipo) {
+        //     case 'organizador': validacion = OrganizadorValidator.validarDatosOrganizador(datos); break;
+        //     case 'participante': validacion = ParticipanteValidator.validarDatosParticipante(datos); break;
+        //     case 'entrenador': validacion = EntrenadorValidator.validarDatosEntrenador(datos); break;
+        //     case 'arbitro': validacion = ArbitroValidator.validarDatosArbitro(datos); break;
+        //     case 'observador': validacion = ObservadorValidator.validarDatosObservador(datos); break;
+        //     default: throw new Error(`Tipo de usuario no válido: ${tipo}`);
+        // }
+        // if (!validacion.valido) {
+        //     throw new Error(validacion.errores?.join(', '));
+        // }
+        // =====================================================================
+        // Solo validamos que el tipo sea válido
+        const tiposValidos = ['organizador', 'participante', 'entrenador', 'arbitro', 'observador'];
+        if (!tiposValidos.includes(tipo)) {
+            throw new Error(`Tipo de usuario no válido: ${tipo}`);
         }
-        if (!validacion.valido) {
-            throw new Error(validacion.errores?.join(', '));
-        }
+        console.log(`⚠️ Validaciones de documentos deshabilitadas para: ${tipo}`);
     }
     async prepararDatos(tipo, datos, clave_organizacion, identificador) {
         // Encriptar contraseña (siempre existe en este punto)
