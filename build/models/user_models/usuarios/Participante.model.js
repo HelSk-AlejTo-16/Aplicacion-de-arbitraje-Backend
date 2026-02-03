@@ -23,14 +23,16 @@ class Participante extends UsuarioBase_model_1.UsuarioBase {
             ine_tutor: docs.ine_tutor || '',
             acta_nacimiento: docs.acta_nacimiento || ''
         };
+        /*
         // Datos tutor
         const tutor = datos.datos_tutor || {};
         this.datos_tutor = {
-            nombre_completo: tutor.nombre_completo || '',
-            telefono: tutor.telefono || '',
-            correo: tutor.correo || '',
-            parentesco: tutor.parentesco || ''
+          nombre_completo: tutor.nombre_completo || '',
+          telefono: tutor.telefono || '',
+          correo: tutor.correo || '',
+          parentesco: tutor.parentesco || ''
         };
+        */
         // Categoría
         const cat = datos.categoria || {};
         this.categoria = {
@@ -55,7 +57,7 @@ class Participante extends UsuarioBase_model_1.UsuarioBase {
             id_organizador: this.id_organizador,
             equipo_actual: this.equipo_actual,
             documentos: this.documentos,
-            datos_tutor: this.datos_tutor,
+            // datos_tutor: this.datos_tutor,
             categoria: this.categoria,
             estadisticas_generales: this.estadisticas_generales,
             estado: this.estado

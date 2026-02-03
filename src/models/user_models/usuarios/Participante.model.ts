@@ -21,14 +21,15 @@ export class Participante extends UsuarioBase {
     RUA?: string;             
   };
 
-  // Datos del tutor
+  //*// Datos del tutor
+  /* 
   datos_tutor: {
     nombre_completo: string;
     telefono: string;
     correo: string;
     parentesco: string;
   };
-
+*/
   // Categoría básica
   categoria: {
     id_categoria: Types.ObjectId;
@@ -70,7 +71,7 @@ export class Participante extends UsuarioBase {
       ine_tutor: docs.ine_tutor || '',
       acta_nacimiento: docs.acta_nacimiento || ''
     };
-    
+    /*
     // Datos tutor
     const tutor = datos.datos_tutor || {};
     this.datos_tutor = {
@@ -79,7 +80,7 @@ export class Participante extends UsuarioBase {
       correo: tutor.correo || '',
       parentesco: tutor.parentesco || ''
     };
-    
+    */
     // Categoría
     const cat = datos.categoria || {};
     this.categoria = {
@@ -107,7 +108,7 @@ export class Participante extends UsuarioBase {
       id_organizador: this.id_organizador,
       equipo_actual: this.equipo_actual,
       documentos: this.documentos,
-      datos_tutor: this.datos_tutor,
+     // datos_tutor: this.datos_tutor,
       categoria: this.categoria,
       estadisticas_generales: this.estadisticas_generales,
       estado: this.estado

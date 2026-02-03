@@ -264,7 +264,7 @@ class UsuarioService {
                 const categoria = datos.categoria || await CategoriaAutoService.encontrarCategoriaAuto(datos);
                 return {
                     documentos: datos.documentos,
-                    datos_tutor: datos.datos_tutor,
+                    //datos_tutor: datos.datos_tutor,
                     categoria: categoria,
                     estadisticas_generales: {
                         total_partidos_jugados: 0, total_goles: 0, total_asistencias: 0, total_faltas: 0,
