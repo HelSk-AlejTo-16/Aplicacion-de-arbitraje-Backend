@@ -54,7 +54,8 @@ class CalendarSaverService {
                             fecha_creacion: new Date()
                         }
                     });
-                    const jornadaGuardada = await jornada.save(); // ✅ SIN { session }
+                    const jornadaGuardada = await jornada.save();
+                    console.log("Id jornada" + jornadaGuardada.id);
                     jornadasGuardadas.push(jornadaGuardada);
                     idsJornadas.push(jornadaGuardada._id.toString());
                     // Crear partidos de todas las categorías de esta jornada
@@ -64,9 +65,7 @@ class CalendarSaverService {
                         console.log("Id Jornada" + jornadaGuardada._id);
                         for (const [pIndex, partidoGen] of categoria.partidos.entries()) {
                             try {
-                                const partido = await this.crearPartidoFromGenerado(partidoGen, jornadaGuardada._id, idLiga, usuarioId
-                                // ✅ SIN session
-                                );
+                                const partido = await this.crearPartidoFromGenerado(partidoGen, jornadaGuardada._id, idLiga, usuarioId);
                                 partidosGuardados.push(partido);
                                 idsPartidos.push(partido._id.toString());
                                 totalPartidosGuardados++;
@@ -272,7 +271,8 @@ class CalendarSaverService {
                 dia_jornada: partidoGen.dia_jornada
             }
         });
-        const partidoGuardado = await partido.save(); // ✅ SIN { session }
+        const partidoGuardado = await partido.save();
+        console.log(partidoGuardado);
         return partidoGuardado;
     }
     /**

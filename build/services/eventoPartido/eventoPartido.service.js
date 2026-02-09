@@ -421,7 +421,7 @@ class EventosPartidoService {
                 };
             }
             const partido = await Partido_1.default.findById(id_partido)
-                .select('equipos.local equipos.visitante estado');
+                .select('equipos.local equipos.visitante estado id_categoria');
             if (!partido) {
                 return {
                     success: false,
@@ -429,23 +429,47 @@ class EventosPartidoService {
                     errors: ['No existe un partido con ese ID']
                 };
             }
-            // Función para mapear jugadores y obtener sus fotos
+            // Obtener IDs de todos los jugadores del partido
+            const todosJugadoresIds = [
+                ...partido.equipos.local.alineacion_titular.map(j => j.id_jugador.toString()),
+                ...partido.equipos.local.suplentes.map(j => j.id_jugador.toString()),
+                ...partido.equipos.visitante.alineacion_titular.map(j => j.id_jugador.toString()),
+                ...partido.equipos.visitante.suplentes.map(j => j.id_jugador.toString())
+            ];
+            // Buscar los participantes (jugadores) con sus categorías
+            const participantes = await Usuario_model_1.default.find({
+                _id: { $in: todosJugadoresIds }
+            }).select('datos_especificos.categoria');
+            // Crear un mapa de jugadores que pertenecen a la categoría del partido
+            const jugadoresEnCategoria = new Set();
+            const idCategoriaPartido = partido.id_categoria.toString();
+            participantes.forEach(participante => {
+                const categoriaJugador = participante.datos_especificos?.categoria?.id_categoria?.toString();
+                if (categoriaJugador === idCategoriaPartido) {
+                    jugadoresEnCategoria.add(participante._id.toString());
+                }
+            });
+            // Función para filtrar y mapear jugadores según la categoría
             const mapearJugadoresConFotos = async (jugadores, incluirCapitan = true) => {
                 const jugadoresConFotos = [];
                 for (const jugador of jugadores) {
-                    const foto = await this.obtenerFotoUsuario(jugador.id_jugador.toString());
-                    jugadoresConFotos.push({
-                        foto,
-                        id_jugador: jugador.id_jugador.toString(),
-                        nombre: jugador.nombre_completo,
-                        numero: jugador.numero_camiseta,
-                        posicion: jugador.posicion,
-                        ...(incluirCapitan && { es_capitan: jugador.capitán || false })
-                    });
+                    const idJugador = jugador.id_jugador.toString();
+                    // Filtrar solo jugadores que pertenecen a la categoría del partido
+                    if (jugadoresEnCategoria.has(idJugador)) {
+                        const foto = await this.obtenerFotoUsuario(idJugador);
+                        jugadoresConFotos.push({
+                            foto,
+                            id_jugador: idJugador,
+                            nombre: jugador.nombre_completo,
+                            numero: jugador.numero_camiseta,
+                            posicion: jugador.posicion,
+                            ...(incluirCapitan && { es_capitan: jugador.capitán || false })
+                        });
+                    }
                 }
                 return jugadoresConFotos;
             };
-            // Obtener todos los jugadores con fotos de manera concurrente
+            // Obtener todos los jugadores con fotos de manera concurrente (ya filtrados por categoría)
             const [titularesLocal, suplentesLocal, titularesVisitante, suplentesVisitante] = await Promise.all([
                 mapearJugadoresConFotos(partido.equipos.local.alineacion_titular, true),
                 mapearJugadoresConFotos(partido.equipos.local.suplentes, false),

@@ -15,16 +15,9 @@ class JornadaServices {
     constructor() {
         this.calendarSaver = new calendarSaver_service_1.CalendarSaverService();
     }
-    /**
-     * Guarda jornadas nuevas (compatibilidad con sistema existente)
-     */
     async guardarJornadasNuevas(jornadasGeneradas, idLiga, usuarioId) {
         return await this.calendarSaver.guardarJornadas(jornadasGeneradas, idLiga, usuarioId);
     }
-    /**
-     * Procesa operaciones múltiples (agregar, editar, eliminar)
-     * ACTUALIZADO: SIN TRANSACCIONES
-     */
     async procesarOperaciones(payload) {
         const errores = [];
         const resultados = {
@@ -36,7 +29,6 @@ class JornadaServices {
             partidosEliminados: 0
         };
         try {
-            // 1. Crear jornadas nuevas
             if (payload.jornadasNuevas && payload.jornadasNuevas.length > 0) {
                 const resultado = await this.guardarJornadasNuevas(payload.jornadasNuevas, payload.idLiga, payload.usuarioId);
                 if (resultado.success && resultado.datos_guardados) {
@@ -46,7 +38,6 @@ class JornadaServices {
                     errores.push(...resultado.errores);
                 }
             }
-            // 2. Agregar partidos a jornadas existentes
             if (payload.partidosAgregar && payload.partidosAgregar.length > 0) {
                 const resultadoAgregar = await this.agregarPartidos(payload.partidosAgregar, payload.idLiga, payload.usuarioId);
                 resultados.partidosAgregados = resultadoAgregar.agregados;
@@ -54,7 +45,6 @@ class JornadaServices {
                     errores.push(...resultadoAgregar.errores);
                 }
             }
-            // 3. Eliminar partidos
             if (payload.partidosEliminar && payload.partidosEliminar.length > 0) {
                 const resultadoEliminar = await this.eliminarPartidos(payload.partidosEliminar);
                 resultados.partidosEliminados = resultadoEliminar.eliminados;
@@ -62,7 +52,6 @@ class JornadaServices {
                     errores.push(...resultadoEliminar.errores);
                 }
             }
-            // 4. Editar partidos existentes
             if (payload.partidosEditados && payload.partidosEditados.length > 0) {
                 const resultadoEditar = await this.editarPartidos(payload.partidosEditados);
                 resultados.partidosEditados = resultadoEditar.editados;
@@ -70,7 +59,6 @@ class JornadaServices {
                     errores.push(...resultadoEditar.errores);
                 }
             }
-            // 5. Editar jornadas existentes
             if (payload.jornadasEditadas && payload.jornadasEditadas.length > 0) {
                 const resultadoEditarJornadas = await this.editarJornadas(payload.jornadasEditadas);
                 resultados.jornadasEditadas = resultadoEditarJornadas.editadas;
@@ -78,7 +66,6 @@ class JornadaServices {
                     errores.push(...resultadoEditarJornadas.errores);
                 }
             }
-            // 6. Eliminar jornadas existentes
             if (payload.jornadasEliminadas && payload.jornadasEliminadas.length > 0) {
                 const resultadoEliminarJornadas = await this.eliminarJornadas(payload.jornadasEliminadas);
                 resultados.jornadasEliminadas = resultadoEliminarJornadas.eliminadas;
@@ -95,7 +82,7 @@ class JornadaServices {
         catch (error) {
             errores.push({
                 tipo: 'ERROR_GENERAL',
-                mensaje: `Error en operaciones: ${error.message}`,
+                mensaje: error.message,
                 datos: { error: error.toString() }
             });
             return {
@@ -105,29 +92,20 @@ class JornadaServices {
             };
         }
     }
-    /**
-     * Agregar partidos a jornadas existentes
-     * ACTUALIZADO: SIN session
-     */
     async agregarPartidos(partidos, idLiga, usuarioId) {
         const errores = [];
         let agregados = 0;
         for (const partidoGen of partidos) {
             try {
-                // Verificar que la jornada exista
-                const jornada = await Jornada_1.default.findOne({
-                    numero_jornada: partidoGen.dia_jornada || 1,
-                    id_liga: idLiga
-                });
+                const jornada = await Jornada_1.default.findById(partidoGen.id_jornada);
                 if (!jornada) {
                     errores.push({
                         tipo: 'ERROR_JORNADA_NO_ENCONTRADA',
-                        mensaje: `Jornada no encontrada para partido`,
+                        mensaje: 'Jornada no encontrada para partido',
                         datos: { partido: partidoGen }
                     });
                     continue;
                 }
-                // Crear partido usando el método existente del CalendarSaverService
                 const partido = await this.calendarSaver['crearPartidoFromGenerado'](partidoGen, jornada._id, idLiga, usuarioId);
                 await partido.save();
                 agregados++;
@@ -135,29 +113,27 @@ class JornadaServices {
             catch (error) {
                 errores.push({
                     tipo: 'ERROR_AGREGAR_PARTIDO',
-                    mensaje: `Error agregando partido: ${error.message}`,
-                    datos: { partido: partidoGen, error: error.toString() }
+                    mensaje: error.message,
+                    datos: { partido: partidoGen }
                 });
             }
         }
         return { agregados, errores: errores.length > 0 ? errores : undefined };
     }
-    /**
-     * Eliminar partidos (solo si no han iniciado)
-     * ACTUALIZADO: SIN session
-     */
     async eliminarPartidos(partidoIds) {
         const errores = [];
         try {
-            // Verificar que los partidos no hayan iniciado
             const partidos = await Partido_1.default.find({
                 _id: { $in: partidoIds },
                 estado: { $in: ['en_juego', 'finalizado'] }
             });
             if (partidos.length > 0) {
                 const idsIniciados = partidos.map(p => p._id.toString());
-                errores.push(`No se pueden eliminar partidos que ya han iniciado: ${idsIniciados.join(', ')}`);
-                // Filtrar solo los partidos que sí se pueden eliminar
+                errores.push({
+                    tipo: 'ERROR_PARTIDOS_ACTIVOS',
+                    mensaje: 'No se pueden eliminar partidos que ya han iniciado',
+                    datos: { ids: idsIniciados }
+                });
                 partidoIds = partidoIds.filter(id => !idsIniciados.includes(id));
             }
             const resultado = await Partido_1.default.deleteMany({ _id: { $in: partidoIds } });
@@ -167,26 +143,28 @@ class JornadaServices {
             };
         }
         catch (error) {
-            errores.push(`Error eliminando partidos: ${error.message}`);
+            errores.push({
+                tipo: 'ERROR_GENERAL',
+                mensaje: error.message,
+                datos: { error: error.toString() }
+            });
             return { eliminados: 0, errores };
         }
     }
-    /**
-     * Editar partidos existentes
-     * ACTUALIZADO: SIN session
-     */
     async editarPartidos(partidosEditados) {
         const errores = [];
         let editados = 0;
         for (const { id, cambios } of partidosEditados) {
             try {
-                // Buscar partido existente
                 const partido = await Partido_1.default.findById(id);
                 if (!partido) {
-                    errores.push(`Partido no encontrado: ${id}`);
+                    errores.push({
+                        tipo: 'ERROR_GENERAL',
+                        mensaje: `Partido no encontrado: ${id}`,
+                        datos: { id }
+                    });
                     continue;
                 }
-                // Actualizar solo los campos proporcionados
                 if (cambios.equipo_local) {
                     partido.equipos.local.id_equipo = new mongoose_1.default.Types.ObjectId(cambios.equipo_local);
                 }
@@ -215,15 +193,15 @@ class JornadaServices {
                 editados++;
             }
             catch (error) {
-                errores.push(`Error editando partido ${id}: ${error.message}`);
+                errores.push({
+                    tipo: 'ERROR_GENERAL',
+                    mensaje: error.message,
+                    datos: { id }
+                });
             }
         }
         return { editados, errores: errores.length > 0 ? errores : undefined };
     }
-    /**
-     * Editar jornadas existentes
-     * ACTUALIZADO: SIN session
-     */
     async editarJornadas(jornadasEditadas) {
         const errores = [];
         let editadas = 0;
@@ -231,10 +209,13 @@ class JornadaServices {
             try {
                 const jornada = await Jornada_1.default.findById(id);
                 if (!jornada) {
-                    errores.push(`Jornada no encontrada: ${id}`);
+                    errores.push({
+                        tipo: 'ERROR_GENERAL',
+                        mensaje: `Jornada no encontrada: ${id}`,
+                        datos: { id }
+                    });
                     continue;
                 }
-                // Actualizar campos
                 if (cambios.numero_jornada !== undefined) {
                     jornada.numero_jornada = cambios.numero_jornada;
                 }
@@ -257,21 +238,18 @@ class JornadaServices {
                 editadas++;
             }
             catch (error) {
-                errores.push(`Error editando jornada ${id}: ${error.message}`);
+                errores.push({
+                    tipo: 'ERROR_GENERAL',
+                    mensaje: error.message,
+                    datos: { id }
+                });
             }
         }
         return { editadas, errores: errores.length > 0 ? errores : undefined };
     }
-    /**
-     * Eliminar jornadas y sus partidos (solo si no han iniciado)
-     * ACTUALIZADO: SIN session
-     */
     async eliminarJornadas(jornadaIds) {
         const errores = [];
-        console.log("Jornadas ids");
-        console.log(jornadaIds);
         try {
-            // Verificar que ninguna jornada tenga partidos iniciados
             const jornadasConPartidosActivos = await Jornada_1.default.aggregate([
                 {
                     $match: { _id: { $in: jornadaIds.map(id => new mongoose_1.default.Types.ObjectId(id)) } }
@@ -292,13 +270,14 @@ class JornadaServices {
             ]);
             if (jornadasConPartidosActivos.length > 0) {
                 const idsConPartidosActivos = jornadasConPartidosActivos.map(j => j._id.toString());
-                errores.push(`No se pueden eliminar jornadas con partidos activos: ${idsConPartidosActivos.join(', ')}`);
-                // Filtrar jornadas que sí se pueden eliminar
+                errores.push({
+                    tipo: 'ERROR_JORNADAS_CON_PARTIDOS_ACTIVOS',
+                    mensaje: 'No se pueden eliminar jornadas con partidos activos',
+                    datos: { ids: idsConPartidosActivos }
+                });
                 jornadaIds = jornadaIds.filter(id => !idsConPartidosActivos.includes(id));
             }
-            // Eliminar partidos relacionados primero
             await Partido_1.default.deleteMany({ id_jornada: { $in: jornadaIds } });
-            // Eliminar jornadas
             const resultado = await Jornada_1.default.deleteMany({ _id: { $in: jornadaIds } });
             return {
                 eliminadas: resultado.deletedCount || 0,
@@ -306,13 +285,14 @@ class JornadaServices {
             };
         }
         catch (error) {
-            errores.push(`Error eliminando jornadas: ${error.message}`);
+            errores.push({
+                tipo: 'ERROR_GENERAL',
+                mensaje: error.message,
+                datos: { error: error.toString() }
+            });
             return { eliminadas: 0, errores };
         }
     }
-    /**
-     * Obtener jornadas con el formato unificado
-     */
     async obtenerJornadasUnificado(idLiga) {
         try {
             const liga = await Liga_1.default.findById(idLiga);
@@ -322,7 +302,6 @@ class JornadaServices {
             const jornadasUnificadas = [];
             for (const jornada of jornadas) {
                 const partidosPorCategoria = [];
-                // Obtener partidos por cada categoría de la liga
                 for (const categoriaId of liga.categorias_permitidas) {
                     const partidos = await Partido_1.default.find({
                         id_jornada: jornada._id,
@@ -360,7 +339,6 @@ class JornadaServices {
                         });
                     }
                 }
-                // Calcular días entre inicio y término
                 const inicio = new Date(jornada.fechas.inicio);
                 const termino = new Date(jornada.fechas.termino);
                 const dias = [];
@@ -369,7 +347,6 @@ class JornadaServices {
                     dias.push(new Date(currentDate));
                     currentDate.setDate(currentDate.getDate() + 1);
                 }
-                // Calcular metadata
                 const totalPartidos = partidosPorCategoria.reduce((sum, cat) => sum + cat.total_partidos, 0);
                 const canchasUtilizadas = Array.from(new Set(partidosPorCategoria.flatMap(cat => cat.partidos.map(p => p.id_cancha.toString()))));
                 const arbitrosUtilizados = Array.from(new Set(partidosPorCategoria.flatMap(cat => cat.partidos.map(p => p.arbitro_principal))));

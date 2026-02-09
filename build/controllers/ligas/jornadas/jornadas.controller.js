@@ -3,16 +3,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const jornadas_service_1 = require("../../../services/ligas/jornadas/get/jornadas.service");
 const unifiedService = new jornadas_service_1.JornadaServices();
 class JornadasController {
-    /**
-     * Obtener jornadas en formato unificado
-     */
     async obtenerJornadasUnificado(req, res) {
         try {
             const { idLiga } = req.params;
             if (!idLiga) {
                 res.status(400).json({
                     success: false,
-                    error: 'ID de liga es requerido'
+                    message: 'ID de liga es requerido',
+                    errores: [{
+                            tipo: 'ERROR_VALIDACION',
+                            mensaje: 'ID de liga es requerido'
+                        }]
                 });
                 return;
             }
@@ -27,26 +28,29 @@ class JornadasController {
             console.error('Error obteniendo jornadas unificadas:', error);
             res.status(500).json({
                 success: false,
-                error: error.message || 'Error al obtener jornadas'
+                message: 'No se pudieron obtener las jornadas',
+                errores: [{
+                        tipo: 'ERROR_GENERAL',
+                        mensaje: error.message || 'Error al obtener jornadas'
+                    }]
             });
         }
     }
-    /**
-     * Procesar operaciones múltiples
-     */
     async procesarOperaciones(req, res) {
         try {
             const payload = req.body;
             const usuarioId = req.body.user?.id || req.headers['x-user-id'] || 'sistema';
-            // Validar datos requeridos
             if (!payload.idLiga) {
                 res.status(400).json({
                     success: false,
-                    error: 'ID de liga es requerido'
+                    message: 'ID de liga es requerido',
+                    errores: [{
+                            tipo: 'ERROR_VALIDACION',
+                            mensaje: 'ID de liga es requerido'
+                        }]
                 });
                 return;
             }
-            // Asegurar que el usuarioId esté en el payload
             payload.usuarioId = usuarioId;
             const resultado = await unifiedService.procesarOperaciones(payload);
             res.status(200).json({
@@ -62,13 +66,14 @@ class JornadasController {
             console.error('Error procesando operaciones:', error);
             res.status(500).json({
                 success: false,
-                error: error.message || 'Error al procesar operaciones'
+                message: 'Error al procesar las operaciones',
+                errores: [{
+                        tipo: 'ERROR_GENERAL',
+                        mensaje: error.message || 'Error inesperado al procesar operaciones'
+                    }]
             });
         }
     }
-    /**
-     * Guardar jornadas nuevas (método existente para compatibilidad)
-     */
     async guardarJornadasNuevas(req, res) {
         try {
             const { jornadasGeneradas, idLiga, user } = req.body;
@@ -76,7 +81,11 @@ class JornadasController {
             if (!jornadasGeneradas || !idLiga) {
                 res.status(400).json({
                     success: false,
-                    error: 'Faltan datos requeridos: jornadasGeneradas y idLiga'
+                    message: 'Faltan datos requeridos',
+                    errores: [{
+                            tipo: 'ERROR_VALIDACION',
+                            mensaje: 'Faltan datos requeridos: jornadasGeneradas y idLiga'
+                        }]
                 });
                 return;
             }
@@ -92,7 +101,7 @@ class JornadasController {
             else {
                 res.status(400).json({
                     success: false,
-                    error: 'Error al guardar algunas jornadas',
+                    message: 'Error al guardar algunas jornadas',
                     data: resultado.datos_guardados,
                     errores: resultado.errores
                 });
@@ -102,7 +111,11 @@ class JornadasController {
             console.error('Error guardando jornadas nuevas:', error);
             res.status(500).json({
                 success: false,
-                error: error.message || 'Error al guardar jornadas'
+                message: 'No se pudieron guardar las jornadas',
+                errores: [{
+                        tipo: 'ERROR_GENERAL',
+                        mensaje: error.message || 'Error al guardar jornadas'
+                    }]
             });
         }
     }

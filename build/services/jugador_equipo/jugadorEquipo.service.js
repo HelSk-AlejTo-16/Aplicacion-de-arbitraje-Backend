@@ -50,7 +50,7 @@ class JugadorEquipoService {
             JugadorEquipo_model_1.default.find(query)
                 .populate({
                 path: 'id_jugador',
-                select: 'datos_personales categoria'
+                select: 'datos_personales datos_especificos'
             })
                 .populate({
                 path: 'id_equipo',
@@ -478,7 +478,7 @@ class JugadorEquipoService {
             const jugadorEquipo = await JugadorEquipo_model_1.default.findById(idJugadorEquipo)
                 .populate({
                 path: 'id_jugador',
-                select: 'datos_personales categoria'
+                select: 'datos_personales datos_especificos'
             })
                 .populate({
                 path: 'id_equipo',
