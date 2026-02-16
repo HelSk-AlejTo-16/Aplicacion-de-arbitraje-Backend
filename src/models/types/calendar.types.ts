@@ -107,6 +107,7 @@ export interface IJornadaGenerada {
 }
 
 export interface IPartidoGenerado {
+  id_jornada?: string;
   id_temporal: string;
   equipo_local: string;
   equipo_visitante: string;

@@ -21,6 +21,7 @@ export class JugadorEquipoController {
           orden: orden as any
         }
       );
+      console.log(result.data);
 
       res.json({
         success: true,

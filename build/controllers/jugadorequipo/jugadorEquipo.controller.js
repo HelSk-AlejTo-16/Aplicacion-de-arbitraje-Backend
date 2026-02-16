@@ -16,6 +16,7 @@ class JugadorEquipoController {
                 ordenarPor: ordenarPor,
                 orden: orden
             });
+            console.log(result.data);
             res.json({
                 success: true,
                 data: result.data,

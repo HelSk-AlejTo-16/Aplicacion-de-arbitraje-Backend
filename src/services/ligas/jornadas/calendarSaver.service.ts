@@ -66,7 +66,8 @@ export class CalendarSaverService {
             }
           });
 
-          const jornadaGuardada = await jornada.save(); // ✅ SIN { session }
+          const jornadaGuardada = await jornada.save(); 
+          console.log("Id jornada" + jornadaGuardada.id);
           jornadasGuardadas.push(jornadaGuardada);
           idsJornadas.push(jornadaGuardada._id.toString());
 
@@ -84,7 +85,6 @@ export class CalendarSaverService {
                   jornadaGuardada._id,
                   idLiga,
                   usuarioId
-                  // ✅ SIN session
                 );
 
                 partidosGuardados.push(partido);
@@ -332,7 +332,8 @@ export class CalendarSaverService {
       }
     });
 
-    const partidoGuardado = await partido.save(); // ✅ SIN { session }
+    const partidoGuardado = await partido.save();
+    console.log(partidoGuardado);
     return partidoGuardado;
   }
 

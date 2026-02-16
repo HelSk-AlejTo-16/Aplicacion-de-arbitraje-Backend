@@ -73,7 +73,7 @@ export class JugadorEquipoService {
             JugadorEquipo.find(query)
                 .populate({
                     path: 'id_jugador',
-                    select: 'datos_personales categoria'
+                    select: 'datos_personales datos_especificos'
                 })
                 .populate({
                     path: 'id_equipo',
@@ -675,7 +675,7 @@ export class JugadorEquipoService {
             const jugadorEquipo = await JugadorEquipo.findById(idJugadorEquipo)
                 .populate({
                     path: 'id_jugador',
-                    select: 'datos_personales categoria'
+                    select: 'datos_personales datos_especificos'
                 })
                 .populate({
                     path: 'id_equipo',
