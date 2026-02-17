@@ -33,10 +33,14 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PartidoController = void 0;
 const comenzarPartido_service_1 = require("../../services/partidos/comenzarPartido.service");
 const finalizarPartido_service_1 = require("../../services/partidos/finalizarPartido.service");
+const Formulariosatisfaccion_service_1 = __importDefault(require("../../services/Formulariosatisfaccion/Formulariosatisfaccion.service"));
 class PartidoController {
     /**
      * POST /partidos/:id/iniciar
@@ -220,6 +224,14 @@ class PartidoController {
                 puede: false,
                 razones: ['Error al verificar el partido']
             });
+        }
+        try {
+            await Formulariosatisfaccion_service_1.default.crearFormulariosPartido(req.params.id);
+            console.log('📋 Formularios de satisfacción creados');
+        }
+        catch (error) {
+            console.error('⚠️ Error creando formularios:', error.message);
+            // No falla el flujo principal
         }
     }
 }

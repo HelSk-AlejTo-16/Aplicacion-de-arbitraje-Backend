@@ -3,6 +3,7 @@
 import { Request, Response } from 'express';
 import { ComenzarPartidoService } from '../../services/partidos/comenzarPartido.service';
 import { TerminarPartidoService } from '../../services/partidos/finalizarPartido.service';
+import FormulariosatisfaccionService from '../../services/Formulariosatisfaccion/Formulariosatisfaccion.service';
 
 
 export class PartidoController {
@@ -218,5 +219,12 @@ export class PartidoController {
         razones: ['Error al verificar el partido']
       });
     }
+    try {
+    await FormulariosatisfaccionService.crearFormulariosPartido(req.params.id);
+    console.log('📋 Formularios de satisfacción creados');
+} catch (error: any) {
+    console.error('⚠️ Error creando formularios:', error.message);
+    // No falla el flujo principal
+}
   }
 }
