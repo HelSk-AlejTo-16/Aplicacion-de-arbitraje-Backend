@@ -28,6 +28,7 @@ import calendarRoutes from './routes/ligas/calendar.routes';
 import { Entrenador } from './models/user_models/usuarios/Entrenador.model';
 import partidoRoutes from './routes/partidos/partidos.arbitro.routes';
 import actaPartidoRoutes from './routes/ligas/acta.routes';
+import formulariosRoutes from './routes/formularios/formularios.routes';
 
 class Server {
 
@@ -70,6 +71,7 @@ class Server {
         this.app.use('/api/calendar/', calendarRoutes);
         this.app.use('/api/partidos/', partidoRoutes);
         this.app.use('/api/actas/', actaPartidoRoutes);
+        this.app.use('/api/formulario/',formulariosRoutes)
 
     }
 
