@@ -5,16 +5,24 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EmailService = void 0;
 // export class EmailService {
 //   private transporter;
-//   constructor() {
-//     this.transporter = nodemailer.createTransport({
-//       host: process.env.SMTP_HOST,
-//       port: parseInt(process.env.SMTP_PORT || '587'),
-//       secure: false,
-//       auth: {
-//         user: process.env.SMTP_USER,
-//         pass: process.env.SMTP_PASS,
-//       },
-//     });
+// constructor() {
+// this.transporter = nodemailer.createTransport({
+//   host: process.env.SMTP_HOST,
+//   port: parseInt(process.env.SMTP_PORT || '465'),
+//   secure: true, // true para 465, false para 587
+//   auth: {
+//     user: process.env.SMTP_USER,
+//     pass: process.env.SMTP_PASS,
+//   },
+//   // 🛡️ Parámetros de estabilidad para Railway
+//   connectionTimeout: 10000, // 10 segundos para conectar
+//   greetingTimeout: 10000,   // 10 segundos para esperar el saludo del servidor
+//   socketTimeout: 15000,     // 15 segundos de inactividad
+//   tls: {
+//     // Evita que la conexión se caiga si el certificado SSL tiene discrepancias
+//     rejectUnauthorized: false 
+//   }
+// });
 //   }
 //   async enviarCorreoRecuperacion(
 //     correo: string,
@@ -22,7 +30,7 @@ exports.EmailService = void 0;
 //     token: string
 //   ): Promise<void> {
 //     const mailOptions = {
-//       from: process.env.SMTP_FROM,
+//       from: `"Bioprode Soporte" <${process.env.SMTP_USER}>`,
 //       to: correo,
 //       subject: 'Recuperación de Contraseña - Bioprode',
 //       html: `
@@ -73,7 +81,7 @@ exports.EmailService = void 0;
 //   }
 //   async enviarCorreoConfirmacionCambio(correo: string): Promise<void> {
 //     const mailOptions = {
-//       from: process.env.SMTP_FROM,
+//       from: `"Bioprode Soporte" <${process.env.SMTP_USER}>`,
 //       to: correo,
 //       subject: 'Contraseña Actualizada - Tu Organización',
 //       html: `
@@ -94,7 +102,7 @@ exports.EmailService = void 0;
 //     passwordTemporal: string,
 //   ): Promise<void> {
 //     const mailOptions = {
-//       from: process.env.SMTP_FROM || '"Biprode Soporte" <no-reply@bioprode.com',
+//       from: `"Bioprode Soporte" <${process.env.SMTP_USER}>` || '"Biprode Soporte" <no-reply@bioprode.com',
 //       to: correo,
 //       subject: 'Bienvenido a Bioprode - Tu cuenta ha sido creada',
 //       html: `
@@ -152,7 +160,7 @@ const resend_1 = require("resend");
 //Cmabioos
 class EmailService {
     constructor() {
-        this.from = 'Bioprode <onboarding@resend.dev>';
+        this.from = 'Bioprode <soporte@bioprode.org>';
         this.resend = new resend_1.Resend(process.env.RESEND_API_KEY);
         console.log('✅ Resend Email Service inicializado');
     }
@@ -160,7 +168,7 @@ class EmailService {
         try {
             const { data, error } = await this.resend.emails.send({
                 from: this.from,
-                to: 'sinnamexd3432@gmail.com',
+                to: correo,
                 subject: 'Recuperación de Contraseña - Bioprode',
                 html: `
         <div style="
@@ -226,7 +234,7 @@ class EmailService {
         try {
             const { data, error } = await this.resend.emails.send({
                 from: this.from,
-                to: 'sinnamexd3432@gmail.com',
+                to: correo,
                 subject: 'Contraseña Actualizada - Bioprode',
                 html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -253,7 +261,7 @@ class EmailService {
         try {
             const { data, error } = await this.resend.emails.send({
                 from: this.from,
-                to: 'sinnamexd3432@gmail.com',
+                to: correo,
                 subject: 'Bienvenido a Bioprode - Tu cuenta ha sido creada',
                 html: `
         <div style="

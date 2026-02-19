@@ -30,7 +30,7 @@ class SatisfaccionRoutes {
         this.router.get('/preguntas/estadisticas', catalogopreguntassatisfaccion_controller_1.CatalogoPreguntasController.obtenerEstadisticas);
         // Reordenar preguntas
         this.router.put('/preguntas/reordenar', catalogopreguntassatisfaccion_controller_1.CatalogoPreguntasController.reordenarPreguntas);
-        // CRUD de preguntas
+        // CRUD de preguntasa
         this.router.post('/preguntas', catalogopreguntassatisfaccion_controller_1.CatalogoPreguntasController.crearPregunta);
         this.router.get('/preguntas', catalogopreguntassatisfaccion_controller_1.CatalogoPreguntasController.listarPreguntas);
         this.router.get('/preguntas/:codigo', catalogopreguntassatisfaccion_controller_1.CatalogoPreguntasController.obtenerPorCodigo);
