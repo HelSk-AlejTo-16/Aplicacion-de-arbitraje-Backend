@@ -18,9 +18,6 @@ class UsuarioService {
      */
     async crearUsuario(input) {
         const { tipo, datos } = input;
-        console.log('🔍 DEBUG SERVICIO - datos recibidos:', JSON.stringify(datos, null, 2));
-        console.log('🔍 DEBUG SERVICIO - datos.datos_personales:', datos.datos_personales);
-        console.log('🔍 DEBUG SERVICIO - datos.datos_personales.sexo:', datos.datos_personales?.sexo);
         // 1. Validaciones comunes
         await this.validarDatosComunes(datos);
         // Validación Extra: Solo si es participante validamos categoría aquí para asegurar integridad
@@ -28,7 +25,6 @@ class UsuarioService {
             await this.validarParticipanteAdicional(datos);
         }
         // 2. Validaciones específicas
-        console.log(`🔍 Validando datos específicos para: ${tipo}`);
         this.validarDatosEspecificos(tipo, datos);
         // 3. Generar identificador
         const identificador = await IdentificadorGenerator_1.default.generar(tipo, datos);
@@ -63,18 +59,12 @@ class UsuarioService {
         }
         // 4. Preparar datos
         const datosPreparados = await this.prepararDatos(tipo, datos, clave_organizacion, identificador);
-        console.log('🔍 ========== DATOS PREPARADOS COMPLETOS ==========');
-        // console.log(JSON.stringify(datosPreparados, null, 2)); 
-        console.log(`🆔 ID Generado: ${identificador}`);
-        console.log(`🔑 Clave Org: ${clave_organizacion}`);
-        console.log('🔍 ================================================');
         // 5. Crear y guardar usuario
         const usuarioGuardado = await this.guardarUsuario(tipo, datosPreparados);
         // 6. Enviar correo (Solo si se generó contraseña temporal)
         try {
-            if (esTemporal) {
+            if (esTemporal && datos.tipo != 'participante') {
                 await Email_service_1.default.enviarCorreoBienvenida(datos.datos_personales.correo, datos.datos_personales.nombre, passwordFinal);
-                console.log(`📧 Correo enviado a ${datos.datos_personales.correo} con clave temporal.`);
             }
         }
         catch (error) {
@@ -87,11 +77,8 @@ class UsuarioService {
      * ⚠️ VALIDACIONES DE DOCUMENTOS COMENTADAS PARA PRODUCCIÓN INICIAL
      */
     async validarParticipanteAdicional(datos) {
-        // 🔥 NUEVA LÓGICA: Buscar categoría correcta PRIMERO
-        console.log('🔍 Buscando categoría automática ANTES de validar...');
         const categoriaCorrecta = await findCategoriaAuto_service_1.CategoriaAutoService.encontrarCategoriaAuto(datos);
         if (categoriaCorrecta) {
-            console.log('✅ Categoría automática encontrada:', categoriaCorrecta.nombre_categoria);
             datos.categoria = {
                 id_categoria: categoriaCorrecta.id_categoria,
                 nombre_categoria: categoriaCorrecta.nombre_categoria
@@ -177,14 +164,12 @@ class UsuarioService {
         if (!tiposValidos.includes(tipo)) {
             throw new Error(`Tipo de usuario no válido: ${tipo}`);
         }
-        console.log(`⚠️ Validaciones de documentos deshabilitadas para: ${tipo}`);
     }
     async prepararDatos(tipo, datos, clave_organizacion, identificador) {
         // Encriptar contraseña (siempre existe en este punto)
         const contraseñaEncriptada = await this.encriptarContraseña(datos.datos_personales.contraseña);
         // Obtener datos específicos (Ahora optimizado con switch)
         const datosEspecificos = await this.obtenerDatosEspecificos(tipo, datos);
-        console.log('🔍 PREPARAR DATOS - datosEspecificos devuelto:', JSON.stringify(datosEspecificos, null, 2));
         return {
             clave_organizacion: clave_organizacion,
             id_usuario: identificador,

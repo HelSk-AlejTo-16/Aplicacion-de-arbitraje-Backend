@@ -12,7 +12,8 @@ class JugadorEquipoController {
             const { pagina = 1, limite = 10, ordenarPor, orden, ...filtros } = req.query;
             const result = await jugadorEquipo_service_1.JugadorEquipoService.obtenerJugadoresPorEquipoPaginado(idEquipo, filtros, {
                 pagina: Number(pagina),
-                limite: Number(limite),
+                // limite: Number(limite),
+                limite: 50,
                 ordenarPor: ordenarPor,
                 orden: orden
             });

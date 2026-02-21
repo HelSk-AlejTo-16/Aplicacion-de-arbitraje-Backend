@@ -223,15 +223,6 @@ export class TerminarPartidoService {
       const resultadoEstadisticas = await ActualizarEstadisticasService
         .actualizarEstadisticasCompletas(partido._id.toString());
 
-      if (!resultadoEstadisticas.success) {
-        console.warn('⚠️  Advertencia: Error al actualizar estadísticas:',
-          resultadoEstadisticas.errors);
-        // No fallamos el partido, solo advertimos
-      } else {
-        console.log('✅ Estadísticas actualizadas correctamente:',
-          resultadoEstadisticas.detalles);
-      }
-
       return {
         success: true,
         message: dto.cerrar_acta
