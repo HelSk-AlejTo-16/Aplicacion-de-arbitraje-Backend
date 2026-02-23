@@ -195,7 +195,13 @@ const PartidoSchema = new mongoose_1.Schema({
     id_jornada: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Jornada',
-        required: true,
+        required: false,
+        index: true
+    },
+    id_bracket: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: 'BracketTorneo',
+        required: false,
         index: true
     },
     id_liga: {
@@ -380,6 +386,12 @@ const PartidoSchema = new mongoose_1.Schema({
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true }
+});
+PartidoSchema.pre('validate', function (next) {
+    if (!this.id_jornada && !this.id_bracket) {
+        return next(new Error('El partido debe pertenecer a una jornada o a un bracket de torneo'));
+    }
+    next();
 });
 // ------------------------------------------------------------
 // Modelo

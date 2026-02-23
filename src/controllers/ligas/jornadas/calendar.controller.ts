@@ -2,12 +2,14 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { JornadaGeneratorService } from '../../../services/ligas/jornadas/jornadaGenerator.service';
 import { CalendarSaverService } from '../../../services/ligas/jornadas/calendarSaver.service';
-import { 
-  IGeneracionPartidosConfig, 
-  IRespuestaGeneracion,
-  IValidacionResult,
-  IJornadaGenerada 
+import {
+    IGeneracionPartidosConfig,
+    IRespuestaGeneracion,
+    IValidacionResult,
+    IJornadaGenerada
 } from '../../../models/types/calendar.types';
+import BracketTorneo from '../../../models/BD/BracketTorneo';
+import { torneoService } from '../../../services/ligas/torneos/torneo.service';
 
 // Instanciamos los servicios fuera de la clase para uso global en el archivo
 const jornadaGenerator = new JornadaGeneratorService();
@@ -21,7 +23,7 @@ export class CalendarController {
     async validarConfiguracion(req: Request, res: Response): Promise<void> {
         try {
             const config: IGeneracionPartidosConfig = req.body;
-            
+
             if (!config.id_liga) {
                 res.status(400).json({
                     success: false,
@@ -29,9 +31,9 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             const validacion: IValidacionResult = await jornadaGenerator.validarConfiguracionCompleta(config);
-            
+
             res.status(200).json({
                 success: validacion.esValido,
                 data: validacion.datos_estimados,
@@ -39,7 +41,7 @@ export class CalendarController {
                 advertencias: validacion.advertencias,
                 recomendaciones: this.generarRecomendaciones(validacion)
             });
-            
+
         } catch (error: any) {
             console.error('Error en validarConfiguracion:', error);
             res.status(500).json({
@@ -55,7 +57,7 @@ export class CalendarController {
     async generarJornadasPreview(req: Request, res: Response): Promise<void> {
         try {
             const config: IGeneracionPartidosConfig = req.body;
-            
+
             // Validar datos requeridos
             if (!config.id_liga) {
                 res.status(400).json({
@@ -64,10 +66,10 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Generar jornadas
             const jornadasGeneradas: IJornadaGenerada[] = await jornadaGenerator.generarJornadas(config);
-            
+
             if (jornadasGeneradas.length === 0) {
                 res.status(400).json({
                     success: false,
@@ -76,11 +78,11 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Calcular estadísticas por categoría
             const partidosPorCategoria = new Map<string, number>();
             let totalPartidos = 0;
-            
+
             jornadasGeneradas.forEach(jornada => {
                 jornada.categorias.forEach(categoria => {
                     const actual = partidosPorCategoria.get(categoria.id_categoria) || 0;
@@ -88,7 +90,7 @@ export class CalendarController {
                     totalPartidos += categoria.total_partidos!;
                 });
             });
-            
+
             const respuesta: IRespuestaGeneracion = {
                 success: true,
                 jornadas_generadas: jornadasGeneradas,
@@ -109,9 +111,9 @@ export class CalendarController {
                     'Organización por categorías'
                 ]
             };
-            
+
             res.status(200).json(respuesta);
-            
+
         } catch (error: any) {
             console.error('Error en generarJornadasPreview:', error);
             res.status(500).json({
@@ -131,8 +133,8 @@ export class CalendarController {
             const usuarioId = user?.id || req.headers['x-user-id'] || 'sistema';
 
             console.log(jornadasGeneradas);
-                console.log(idLiga);
-            
+            console.log(idLiga);
+
             if (!jornadasGeneradas || !idLiga) {
                 res.status(400).json({
                     success: false,
@@ -140,10 +142,10 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Validar antes de guardar
             const validacion = await calendarSaver.validarGuardadoJornadas(jornadasGeneradas, idLiga);
-            
+
             if (!validacion.esValido) {
                 res.status(400).json({
                     success: false,
@@ -154,10 +156,10 @@ export class CalendarController {
                 console.log('No se puede guardar debido a errores de validación');
                 return;
             }
-            
+
             // Guardar jornadas y partidos
             const resultado = await calendarSaver.guardarJornadas(jornadasGeneradas, idLiga, usuarioId);
-            
+
             if (resultado.success) {
                 res.status(201).json({
                     success: true,
@@ -174,7 +176,7 @@ export class CalendarController {
                     errores: resultado.errores
                 });
             }
-            
+
         } catch (error: any) {
             console.error('Error en guardarJornadas:', error);
             res.status(500).json({
@@ -191,7 +193,7 @@ export class CalendarController {
         try {
             const config: IGeneracionPartidosConfig = req.body.config || req.body;
             const usuarioId = req.body.user?.id || req.headers['x-user-id'] || 'sistema';
-            
+
             if (!config.id_liga) {
                 res.status(400).json({
                     success: false,
@@ -199,10 +201,10 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // 1. Generar jornadas
             const jornadasGeneradas = await jornadaGenerator.generarJornadas(config);
-            
+
             if (jornadasGeneradas.length === 0) {
                 res.status(400).json({
                     success: false,
@@ -211,10 +213,10 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // 2. Validar antes de guardar
             const validacion = await calendarSaver.validarGuardadoJornadas(jornadasGeneradas, config.id_liga);
-            
+
             if (!validacion.esValido) {
                 res.status(400).json({
                     success: false,
@@ -225,14 +227,14 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // 3. Guardar en base de datos
             const resultado = await calendarSaver.guardarJornadas(jornadasGeneradas, config.id_liga, usuarioId);
-            
+
             // Calcular partidos por categoría
             const partidosPorCategoria = new Map<string, number>();
             let totalPartidos = 0;
-            
+
             jornadasGeneradas.forEach(jornada => {
                 jornada.categorias.forEach(categoria => {
                     const actual = partidosPorCategoria.get(categoria.id_categoria) || 0;
@@ -240,7 +242,7 @@ export class CalendarController {
                     totalPartidos += categoria.total_partidos!;
                 });
             });
-            
+
             const respuesta = {
                 success: resultado.success,
                 data: {
@@ -255,20 +257,20 @@ export class CalendarController {
                     })),
                     total_partidos: totalPartidos
                 },
-                message: resultado.success 
-                    ? `Generación y guardado completados exitosamente` 
+                message: resultado.success
+                    ? `Generación y guardado completados exitosamente`
                     : `Se completó con algunos errores`,
                 errores: resultado.errores,
                 advertencias: validacion.advertencias,
                 jornadas_generadas: resultado.success ? undefined : jornadasGeneradas // Solo enviar si hay errores
             };
-            
+
             if (resultado.success) {
                 res.status(201).json(respuesta);
             } else {
                 res.status(207).json(respuesta); // 207 Multi-Status
             }
-            
+
         } catch (error: any) {
             console.error('Error en generarYGuardarJornadas:', error);
             res.status(500).json({
@@ -285,7 +287,7 @@ export class CalendarController {
     async obtenerConfiguracionDefault(req: Request, res: Response): Promise<void> {
         try {
             const { idLiga } = req.params;
-            
+
             if (!idLiga) {
                 res.status(400).json({
                     success: false,
@@ -293,9 +295,9 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             const liga = await mongoose.model('Liga').findById(idLiga);
-            
+
             if (!liga) {
                 res.status(404).json({
                     success: false,
@@ -303,14 +305,14 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Obtener categorías de la liga
             const categoriasLiga = liga.categorias_permitidas || [];
-            
+
             const configDefault: IGeneracionPartidosConfig = {
                 id_liga: idLiga,
                 tipo_calendario: liga.tipo_calendario || 'liga',
-                
+
                 // Configuración de jornadas
                 configuracion_jornadas: {
                     duracion_jornada_dias: 2,
@@ -318,7 +320,7 @@ export class CalendarController {
                     max_partidos_diarios_equipo: 1,
                     tiempo_minimo_entre_partidos_horas: 24
                 },
-                
+
                 // Configuración de partidos individuales
                 configuracion_partidos: {
                     duracion_partido_minutos: liga.configuracion?.duracion_partido_minutos || 60,
@@ -326,7 +328,7 @@ export class CalendarController {
                     incluir_tiempo_extra: false,
                     minutos_descanso_mitad: 10
                 },
-                
+
                 // Configuración de árbitros
                 configuracion_arbitraje: {
                     mismo_complejo_arbitro: true,
@@ -334,7 +336,7 @@ export class CalendarController {
                     tiempo_descanso_arbitro_minutos: 60,
                     permitir_arbitro_local: false
                 },
-                
+
                 // Período de la competencia
                 periodo_competencia: {
                     fecha_inicio: liga.fechas?.inicio || new Date(),
@@ -342,7 +344,7 @@ export class CalendarController {
                     excluir_festivos: true,
                     dias_festivos: []
                 },
-                
+
                 // Configuración específica por tipo de competencia
                 configuracion_competencia: {
                     formato_liga: 'todos_contra_todos',
@@ -350,7 +352,7 @@ export class CalendarController {
                     puntos_por_empate: liga.configuracion?.puntos_por_empate || 1,
                     puntos_por_derrota: liga.configuracion?.puntos_por_derrota || 0
                 },
-                
+
                 // Restricciones adicionales
                 restricciones: {
                     evitar_localias_consecutivas: true,
@@ -360,23 +362,23 @@ export class CalendarController {
                     priorizar_horarios: ['tarde']
                 }
             };
-            
+
             // Si la liga tiene categorías, agregar información relevante
             const infoCategorias = categoriasLiga.length > 0 ? {
                 categorias_disponibles: categoriasLiga,
                 total_categorias: categoriasLiga.length,
                 nota: 'Los equipos se organizarán automáticamente por categoría'
             } : {};
-            
+
             res.status(200).json({
                 success: true,
                 data: configDefault,
                 metadata: infoCategorias,
-                message: categoriasLiga.length > 0 
-                    ? `Configuración por defecto generada para ${categoriasLiga.length} categorías` 
+                message: categoriasLiga.length > 0
+                    ? `Configuración por defecto generada para ${categoriasLiga.length} categorías`
                     : 'Configuración por defecto generada'
             });
-            
+
         } catch (error: any) {
             console.error('Error en obtenerConfiguracionDefault:', error);
             res.status(500).json({
@@ -391,19 +393,19 @@ export class CalendarController {
      */
     private generarRecomendaciones(validacion: IValidacionResult): string[] {
         const recomendaciones: string[] = [];
-        
+
         if (validacion.datos_estimados.recursos_necesarios.canchas_minimas > 0) {
             recomendaciones.push(`Se recomiendan al menos ${validacion.datos_estimados.recursos_necesarios.canchas_minimas} canchas activas`);
         }
-        
+
         if (validacion.datos_estimados.recursos_necesarios.arbitros_minimos > 0) {
             recomendaciones.push(`Se recomiendan al menos ${validacion.datos_estimados.recursos_necesarios.arbitros_minimos} árbitros disponibles`);
         }
-        
+
         if (validacion.datos_estimados.jornadas_posibles < 10) {
             recomendaciones.push('Considera extender el período de competencia para más jornadas');
         }
-        
+
         // Recomendaciones específicas por categoría
         if (validacion.datos_estimados.partidos_por_categoria && validacion.datos_estimados.partidos_por_categoria.size > 0) {
             validacion.datos_estimados.partidos_por_categoria.forEach((partidos, categoria) => {
@@ -412,14 +414,14 @@ export class CalendarController {
                 }
             });
         }
-        
+
         // Si hay advertencias sobre categorías
         validacion.advertencias.forEach(advertencia => {
             if (advertencia.includes('Categoría') && advertencia.includes('solo')) {
                 recomendaciones.push(advertencia.replace('advertencia', 'recomendación'));
             }
         });
-        
+
         return recomendaciones;
     }
 
@@ -429,7 +431,7 @@ export class CalendarController {
     async cancelarJornadas(req: Request, res: Response): Promise<void> {
         try {
             const { idLiga, numerosJornadas, categorias } = req.body;
-            
+
             if (!idLiga || !numerosJornadas || !Array.isArray(numerosJornadas)) {
                 res.status(400).json({
                     success: false,
@@ -437,61 +439,61 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             const session = await mongoose.startSession();
-            
+
             try {
                 session.startTransaction();
-                
+
                 // Opcional: filtrar por categorías si se proporcionan
                 const filtroCategorias = categorias && Array.isArray(categorias) && categorias.length > 0
                     ? { 'categoria.nombre': { $in: categorias } }
                     : {};
-                
+
                 // Cancelar jornadas
                 const resultadoJornadas = await mongoose.model('Jornada').updateMany(
-                    { 
+                    {
                         id_liga: idLiga,
                         numero_jornada: { $in: numerosJornadas },
                         estado: { $ne: 'finalizada' }
                     },
-                    { 
+                    {
                         estado: 'cancelada',
                         fecha_actualizacion: new Date()
                     },
                     { session }
                 );
-                
+
                 // Cancelar partidos de esas jornadas (opcionalmente por categoría)
                 const jornadasCanceladas = await mongoose.model('Jornada').find(
-                    { 
+                    {
                         id_liga: idLiga,
                         numero_jornada: { $in: numerosJornadas }
                     },
                     { _id: 1 },
                     { session }
                 );
-                
+
                 const idsJornadas = jornadasCanceladas.map(j => j._id);
-                
+
                 const filtroPartidos = {
                     id_jornada: { $in: idsJornadas },
                     estado: { $ne: 'finalizado' },
                     ...filtroCategorias
                 };
-                
+
                 const resultadoPartidos = await mongoose.model('Partido').updateMany(
                     filtroPartidos,
-                    { 
+                    {
                         estado: 'cancelado',
                         fecha_actualizacion: new Date()
                     },
                     { session }
                 );
-                
+
                 await session.commitTransaction();
                 session.endSession();
-                
+
                 res.status(200).json({
                     success: true,
                     data: {
@@ -501,13 +503,13 @@ export class CalendarController {
                     },
                     message: 'Jornadas y partidos cancelados exitosamente'
                 });
-                
+
             } catch (error) {
                 await session.abortTransaction();
                 session.endSession();
                 throw error;
             }
-            
+
         } catch (error: any) {
             console.error('Error en cancelarJornadas:', error);
             res.status(500).json({
@@ -523,7 +525,7 @@ export class CalendarController {
     async obtenerEstadisticasGeneracion(req: Request, res: Response): Promise<void> {
         try {
             const { idLiga } = req.params;
-            
+
             if (!idLiga) {
                 res.status(400).json({
                     success: false,
@@ -531,7 +533,7 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Obtener información de la liga
             const liga = await mongoose.model('Liga').findById(idLiga);
             if (!liga) {
@@ -541,38 +543,40 @@ export class CalendarController {
                 });
                 return;
             }
-            
+
             // Obtener jornadas programadas
             const jornadasProgramadas = await mongoose.model('Jornada').find({
                 id_liga: idLiga,
                 estado: { $in: ['programada', 'en_curso'] }
             });
-            
+
             // Obtener partidos por categoría
             const partidos = await mongoose.model('Partido').aggregate([
                 { $match: { id_liga: new mongoose.Types.ObjectId(idLiga) } },
-                { $group: {
-                    _id: '$categoria.nombre',
-                    total: { $sum: 1 },
-                    programados: { 
-                        $sum: { 
-                            $cond: [{ $in: ['$estado', ['programado', 'en_curso']] }, 1, 0] 
-                        } 
-                    },
-                    finalizados: { 
-                        $sum: { 
-                            $cond: [{ $eq: ['$estado', 'finalizado'] }, 1, 0] 
-                        } 
-                    },
-                    cancelados: { 
-                        $sum: { 
-                            $cond: [{ $eq: ['$estado', 'cancelado'] }, 1, 0] 
-                        } 
+                {
+                    $group: {
+                        _id: '$categoria.nombre',
+                        total: { $sum: 1 },
+                        programados: {
+                            $sum: {
+                                $cond: [{ $in: ['$estado', ['programado', 'en_curso']] }, 1, 0]
+                            }
+                        },
+                        finalizados: {
+                            $sum: {
+                                $cond: [{ $eq: ['$estado', 'finalizado'] }, 1, 0]
+                            }
+                        },
+                        cancelados: {
+                            $sum: {
+                                $cond: [{ $eq: ['$estado', 'cancelado'] }, 1, 0]
+                            }
+                        }
                     }
-                }},
+                },
                 { $sort: { _id: 1 } }
             ]);
-            
+
             const estadisticas = {
                 liga: {
                     nombre: liga.nombre,
@@ -593,19 +597,84 @@ export class CalendarController {
                     porcentaje_completado: p.total > 0 ? Math.round((p.finalizados / p.total) * 100) : 0
                 }))
             };
-            
+
             res.status(200).json({
                 success: true,
                 data: estadisticas,
                 message: 'Estadísticas obtenidas exitosamente'
             });
-            
+
         } catch (error: any) {
             console.error('Error en obtenerEstadisticasGeneracion:', error);
             res.status(500).json({
                 success: false,
                 error: error.message || 'Error al obtener estadísticas'
             });
+        }
+    }
+
+    // Agregar estos métodos a tu CalendarController existente
+
+    async crearBracketsVacios(req: Request, res: Response): Promise<void> {
+        try {
+            const { idLiga } = req.params;
+            const { categorias } = req.body;
+            // categorias: [{ id_categoria: string, num_equipos: number }]
+
+            const brackets = await torneoService.crearBracketsVacios(idLiga, categorias);
+
+            res.json({ success: true, message: 'Brackets creados', data: brackets });
+        } catch (error: any) {
+            res.status(400).json({ success: false, message: error.message });
+            console.error('Error en crearBracketsVacios:', error);
+        }
+    }
+
+    async getBracketTorneo(req: Request, res: Response): Promise<void> {
+        try {
+            const { idLiga, idCategoria } = req.params;
+            const bracket = await torneoService.obtenerBracket(idLiga, idCategoria);
+            if (!bracket) {
+                res.status(404).json({ success: false, message: 'Bracket no encontrado' });
+                return;
+            }
+            res.json({ success: true, data: bracket });
+        } catch (error: any) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    async asignarEquiposPartido(req: Request, res: Response): Promise<void> {
+        try {
+            const { idPartido } = req.params;
+            const { equipo_local, equipo_visitante } = req.body;
+            await torneoService.asignarEquiposPartido(idPartido, { equipo_local, equipo_visitante });
+            res.json({ success: true, message: 'Equipos asignados' });
+        } catch (error: any) {
+            res.status(400).json({ success: false, message: error.message });
+            console.error('Error en asignarEquiposPartido:', error);
+        }
+    }
+
+    async asignarRecursosPartido(req: Request, res: Response): Promise<void> {
+        try {
+            const { idPartido } = req.params;
+            await torneoService.asignarRecursosPartido(idPartido, req.body);
+            res.json({ success: true, message: 'Recursos asignados' });
+        } catch (error: any) {
+            res.status(400).json({ success: false, message: error.message });
+        }
+    }
+
+    async getEquiposDisponibles(req: Request, res: Response): Promise<void> {
+        try {
+            const { idLiga, idCategoria, numeroRonda } = req.params;
+            const equipos = await torneoService.obtenerEquiposDisponibles(
+                idLiga, idCategoria, parseInt(numeroRonda),
+            );
+            res.json({ success: true, data: equipos });
+        } catch (error: any) {
+            res.status(500).json({ success: false, message: error.message });
         }
     }
 }

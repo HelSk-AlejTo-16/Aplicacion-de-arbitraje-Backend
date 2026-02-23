@@ -8,6 +8,7 @@ const Partido_1 = __importDefault(require("../../models/BD/Partido"));
 const Liga_1 = __importDefault(require("../../models/BD/Liga"));
 const mongoose_1 = require("mongoose");
 const actualizarEstadisticas_service_1 = require("../usuario/participante/update/actualizarEstadisticas.service");
+const torneo_service_1 = require("../ligas/torneos/torneo.service");
 class TerminarPartidoService {
     static async finalizarPartido(dto) {
         const errors = [];
@@ -161,6 +162,17 @@ class TerminarPartidoService {
                 partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
             }
             await partido.save();
+            // ============================================
+            // HOOK TORNEO: Verificar si avanza ronda automáticamente
+            // ============================================
+            const ligas = await Liga_1.default.findById(partido.id_liga).select('tipo_competencia');
+            if (ligas?.tipo_competencia === 'torneo' && dto.cerrar_acta === true) {
+                // Fire-and-forget: no bloquea la respuesta al árbitro
+                torneo_service_1.torneoService
+                    .verificarYAvanzarSiCompleta(partido._id.toString())
+                    .then(() => console.log(`Verificación ronda torneo OK para partido ${partido._id}`))
+                    .catch((err) => console.error(`Error avanzando ronda torneo para partido ${partido._id}:`, err.message));
+            }
             const resultadoEstadisticas = await actualizarEstadisticas_service_1.ActualizarEstadisticasService
                 .actualizarEstadisticasCompletas(partido._id.toString());
             return {

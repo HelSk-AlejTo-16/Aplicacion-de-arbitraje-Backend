@@ -2,6 +2,8 @@ import Partido, { IPartido } from '../../models/BD/Partido';
 import Liga from '../../models/BD/Liga';
 import { Types } from 'mongoose';
 import { ActualizarEstadisticasService } from '../usuario/participante/update/actualizarEstadisticas.service';
+import { torneoService } from '../ligas/torneos/torneo.service';
+
 
 // ============================================
 // DTOs - Data Transfer Objects
@@ -219,9 +221,27 @@ export class TerminarPartidoService {
 
       await partido.save();
 
+      // ============================================
+      // HOOK TORNEO: Verificar si avanza ronda automáticamente
+      // ============================================
+      const ligas = await Liga.findById(partido.id_liga).select('tipo_competencia');
+
+      if (ligas?.tipo_competencia === 'torneo' && dto.cerrar_acta === true) {
+        // Fire-and-forget: no bloquea la respuesta al árbitro
+        torneoService
+          .verificarYAvanzarSiCompleta(partido._id.toString())
+          .then(() =>
+            console.log(`Verificación ronda torneo OK para partido ${partido._id}`)
+          )
+          .catch((err) =>
+            console.error(`Error avanzando ronda torneo para partido ${partido._id}:`, err.message)
+          );
+      }
 
       const resultadoEstadisticas = await ActualizarEstadisticasService
         .actualizarEstadisticasCompletas(partido._id.toString());
+
+
 
       return {
         success: true,

@@ -91,7 +91,8 @@ export interface IPartido extends Document {
   codigo_unico: string;
 
   // Relaciones
-  id_jornada: Types.ObjectId;
+  id_jornada?: Types.ObjectId;   // opcional → liga normal
+  id_bracket?: Types.ObjectId;   // opcional → torneo
   id_liga: Types.ObjectId;
   // id_categoria: Types.ObjectId;
   id_categoria: string;
@@ -347,7 +348,14 @@ const PartidoSchema = new Schema<IPartido>({
   id_jornada: {
     type: Schema.Types.ObjectId,
     ref: 'Jornada',
-    required: true,
+    required: false,
+    index: true
+  },
+
+  id_bracket: {
+    type: Schema.Types.ObjectId,
+    ref: 'BracketTorneo',
+    required: false,
     index: true
   },
 
@@ -549,6 +557,12 @@ const PartidoSchema = new Schema<IPartido>({
   toObject: { virtuals: true }
 });
 
+PartidoSchema.pre('validate', function (next) {
+  if (!this.id_jornada && !this.id_bracket) {
+    return next(new Error('El partido debe pertenecer a una jornada o a un bracket de torneo'));
+  }
+  next();
+});
 // ------------------------------------------------------------
 // Modelo
 // ------------------------------------------------------------
