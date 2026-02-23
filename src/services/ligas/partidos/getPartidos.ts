@@ -43,8 +43,14 @@ export class GetPartidosServices {
         try {
 
             // 2. Obtener información de la liga
-            const user = await Usuario.findOne({ id_usuario: idUsuario });
-            if (!user) throw new Error('Arbitro no encontrado');
+            let user = await Usuario.findOne({ id_usuario: idUsuario });
+
+            if (!user) {
+                user = await Usuario.findById(idUsuario);
+            }
+            if (!user) {
+                throw new Error('Arbitro no encontrado');
+            }
 
             const partidos = await Partido.find({ 'arbitraje.id_arbitro_principal': user._id });
 

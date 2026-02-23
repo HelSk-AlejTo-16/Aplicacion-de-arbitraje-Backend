@@ -56,8 +56,6 @@ class GetLigaComplementoService {
                 })
             ]);
 
-            // 3. Construir respuesta
-            console.log(errores);
             return {
                 success: errores.length === 0,
                 data: {

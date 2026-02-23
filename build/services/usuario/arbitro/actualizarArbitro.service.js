@@ -21,16 +21,13 @@ class ActualizarArbitroService {
         });
     }
     async actualizarArbitro(identificador, datosOriginales) {
-        console.log('📥 DATOS ORIGINALES:', JSON.stringify(datosOriginales, null, 2));
         // ✅ VALIDAR si los datos ya vienen anidados
         const yaEstaAnidado = !!(datosOriginales.datos_personales ||
             datosOriginales.datos_especificos ||
             datosOriginales.configuracion ||
             datosOriginales.estado);
-        console.log('🔍 ¿Datos anidados?:', yaEstaAnidado);
         // Si ya vienen anidados, usar tal cual; si no, reconstruir
         const datos = yaEstaAnidado ? datosOriginales : this.reconstruirEstructura(datosOriginales);
-        console.log('🔄 DATOS A USAR:', JSON.stringify(datos, null, 2));
         // 1. Buscar árbitro
         const usuario = await this.obtenerArbitroPorId(identificador);
         if (!usuario) {
@@ -62,9 +59,7 @@ class ActualizarArbitroService {
         }
         // 5. Construir y aplicar actualización
         const actualizacion = this.construirActualizacion(datos);
-        console.log('📤 ACTUALIZACIÓN FINAL (dot notation):', JSON.stringify(actualizacion, null, 2));
         const usuarioActualizado = await Usuario_model_1.default.findByIdAndUpdate(usuario._id, { $set: actualizacion }, { new: true, runValidators: true });
-        console.log('✅ Usuario actualizado:', !!usuarioActualizado);
         return usuarioActualizado;
     }
     /**

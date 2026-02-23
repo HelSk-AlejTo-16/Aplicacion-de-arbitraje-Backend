@@ -16,7 +16,8 @@ export class JugadorEquipoController {
         filtros as any,
         {
           pagina: Number(pagina),
-          limite: Number(limite),
+          // limite: Number(limite),
+          limite: 50,
           ordenarPor: ordenarPor as string,
           orden: orden as any
         }

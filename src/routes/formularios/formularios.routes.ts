@@ -38,7 +38,7 @@ class SatisfaccionRoutes {
         // Reordenar preguntas
         this.router.put('/preguntas/reordenar', CatalogoPreguntasController.reordenarPreguntas);
         
-        // CRUD de preguntas
+        // CRUD de preguntasa
         this.router.post('/preguntas', CatalogoPreguntasController.crearPregunta);
         this.router.get('/preguntas', CatalogoPreguntasController.listarPreguntas);
         this.router.get('/preguntas/:codigo', CatalogoPreguntasController.obtenerPorCodigo);

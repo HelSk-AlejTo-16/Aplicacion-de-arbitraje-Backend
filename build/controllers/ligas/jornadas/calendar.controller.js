@@ -7,6 +7,7 @@ exports.CalendarController = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 const jornadaGenerator_service_1 = require("../../../services/ligas/jornadas/jornadaGenerator.service");
 const calendarSaver_service_1 = require("../../../services/ligas/jornadas/calendarSaver.service");
+const torneo_service_1 = require("../../../services/ligas/torneos/torneo.service");
 // Instanciamos los servicios fuera de la clase para uso global en el archivo
 const jornadaGenerator = new jornadaGenerator_service_1.JornadaGeneratorService();
 const calendarSaver = new calendarSaver_service_1.CalendarSaverService();
@@ -470,7 +471,8 @@ class CalendarController {
             // Obtener partidos por categoría
             const partidos = await mongoose_1.default.model('Partido').aggregate([
                 { $match: { id_liga: new mongoose_1.default.Types.ObjectId(idLiga) } },
-                { $group: {
+                {
+                    $group: {
                         _id: '$categoria.nombre',
                         total: { $sum: 1 },
                         programados: {
@@ -488,7 +490,8 @@ class CalendarController {
                                 $cond: [{ $eq: ['$estado', 'cancelado'] }, 1, 0]
                             }
                         }
-                    } },
+                    }
+                },
                 { $sort: { _id: 1 } }
             ]);
             const estadisticas = {
@@ -523,6 +526,66 @@ class CalendarController {
                 success: false,
                 error: error.message || 'Error al obtener estadísticas'
             });
+        }
+    }
+    // Agregar estos métodos a tu CalendarController existente
+    async crearBracketsVacios(req, res) {
+        try {
+            const { idLiga } = req.params;
+            const { categorias } = req.body;
+            // categorias: [{ id_categoria: string, num_equipos: number }]
+            const brackets = await torneo_service_1.torneoService.crearBracketsVacios(idLiga, categorias);
+            res.json({ success: true, message: 'Brackets creados', data: brackets });
+        }
+        catch (error) {
+            res.status(400).json({ success: false, message: error.message });
+            console.error('Error en crearBracketsVacios:', error);
+        }
+    }
+    async getBracketTorneo(req, res) {
+        try {
+            const { idLiga, idCategoria } = req.params;
+            const bracket = await torneo_service_1.torneoService.obtenerBracket(idLiga, idCategoria);
+            if (!bracket) {
+                res.status(404).json({ success: false, message: 'Bracket no encontrado' });
+                return;
+            }
+            res.json({ success: true, data: bracket });
+        }
+        catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+    async asignarEquiposPartido(req, res) {
+        try {
+            const { idPartido } = req.params;
+            const { equipo_local, equipo_visitante } = req.body;
+            await torneo_service_1.torneoService.asignarEquiposPartido(idPartido, { equipo_local, equipo_visitante });
+            res.json({ success: true, message: 'Equipos asignados' });
+        }
+        catch (error) {
+            res.status(400).json({ success: false, message: error.message });
+            console.error('Error en asignarEquiposPartido:', error);
+        }
+    }
+    async asignarRecursosPartido(req, res) {
+        try {
+            const { idPartido } = req.params;
+            await torneo_service_1.torneoService.asignarRecursosPartido(idPartido, req.body);
+            res.json({ success: true, message: 'Recursos asignados' });
+        }
+        catch (error) {
+            res.status(400).json({ success: false, message: error.message });
+        }
+    }
+    async getEquiposDisponibles(req, res) {
+        try {
+            const { idLiga, idCategoria, numeroRonda } = req.params;
+            const equipos = await torneo_service_1.torneoService.obtenerEquiposDisponibles(idLiga, idCategoria, parseInt(numeroRonda));
+            res.json({ success: true, data: equipos });
+        }
+        catch (error) {
+            res.status(500).json({ success: false, message: error.message });
         }
     }
 }
