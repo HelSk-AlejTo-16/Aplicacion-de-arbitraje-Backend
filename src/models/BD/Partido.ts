@@ -21,7 +21,7 @@ interface IJugadorPartido {
 }
 
 interface IEventoPartido {
-  tipo: 'gol' | 'tarjeta_amarilla' | 'tarjeta_roja' | 'cambio' | 'falta' | 'tiro' | 'penal' | 'incidencia' | 'otro';
+  tipo: 'gol' | 'tarjeta_amarilla' | 'tarjeta_roja' | 'cambio' | 'falta' | 'tiro' | 'penal' | 'incidencia' | 'incidente_disciplinario' | 'otro';
   minuto: number;
   hora: string;
   equipo: 'local' | 'visitante';
@@ -62,6 +62,10 @@ interface IEventoPartido {
 
     // Para tiros
     es_a_gol?: boolean;
+
+    // Para incidentes disciplinarios
+    codigo_incidente?: string;
+    nombre_incidente?: string;
 
     // Genérico
     descripcion?: string;
@@ -239,18 +243,18 @@ const EventoPartidoSchema = new Schema<IEventoPartido>({
   tipo: {
     type: String,
     required: true,
-    enum: ['gol', 'tarjeta_amarilla', 'tarjeta_roja', 'cambio', 'falta', 'tiro', 'penal', 'incidencia', 'otro']
+    enum: ['gol', 'tarjeta_amarilla', 'tarjeta_roja', 'cambio', 'falta', 'tiro', 'penal', 'incidencia', 'incidente_disciplinario', 'otro']
   },
   minuto: {
     type: Number,
     required: true,
     min: 0,
-    max: 130 // Permite tiempo extra
+    max: 130
   },
   hora: {
     type: String,
     required: true,
-    match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/ // Formato HH:MM
+    match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/
   },
   equipo: {
     type: String,
@@ -366,13 +370,6 @@ const PartidoSchema = new Schema<IPartido>({
     index: true
   },
 
-  // id_categoria: {
-  //   type: Schema.Types.ObjectId,
-  //   ref: 'Categoria',
-  //   required: true,
-  //   index: true
-  // },
-
   id_categoria: {
     type: String,
     required: true
@@ -485,7 +482,7 @@ const PartidoSchema = new Schema<IPartido>({
       hora_termino: {
         type: String,
         required: true,
-        match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/
+        match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-00]$/
       }
     },
     real: {
@@ -563,6 +560,7 @@ PartidoSchema.pre('validate', function (next) {
   }
   next();
 });
+
 // ------------------------------------------------------------
 // Modelo
 // ------------------------------------------------------------
