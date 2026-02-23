@@ -65,6 +65,11 @@ class CalendarRoutes {
             '/:idLiga/torneo/:idCategoria/disponibles/:numeroRonda',
             this.calendarController.getEquiposDisponibles.bind(this.calendarController),
         );
+        // PUT /api/ligas/:idLiga/torneo/:idCategoria/partido/:idPartido
+        this.router.put(
+            '/:idLiga/torneo/:idCategoria/partido/:idPartido',
+            CalendarController.editarPartidoBracket,
+        );
     }
 }
 
