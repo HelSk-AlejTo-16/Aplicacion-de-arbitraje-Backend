@@ -77,14 +77,12 @@ export class TorneoService {
     const resultados: IBracketTorneo[] = [];
 
     for (const cat of categorias) {
-      // Idempotente: si ya existe, retornar el existente
       const existente = await BracketTorneo.findOne({
         id_liga: new Types.ObjectId(idLiga),
         id_categoria: cat.id_categoria,
       });
       if (existente) { resultados.push(existente); continue; }
 
-      // IDs de partidos creados en esta iteración para rollback
       const idsPartidosCreados: Types.ObjectId[] = [];
       let idBracketCreado: Types.ObjectId | null = null;
 
@@ -93,7 +91,7 @@ export class TorneoService {
         const rondas = this._generarEstructuraBracket(tamano);
         rondas[0].estado = 'en_curso';
 
-        // PASO 1: Crear el bracket vacío primero (sin partidos)
+        // PASO 1: Crear bracket vacío
         const bracket = await BracketTorneo.create({
           id_liga: new Types.ObjectId(idLiga),
           id_categoria: cat.id_categoria,
@@ -102,33 +100,39 @@ export class TorneoService {
         });
         idBracketCreado = bracket._id as Types.ObjectId;
 
-        // PASO 2: Crear partidos vacíos pasando el id del bracket ya existente
-        const idsPartidos = await this._crearPartidosVacios(
-          idLiga,
-          cat.id_categoria,
-          rondas[0],
-          idBracketCreado.toString(),
-          idsPartidosCreados, // se llena dentro del método para poder hacer rollback
-        );
+        // PASO 2: Crear partidos vacíos para TODAS las rondas
+        // PASO 2 y 3: Crear partidos para TODAS las rondas
+        for (let r = 0; r < bracket.rondas.length; r++) {
+          const idsEstaRonda: Types.ObjectId[] = [];
 
-        // PASO 3: Actualizar el bracket con los ids de los partidos
-        bracket.rondas[0].partidos = bracket.rondas[0].partidos.map((p, i) => ({
-          ...p,
-          id_partido: idsPartidos[i],
-        }));
+          await this._crearPartidosVacios(
+            idLiga,
+            cat.id_categoria,
+            rondas[r],
+            idBracketCreado.toString(),
+            idsEstaRonda,
+          );
+
+          // Acumular para rollback global
+          idsPartidosCreados.push(...idsEstaRonda);
+
+          // Asignar ids a esta ronda específica
+          bracket.rondas[r].partidos = bracket.rondas[r].partidos.map((p, i) => ({
+            ...p,
+            id_partido: idsEstaRonda[i],
+          }));
+        }
+
         await bracket.save();
-
         resultados.push(bracket);
 
       } catch (error) {
-        // ── ROLLBACK: eliminar todo lo creado en esta iteración ──
         console.error(`Error en crearBracketsVacios para categoría ${cat.id_categoria}:`, error);
 
         if (idsPartidosCreados.length > 0) {
           await Partido.deleteMany({ _id: { $in: idsPartidosCreados } });
           console.log(`🗑️ Rollback: ${idsPartidosCreados.length} partidos eliminados`);
         }
-
         if (idBracketCreado) {
           await BracketTorneo.findByIdAndDelete(idBracketCreado);
           console.log(`🗑️ Rollback: bracket ${idBracketCreado} eliminado`);
@@ -255,9 +259,11 @@ export class TorneoService {
 
     if (cambios.equipo_local) {
       partido.equipos.local.id_equipo = new Types.ObjectId(cambios.equipo_local);
+      partido.equipos.local.nombre = (await Equipo.findById(cambios.equipo_local))?.nombre_equipo ?? '';
     }
     if (cambios.equipo_visitante) {
       partido.equipos.visitante.id_equipo = new Types.ObjectId(cambios.equipo_visitante);
+      partido.equipos.visitante.nombre = (await Equipo.findById(cambios.equipo_visitante))?.nombre_equipo ?? '';
     }
     if (cambios.fecha_programada) {
       partido.horarios.programado.fecha = new Date(cambios.fecha_programada);
