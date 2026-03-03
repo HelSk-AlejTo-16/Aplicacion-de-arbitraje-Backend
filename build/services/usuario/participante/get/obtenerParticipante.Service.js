@@ -20,8 +20,17 @@ class GetParticipanteService {
             query.estado = filtros.estado;
         }
         // Filtro de Categoría
+        // Filtro de Categoría
         if (filtros.categoria) {
-            query['datos_especificos.categoria.id_categoria'] = filtros.categoria;
+            // Verificamos que sea un ObjectId válido para evitar que la app crashee
+            if (mongoose_1.default.Types.ObjectId.isValid(filtros.categoria)) {
+                query['datos_especificos.categoria.id_categoria'] = new mongoose_1.default.Types.ObjectId(filtros.categoria);
+            }
+            else {
+                // Si no es válido, asignamos un valor que no va a coincidir con nada 
+                // o puedes optar por lanzar un error. 
+                query['datos_especificos.categoria.id_categoria'] = filtros.categoria;
+            }
         }
         // 🆕 FILTRO: SIN EQUIPO
         if (filtros.sin_equipo === true) {

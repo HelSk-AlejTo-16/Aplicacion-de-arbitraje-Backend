@@ -7,6 +7,11 @@ import BracketTorneo, {
 } from '../../../models/BD/BracketTorneo';
 import Partido from '../../../models/BD/Partido';
 import Equipo from '../../../models/BD/Equipo';
+import { IPartidoGenerado } from '../../../models/types/calendar.types';
+import { JornadaGeneratorService } from '../jornadas/jornadaGenerator.service';
+import EquiposCategoriaService from '../jornadas/equiposCategoria.service';
+const jornadaGenerator = new JornadaGeneratorService();
+
 
 interface IEquipoBasico {
   id_equipo: string;
@@ -28,6 +33,40 @@ interface IAsignarRecursosDto {
   hora_termino: string;
 }
 
+interface IPartidoBracketN {
+  id_partido?: Types.ObjectId;
+  partido_generado?: IPartidoGenerado;
+  posicion: number;
+  equipo_local?: string;
+  equipo_visitante?: string;
+  ganador?: string;
+  origen_local?: {
+    numero_ronda: number;
+    posicion: number;
+  };
+  origen_visitante?: {
+    numero_ronda: number;
+    posicion: number;
+  };
+}
+
+interface IRondaBracketN {
+  numero_ronda: number;
+  nombre: string;
+  partidos: IPartidoBracketN[];
+  estado: 'pendiente' | 'en_curso' | 'completada';
+}
+
+interface IBracketTorneoN {
+  _id: Types.ObjectId;
+  id_liga: Types.ObjectId;
+  id_categoria: string;
+  rondas: IRondaBracketN[];
+  estado: 'pendiente' | 'en_curso' | 'finalizado';
+  campeon?: string;
+}
+
+
 export class TorneoService {
 
   // ─── 1. CREAR BRACKETS VACÍOS ─────────────────────────────────────
@@ -38,14 +77,12 @@ export class TorneoService {
     const resultados: IBracketTorneo[] = [];
 
     for (const cat of categorias) {
-      // Idempotente: si ya existe, retornar el existente
       const existente = await BracketTorneo.findOne({
         id_liga: new Types.ObjectId(idLiga),
         id_categoria: cat.id_categoria,
       });
       if (existente) { resultados.push(existente); continue; }
 
-      // IDs de partidos creados en esta iteración para rollback
       const idsPartidosCreados: Types.ObjectId[] = [];
       let idBracketCreado: Types.ObjectId | null = null;
 
@@ -54,7 +91,7 @@ export class TorneoService {
         const rondas = this._generarEstructuraBracket(tamano);
         rondas[0].estado = 'en_curso';
 
-        // PASO 1: Crear el bracket vacío primero (sin partidos)
+        // PASO 1: Crear bracket vacío
         const bracket = await BracketTorneo.create({
           id_liga: new Types.ObjectId(idLiga),
           id_categoria: cat.id_categoria,
@@ -63,33 +100,39 @@ export class TorneoService {
         });
         idBracketCreado = bracket._id as Types.ObjectId;
 
-        // PASO 2: Crear partidos vacíos pasando el id del bracket ya existente
-        const idsPartidos = await this._crearPartidosVacios(
-          idLiga,
-          cat.id_categoria,
-          rondas[0],
-          idBracketCreado.toString(),
-          idsPartidosCreados, // se llena dentro del método para poder hacer rollback
-        );
+        // PASO 2: Crear partidos vacíos para TODAS las rondas
+        // PASO 2 y 3: Crear partidos para TODAS las rondas
+        for (let r = 0; r < bracket.rondas.length; r++) {
+          const idsEstaRonda: Types.ObjectId[] = [];
 
-        // PASO 3: Actualizar el bracket con los ids de los partidos
-        bracket.rondas[0].partidos = bracket.rondas[0].partidos.map((p, i) => ({
-          ...p,
-          id_partido: idsPartidos[i],
-        }));
+          await this._crearPartidosVacios(
+            idLiga,
+            cat.id_categoria,
+            rondas[r],
+            idBracketCreado.toString(),
+            idsEstaRonda,
+          );
+
+          // Acumular para rollback global
+          idsPartidosCreados.push(...idsEstaRonda);
+
+          // Asignar ids a esta ronda específica
+          bracket.rondas[r].partidos = bracket.rondas[r].partidos.map((p, i) => ({
+            ...p,
+            id_partido: idsEstaRonda[i],
+          }));
+        }
+
         await bracket.save();
-
         resultados.push(bracket);
 
       } catch (error) {
-        // ── ROLLBACK: eliminar todo lo creado en esta iteración ──
         console.error(`Error en crearBracketsVacios para categoría ${cat.id_categoria}:`, error);
 
         if (idsPartidosCreados.length > 0) {
           await Partido.deleteMany({ _id: { $in: idsPartidosCreados } });
           console.log(`🗑️ Rollback: ${idsPartidosCreados.length} partidos eliminados`);
         }
-
         if (idBracketCreado) {
           await BracketTorneo.findByIdAndDelete(idBracketCreado);
           console.log(`🗑️ Rollback: bracket ${idBracketCreado} eliminado`);
@@ -105,15 +148,142 @@ export class TorneoService {
   }
 
   // ─── 2. OBTENER BRACKET ───────────────────────────────────────────
+  // async obtenerBracket(
+  //   idLiga: string,
+  //   idCategoria: string,
+  // ): Promise<IBracketTorneo | null> {
+  //   return BracketTorneo.findOne({
+  //     id_liga: new Types.ObjectId(idLiga),
+  //     id_categoria: idCategoria
+  //   });
+  // }
+
+  // ─── 2b. OBTENER BRACKET EN FORMATO UNIFICADO ────────────────────────
   async obtenerBracket(
     idLiga: string,
     idCategoria: string,
-  ): Promise<IBracketTorneo | null> {
-    return BracketTorneo.findOne({
-      id_liga: new Types.ObjectId(idLiga),
-      id_categoria: idCategoria,
-    });
+  ): Promise<IBracketTorneoN | null> {
+    try {
+      const bracket = await BracketTorneo.findOne({
+        id_liga: new Types.ObjectId(idLiga),
+        id_categoria: idCategoria,
+      });
+      if (!bracket) return null;
+
+      // Obtener todos los partidos del bracket de una sola query
+      const partidos = await Partido.find({ id_bracket: bracket._id });
+
+      // Mapear id_partido → Partido para acceso O(1)
+      const partidoMap = new Map(
+        partidos.map((p) => [p._id.toString(), p]),
+      );
+
+      const rondasUnificadas: IRondaBracketN[] = bracket.rondas.map((ronda) => ({
+        numero_ronda: ronda.numero_ronda,
+        nombre: ronda.nombre,
+        estado: ronda.estado,
+        partidos: ronda.partidos.map((pb): IPartidoBracketN => {
+          const partidoDoc = pb.id_partido
+            ? partidoMap.get(pb.id_partido.toString())
+            : undefined;
+
+          let partido_generado: IPartidoGenerado | undefined;
+
+          if (partidoDoc) {
+            partido_generado = {
+              id_temporal: partidoDoc._id.toString(),
+              equipo_local: partidoDoc.equipos.local.id_equipo?.toString() ?? '',
+              equipo_visitante: partidoDoc.equipos.visitante.id_equipo?.toString() ?? '',
+              id_categoria: partidoDoc.id_categoria,
+              fecha_programada: partidoDoc.horarios.programado.fecha,
+              hora_inicio: partidoDoc.horarios.programado.hora_inicio,
+              hora_fin: partidoDoc.horarios.programado.hora_termino,
+              id_cancha: partidoDoc.cancha.id_cancha
+                ? new Types.ObjectId(partidoDoc.cancha.id_cancha.toString())
+                : new Types.ObjectId(),
+              arbitro_principal: partidoDoc.arbitraje.id_arbitro_principal?.toString() ?? '',
+              turno: jornadaGenerator.determinarTurno(
+                partidoDoc.horarios.programado.hora_inicio,
+              ),
+              restricciones_cumplidas: {
+                equipo_descanso_previo: true,
+                arbitro_disponible: true,
+                cancha_disponible: true,
+                equipo_no_juega_doble: true,
+                categoria_valida: true,
+                horario_permitido: true,
+              },
+            };
+          }
+
+          return {
+            id_partido: pb.id_partido,
+            posicion: pb.posicion,
+            equipo_local: pb.equipo_local,
+            equipo_visitante: pb.equipo_visitante,
+            ganador: pb.ganador,
+            origen_local: pb.origen_local,
+            origen_visitante: pb.origen_visitante,
+            partido_generado,
+          };
+        }),
+      }));
+
+      return {
+        _id: bracket._id as Types.ObjectId,
+        id_liga: bracket.id_liga,
+        id_categoria: bracket.id_categoria,
+        rondas: rondasUnificadas,
+        estado: bracket.estado,
+        campeon: bracket.campeon,
+      };
+
+    } catch (error) {
+      console.error('Error obteniendo bracket unificado:', error);
+      throw error;
+    }
   }
+
+  // ─── 7. EDITAR PARTIDO DE BRACKET ────────────────────────────────
+  async editarPartidoBracket(
+    idPartido: string,
+    cambios: Partial<IPartidoGenerado>,
+  ): Promise<void> {
+    const partido = await Partido.findById(idPartido);
+    if (!partido) throw new Error(`Partido no encontrado: ${idPartido}`);
+
+    // Solo se pueden editar partidos que no han iniciado
+    if (partido.estado === 'en_juego' || partido.estado === 'finalizado') {
+      throw new Error('No se puede editar un partido que ya ha iniciado o finalizado');
+    }
+
+    if (cambios.equipo_local) {
+      partido.equipos.local.id_equipo = new Types.ObjectId(cambios.equipo_local);
+      partido.equipos.local.nombre = (await Equipo.findById(cambios.equipo_local))?.nombre_equipo ?? '';
+    }
+    if (cambios.equipo_visitante) {
+      partido.equipos.visitante.id_equipo = new Types.ObjectId(cambios.equipo_visitante);
+      partido.equipos.visitante.nombre = (await Equipo.findById(cambios.equipo_visitante))?.nombre_equipo ?? '';
+    }
+    if (cambios.fecha_programada) {
+      partido.horarios.programado.fecha = new Date(cambios.fecha_programada);
+    }
+    if (cambios.hora_inicio) {
+      partido.horarios.programado.hora_inicio = cambios.hora_inicio;
+    }
+    if (cambios.hora_fin) {
+      partido.horarios.programado.hora_termino = cambios.hora_fin;
+    }
+    if (cambios.id_cancha) {
+      partido.cancha.id_cancha = new Types.ObjectId(cambios.id_cancha.toString());
+    }
+    if (cambios.arbitro_principal) {
+      partido.arbitraje.id_arbitro_principal = new Types.ObjectId(cambios.arbitro_principal);
+    }
+
+    await partido.save();
+  }
+
 
   // ─── 3. ASIGNAR EQUIPOS A UN PARTIDO ─────────────────────────────
   async asignarEquiposPartido(
@@ -126,8 +296,6 @@ export class TorneoService {
     const idEquipoLocal = await Equipo.findOne({ clave_organizacion: equipo_local?.id_equipo });
     const idEquipoVisitante = await Equipo.findOne({ clave_organizacion: equipo_visitante?.id_equipo });
 
-    console.log('ID Equipo Local:', idEquipoLocal?._id.toString(), 'ID Equipo Visitante:', idEquipoVisitante?._id.toString());
-    console.log('Equipo Local:', idEquipoLocal?.nombre_equipo, 'Equipo Visitante:', idEquipoVisitante?.nombre_equipo);
 
     await Partido.findByIdAndUpdate(idPartido, {
       $set: {
@@ -199,7 +367,6 @@ export class TorneoService {
     const ronda = bracket.rondas.find((r) => r.numero_ronda === numeroRonda);
     if (!ronda) return [];
 
-    // Equipos ya asignados en esta ronda
     const asignados = new Set<string>();
     for (const p of ronda.partidos) {
       if (p.equipo_local) asignados.add(p.equipo_local);
@@ -211,32 +378,26 @@ export class TorneoService {
       const liga = await Liga.findById(idLiga);
       if (!liga) return [];
 
-      const partidos = await Partido.find({
-        id_liga: new Types.ObjectId(idLiga),
-        id_categoria: idCategoria,
-      }).select('equipos');
+      const equiposInscritos: string[] = liga.equipos_inscritos ?? [];
 
+      // Usar el service para obtener solo equipos con jugadores en la categoría
+      const equiposConJugadores = await EquiposCategoriaService.obtenerEquiposReducidosPorCategoriaEnLiga(
+        idCategoria,
+        equiposInscritos,
+        1
+      );
+
+      // Construir mapa clave_organizacion → nombre
       const nombresMap = new Map<string, string>();
-      for (const p of partidos) {
-        if (p.equipos?.local?.id_equipo) {
-          nombresMap.set(
-            p.equipos.local.id_equipo.toString(),
-            p.equipos.local.nombre,
-          );
-        }
-        if (p.equipos?.visitante?.id_equipo) {
-          nombresMap.set(
-            p.equipos.visitante.id_equipo.toString(),
-            p.equipos.visitante.nombre,
-          );
-        }
+      for (const eq of equiposConJugadores) {
+        nombresMap.set(eq.clave_organizacion, eq.nombre_equipo);
       }
 
-      return (liga.equipos_inscritos ?? [])
-        .filter((id: string) => !asignados.has(id))
-        .map((id: string) => ({
-          id_equipo: id,
-          nombre: nombresMap.get(id) ?? id,
+      return equiposConJugadores
+        .filter((eq) => !asignados.has(eq.clave_organizacion))
+        .map((eq) => ({
+          id_equipo: eq.clave_organizacion,
+          nombre: eq.nombre_equipo,
           origen: 'inscrito',
         }));
     }
@@ -247,31 +408,36 @@ export class TorneoService {
     );
     if (!rondaAnterior) return [];
 
+    const ganadoresIds = rondaAnterior.partidos
+      .filter((p) => p.ganador)
+      .map((p) => p.ganador!);
+
+    // Reusar el service para resolver nombres de ganadores
+    const equiposGanadores = await EquiposCategoriaService.obtenerEquiposReducidosPorCategoriaEnLiga(
+      idCategoria,
+      ganadoresIds,
+      7
+    );
+
+    const nombresMap = new Map<string, string>();
+    for (const eq of equiposGanadores) {
+      nombresMap.set(eq.clave_organizacion, eq.nombre_equipo);
+    }
+
     const disponibles: Array<{ id_equipo: string; nombre: string; origen: string }> = [];
 
     for (let i = 0; i < rondaAnterior.partidos.length; i++) {
       const p = rondaAnterior.partidos[i];
 
       if (p.ganador && !asignados.has(p.ganador)) {
-        const partido = p.id_partido
-          ? await Partido.findById(p.id_partido).select('equipos')
-          : null;
-
-        let nombre = p.ganador;
-        if (partido) {
-          nombre = partido.equipos.local.id_equipo.toString() === p.ganador
-            ? partido.equipos.local.nombre
-            : partido.equipos.visitante.nombre;
-        }
-
         disponibles.push({
           id_equipo: p.ganador,
-          nombre,
+          nombre: nombresMap.get(p.ganador) ?? p.ganador,
           origen: `Ganador R${numeroRonda - 1} P${i + 1}`,
         });
       } else if (!p.ganador) {
         disponibles.push({
-          id_equipo: `GANADOR_R${numeroRonda - 1}_P${i}`,
+          id_equipo: `GANADOR_R${numeroRonda - 1}_P${i + 1}`,
           nombre: `Ganador Ronda ${numeroRonda - 1} Partido ${i + 1}`,
           origen: 'pendiente',
         });

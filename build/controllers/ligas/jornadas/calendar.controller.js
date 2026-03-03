@@ -588,5 +588,22 @@ class CalendarController {
             res.status(500).json({ success: false, message: error.message });
         }
     }
+    static async editarPartidoBracket(req, res) {
+        try {
+            const { idPartido } = req.params;
+            const cambios = req.body;
+            await torneo_service_1.torneoService.editarPartidoBracket(idPartido, cambios);
+            return res.status(200).json({
+                success: true,
+                message: 'Partido actualizado correctamente',
+            });
+        }
+        catch (error) {
+            return res.status(400).json({
+                success: false,
+                message: error.message,
+            });
+        }
+    }
 }
 exports.CalendarController = CalendarController;
