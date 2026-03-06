@@ -17,7 +17,6 @@ class JugadorEquipoController {
                 ordenarPor: ordenarPor,
                 orden: orden
             });
-            console.log(result.data);
             res.json({
                 success: true,
                 data: result.data,
@@ -216,6 +215,7 @@ class JugadorEquipoController {
                     message: 'Se requiere el ID de la relación jugador-equipo'
                 });
             }
+            console.log(payload);
             const data = await jugadorEquipo_service_1.JugadorEquipoService.editarJugadorEquipo(id, payload);
             res.json({
                 success: true,
