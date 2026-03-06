@@ -33,6 +33,8 @@ class CalendarRoutes {
         this.router.patch('/:idLiga/torneo/partido/:idPartido/recursos', this.calendarController.asignarRecursosPartido.bind(this.calendarController));
         // Equipos disponibles para asignar en una ronda
         this.router.get('/:idLiga/torneo/:idCategoria/disponibles/:numeroRonda', this.calendarController.getEquiposDisponibles.bind(this.calendarController));
+        // PUT /api/ligas/:idLiga/torneo/:idCategoria/partido/:idPartido
+        this.router.put('/:idLiga/torneo/:idCategoria/partido/:idPartido', calendar_controller_1.CalendarController.editarPartidoBracket);
     }
 }
 exports.default = new CalendarRoutes().router;
