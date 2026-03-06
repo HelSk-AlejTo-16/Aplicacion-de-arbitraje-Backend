@@ -21,7 +21,7 @@ interface IJugadorPartido {
 }
 
 interface IEventoPartido {
-  tipo: 'gol' | 'tarjeta_amarilla' | 'tarjeta_roja' | 'cambio' | 'falta' | 'tiro' | 'penal' | 'incidencia' | 'incidente_disciplinario' | 'otro';
+  tipo: 'gol' | 'tarjeta_amarilla' | 'tarjeta_roja' | 'cambio' | 'falta' | 'tiro' | 'penal' | 'incidencia' | 'incidente_disciplinario' | 'otro' | 'lesion';
   minuto: number;
   hora: string;
   equipo: 'local' | 'visitante';
@@ -69,6 +69,12 @@ interface IEventoPartido {
 
     // Genérico
     descripcion?: string;
+
+    //Para lesiones
+    gravedad_lesion?: 'leve' | 'moderada' | 'grave';
+    zonas_lesion?: string[];        // ['rodilla', 'tobillo', ...]
+    como_ocurrio?: 'contacto' | 'sin_contacto' | 'golpe' | 'caida' | 'otro';
+    requiere_sustitucion?: boolean;
   };
 }
 
@@ -243,7 +249,7 @@ const EventoPartidoSchema = new Schema<IEventoPartido>({
   tipo: {
     type: String,
     required: true,
-    enum: ['gol', 'tarjeta_amarilla', 'tarjeta_roja', 'cambio', 'falta', 'tiro', 'penal', 'incidencia', 'incidente_disciplinario', 'otro']
+    enum: ['gol', 'tarjeta_amarilla', 'tarjeta_roja', 'cambio', 'falta', 'tiro', 'penal', 'incidencia', 'incidente_disciplinario', 'lesion', 'otro']
   },
   minuto: {
     type: Number,

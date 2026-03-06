@@ -7,6 +7,7 @@ import { EventosPartidoController } from "../../controllers/eventoPartido/evento
 import { FaltasTarjetasController } from "../../controllers/faltatarjetas/faltatarjetas.controller";
 import { EventosCompletosController } from "../../controllers/eventoPartido/eventoCompleto.controller";
 import { IncidentesController } from "../../controllers/incidentes/incidentes.controller";
+import { EventosPartidoService } from "../../services/eventoPartido/eventoPartido.service";
 
 class PartidoRoutes {
     public router: Router = Router();
@@ -104,6 +105,13 @@ class PartidoRoutes {
         // RUTAS DE ESTADÍSTICAS
         // ============================================
         this.router.post('/:id/actualizar-estadisticas', EventosCompletosController.actualizarEstadisticas);
+
+        // ============================================
+        // RUTAS DE EVENTOS - LESIONES
+        // ============================================
+
+        this.router.post(':id/eventos/lesion',EventosPartidoController.registrarLesion);
+
     }
 }
 
