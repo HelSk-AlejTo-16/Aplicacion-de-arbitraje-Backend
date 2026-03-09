@@ -20,7 +20,7 @@ class PartidoRoutes {
         // ============================================
         this.router.get('/catalogo/faltas', FaltasTarjetasController.obtenerCatalogoFaltas);
         this.router.get('/catalogo/tarjetas', FaltasTarjetasController.obtenerCatalogoTarjetas);
-        
+
         // ============================================
         // RUTAS DE CONSULTA GENERAL (ANTES DE :id)
         // ============================================
@@ -40,7 +40,7 @@ class PartidoRoutes {
         this.router.get('/:id/estado', PartidoController.obtenerEstado);
         this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
         this.router.get('/:id/puede-terminar', PartidoController.puedeFinalizar);
-        
+
         // Gestión del partido
         this.router.post('/:id/iniciar', PartidoController.iniciarPartido);
         this.router.post('/:id/finalizar', PartidoController.finalizarPartido);
@@ -100,7 +100,13 @@ class PartidoRoutes {
         // ============================================
         this.router.post('/:id/actualizar-estadisticas', EventosCompletosController.actualizarEstadisticas);
 
-        
+
+        // ============================================
+        // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS
+        // ============================================
+        this.router.patch('/:id/evento/:indexEvento/minuto', EventosCompletosController.actualizarMinutoEvento);
+        this.router.delete('/:id/evento/:indexEvento/:idArbitro', EventosCompletosController.eliminarEvento);
+
     }
 }
 

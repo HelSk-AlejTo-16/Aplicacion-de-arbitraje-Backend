@@ -262,4 +262,46 @@ export class EventosCompletosController {
       return res.status(500).json({ success: false, message: 'Error interno', errors: [error.message] });
     }
   }
+
+  // PATCH /api/partidos/:id/evento/:indexEvento/minuto
+  static async actualizarMinutoEvento(req: Request, res: Response) {
+    try {
+      const { id, indexEvento } = req.params;
+      const { nuevo_minuto } = req.body;
+      const id_arbitro = (req as any).user?.id || req.body.id_arbitro;
+
+      if (!id_arbitro) {
+        return res.status(401).json({ success: false, message: 'No autorizado' });
+      }
+      if (nuevo_minuto === undefined) {
+        return res.status(400).json({ success: false, message: 'Se requiere nuevo_minuto' });
+      }
+
+      const resultado = await EventosCompletosService.actualizarMinutoEvento(
+        id, id_arbitro, parseInt(indexEvento), nuevo_minuto
+      );
+      return res.status(resultado.success ? 200 : 400).json(resultado);
+    } catch (error: any) {
+      return res.status(500).json({ success: false, message: 'Error interno', errors: [error.message] });
+    }
+  }
+
+  // DELETE /api/partidos/:id/evento/:indexEvento/:idArbitro
+  static async eliminarEvento(req: Request, res: Response) {
+    try {
+      const { id, indexEvento, idArbitro } = req.params;
+
+      if (!idArbitro) {
+        return res.status(401).json({ success: false, message: 'No autorizado' });
+      }
+
+      const resultado = await EventosCompletosService.eliminarEvento(
+        id, idArbitro, parseInt(indexEvento)
+      );
+      return res.status(resultado.success ? 200 : 400).json(resultado);
+    } catch (error: any) {
+      console.log(error);
+      return res.status(500).json({ success: false, message: 'Error interno', errors: [error.message] });
+    }
+  }
 }
