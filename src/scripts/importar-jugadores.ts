@@ -14,7 +14,7 @@
  *
  *  El script pedirá en consola:
  *    1. Ruta al archivo Excel (.xlsx)
- *    2. ObjectId del equipo destino
+ *    2. Ruta al archivo Excel
  * ============================================================
  */
 
@@ -264,7 +264,7 @@ function encontrarColumna(columnas: string[], ...candidatos: string[]): string |
 //  LÓGICA PRINCIPAL
 // ════════════════════════════════════════════════════════════════
 
-async function importar(archivoExcel: string, idEquipo: string, claveOrganizacion: string): Promise<void> {
+async function importar(archivoExcel: string): Promise<void> {
 
   // ── 1. Validar que el archivo existe ─────────────────────────
   const rutaAbsoluta = path.resolve(archivoExcel);
@@ -285,63 +285,68 @@ async function importar(archivoExcel: string, idEquipo: string, claveOrganizacio
   }
   log.ok(`${filas.length} fila(s) encontrada(s) en la hoja "${wb.SheetNames[0]}"`);
 
-  // ── 3. Cargar el equipo ───────────────────────────────────────
-  log.info(`Cargando equipo con ID: ${idEquipo}`);
-
-  if (!mongoose.Types.ObjectId.isValid(idEquipo)) {
-    log.error(`ID de equipo inválido: ${idEquipo}`);
-    process.exit(1);
-  }
-
-  const equipo = await Equipo.findById(idEquipo);
-  if (!equipo) {
-    log.error(`No se encontró ningún equipo con ID: ${idEquipo}`);
-    process.exit(1);
-  }
-
-  log.ok(`Equipo: ${C.bold}${equipo.nombre_equipo}${C.reset}`);
-  log.info(`Clave de organización ingresada: ${claveOrganizacion}`);
-  log.info(`Números disponibles en equipo: ${equipo.numeros_camiseta.disponibles.length}`);
-
-  // ── 4. Detección de columnas ──────────────────────────────────
-  const columnas  = Object.keys(filas[0]);
-  const colNombre  = encontrarColumna(columnas, 'nombre', 'jugador', 'player');
-  const colNacim   = encontrarColumna(columnas, 'nacimiento', 'fecha', 'birth', 'nacim');
-  const colCat     = encontrarColumna(columnas, 'categoría', 'categoria', 'category', 'cat');
-  const colSexo    = encontrarColumna(columnas, 'sexo', 'género', 'genero', 'gender', 'sex');
+  // ── 3. Detección de columnas ──────────────────────────────────
+  const columnas      = Object.keys(filas[0]);
+  const colNombre     = encontrarColumna(columnas, 'nombre', 'jugador', 'player');
+  const colNacim      = encontrarColumna(columnas, 'nacimiento', 'fecha', 'birth', 'nacim');
+  const colCat        = encontrarColumna(columnas, 'categoría', 'categoria', 'category', 'cat');
+  const colSexo       = encontrarColumna(columnas, 'sexo', 'género', 'genero', 'gender', 'sex');
+  const colIdEquipo   = encontrarColumna(columnas, 'id_equipo', 'idequipo', 'equipo_id', 'equipoid');
+  const colClaveOrg   = encontrarColumna(columnas, 'clave_organizacion', 'clave_org', 'claveorg', 'clave organizacion', 'organizacion');
 
   log.section('Mapeo de columnas');
-  console.log(`  Nombre     → ${C.yellow}${colNombre  ?? '⚠ NO ENCONTRADA'}${C.reset}`);
-  console.log(`  Nacimiento → ${C.yellow}${colNacim   ?? '⚠ NO ENCONTRADA'}${C.reset}`);
-  console.log(`  Categoría  → ${C.yellow}${colCat     ?? 'se calculará automáticamente'}${C.reset}`);
-  console.log(`  Sexo       → ${C.yellow}${colSexo    ?? '⚠ NO ENCONTRADA'}${C.reset}`);
+  console.log(`  Nombre              → ${C.yellow}${colNombre   ?? '⚠ NO ENCONTRADA'}${C.reset}`);
+  console.log(`  Nacimiento          → ${C.yellow}${colNacim    ?? '⚠ NO ENCONTRADA'}${C.reset}`);
+  console.log(`  Categoría           → ${C.yellow}${colCat      ?? 'se calculará automáticamente'}${C.reset}`);
+  console.log(`  Sexo                → ${C.yellow}${colSexo     ?? '⚠ NO ENCONTRADA'}${C.reset}`);
+  console.log(`  id_equipo           → ${C.yellow}${colIdEquipo ?? '⚠ NO ENCONTRADA'}${C.reset}`);
+  console.log(`  clave_organizacion  → ${C.yellow}${colClaveOrg ?? '⚠ NO ENCONTRADA'}${C.reset}`);
 
-  if (!colNombre || !colNacim || !colSexo) {
-    log.error('Faltan columnas obligatorias. Revisa el Excel.');
+  if (!colNombre || !colNacim || !colSexo || !colIdEquipo || !colClaveOrg) {
+    log.error('Faltan columnas obligatorias (Nombre, Nacimiento, Sexo, id_equipo, clave_organizacion). Revisa el Excel.');
     process.exit(1);
   }
 
   // ── 5. Confirmación ───────────────────────────────────────────
   console.log('');
-  const confirmar = await ask(`¿Procesar ${filas.length} jugador(es) → equipo "${equipo.nombre_equipo}"? (s/n):`);
+  const confirmar = await ask(`¿Procesar ${filas.length} jugador(es)? (s/n):`);
   if (!['s', 'si', 'sí', 'y', 'yes'].includes(confirmar.toLowerCase().trim())) {
     log.warn('Operación cancelada.');
     process.exit(0);
   }
 
-  // ── 6. Preparar lista de números disponibles ──────────────────
-  const ocupadosActivos = new Set(
-    equipo.numeros_camiseta.ocupados
-      .filter((o: any) => o.estado === 'activo')
-      .map((o: any) => o.numero as number)
-  );
-  const retirados = new Set(equipo.numeros_camiseta.numeros_retirados as number[]);
+  // ── 6. Cache de equipos (para no consultar MongoDB por cada fila) ──
+  // Mapa: idEquipo (string) → objeto equipo + lista de números libres + índice actual
+  const equipoCache = new Map<string, {
+    equipo: any;
+    numerosLibres: number[];
+    indiceCamiseta: number;
+  }>();
 
-  const numerosLibres: number[] = (equipo.numeros_camiseta.disponibles as number[])
-    .filter(n => !ocupadosActivos.has(n) && !retirados.has(n))
-    .sort((a, b) => a - b);
+  const getEquipoData = async (idEquipo: string) => {
+    if (equipoCache.has(idEquipo)) return equipoCache.get(idEquipo)!;
 
-  let indiceCamiseta = 0;
+    if (!mongoose.Types.ObjectId.isValid(idEquipo)) {
+      throw new Error(`ID de equipo inválido: ${idEquipo}`);
+    }
+    const equipo = await Equipo.findById(idEquipo);
+    if (!equipo) throw new Error(`Equipo no encontrado: ${idEquipo}`);
+
+    const ocupadosActivos = new Set(
+      (equipo.numeros_camiseta.ocupados as any[])
+        .filter(o => o.estado === 'activo')
+        .map(o => o.numero as number)
+    );
+    const retirados = new Set(equipo.numeros_camiseta.numeros_retirados as number[]);
+    const numerosLibres = (equipo.numeros_camiseta.disponibles as number[])
+      .filter(n => !ocupadosActivos.has(n) && !retirados.has(n))
+      .sort((a, b) => a - b);
+
+    const entry = { equipo, numerosLibres, indiceCamiseta: 0 };
+    equipoCache.set(idEquipo, entry);
+    log.ok(`Equipo cargado: ${equipo.nombre_equipo} (${numerosLibres.length} números disponibles)`);
+    return entry;
+  };
 
   // ── 7. Hash de contraseña por defecto ─────────────────────────
   const PASSWORD_DEFECTO = 'Bioprode2025!';
@@ -374,15 +379,36 @@ async function importar(archivoExcel: string, idEquipo: string, claveOrganizacio
         continue;
       }
 
-      // Número de camiseta ───────────────────────────────────────
-      if (indiceCamiseta >= numerosLibres.length) {
-        const msg = 'Sin números de camiseta disponibles en el equipo';
-        log.error(`Fila ${numFila}: ${msg}`);
-        resultados.error++;
-        errores.push({ fila: numFila, nombre: String(fila[colNombre] ?? '?'), motivo: msg });
+      // id_equipo y clave_organizacion desde la fila ────────────
+      const idEquipoFila   = String(fila[colIdEquipo!] ?? '').trim();
+      const claveOrgFila   = String(fila[colClaveOrg!] ?? '').trim();
+
+      if (!idEquipoFila || !claveOrgFila) {
+        log.warn(`Fila ${numFila}: id_equipo o clave_organizacion vacíos — omitido.`);
+        resultados.omitidos++;
         continue;
       }
-      const numeroCamiseta = numerosLibres[indiceCamiseta++];
+
+      // Cargar equipo (usa caché para no repetir queries) ────────
+      let equipoData: { equipo: any; numerosLibres: number[]; indiceCamiseta: number };
+      try {
+        equipoData = await getEquipoData(idEquipoFila);
+      } catch (e: any) {
+        log.warn(`Fila ${numFila}: ${e.message} — omitido.`);
+        resultados.omitidos++;
+        continue;
+      }
+      const { equipo } = equipoData;
+
+      // Número de camiseta ───────────────────────────────────────
+      if (equipoData.indiceCamiseta >= equipoData.numerosLibres.length) {
+        const msg = `Sin números disponibles en equipo ${equipo.nombre_equipo}`;
+        log.error(`Fila ${numFila}: ${msg}`);
+        resultados.error++;
+        errores.push({ fila: numFila, nombre: String(fila[colNombre!] ?? '?'), motivo: msg });
+        continue;
+      }
+      const numeroCamiseta = equipoData.numerosLibres[equipoData.indiceCamiseta++];
 
       // Categoría automática (reutiliza CategoriaAutoService) ────
       const datosParaCategoria = {
@@ -430,7 +456,7 @@ async function importar(archivoExcel: string, idEquipo: string, claveOrganizacio
       // para cumplir todas las validaciones del schema.
       const nuevoUsuario = new Usuario({
         tipo:               'participante',
-        clave_organizacion:  claveOrganizacion,
+        clave_organizacion:  claveOrgFila,
         id_usuario:          idUsuario,
 
         // ── Datos personales: solo los que vienen del Excel son reales,
@@ -577,13 +603,17 @@ async function importar(archivoExcel: string, idEquipo: string, claveOrganizacio
     errores.forEach(e => console.log(`    Fila ${e.fila} | ${e.nombre} | ${e.motivo}`));
   }
 
-  // Estado final del equipo
-  const equipoFinal = await Equipo.findById(equipo._id).lean();
-  if (equipoFinal) {
-    const activos = (equipoFinal.numeros_camiseta.ocupados as any[])
-      .filter(o => o.estado === 'activo').length;
-    console.log(`\n  Números disponibles restantes : ${equipoFinal.numeros_camiseta.disponibles.length}`);
-    console.log(`  Jugadores activos en el equipo: ${activos}`);
+  // Estado final por equipo procesado
+  if (equipoCache.size > 0) {
+    console.log('');
+    for (const [idEq, { equipo: eq }] of equipoCache.entries()) {
+      const eqFinal = await Equipo.findById(idEq).lean();
+      if (eqFinal) {
+        const activos = (eqFinal.numeros_camiseta.ocupados as any[])
+          .filter(o => o.estado === 'activo').length;
+        console.log(`  ${eq.nombre_equipo}: ${activos} jugadores activos, ${eqFinal.numeros_camiseta.disponibles.length} números libres`);
+      }
+    }
   }
 
   // Guardar log de errores si hay
@@ -612,12 +642,10 @@ async function main(): Promise<void> {
   }
   log.info(`Usando BD: ${mongoUri}`);
 
-  const archivoExcel      = await ask('Ruta al archivo Excel (.xlsx):');
-  const idEquipo          = await ask('ObjectId del equipo destino:');
-  const claveOrganizacion = await ask('Clave de organización (ej. ORG-IVA001-CAS89):');
+  const archivoExcel = await ask('Ruta al archivo Excel (.xlsx):');
 
-  if (!archivoExcel.trim() || !idEquipo.trim() || !claveOrganizacion.trim()) {
-    log.error('Todos los campos son obligatorios.');
+  if (!archivoExcel.trim()) {
+    log.error('La ruta al archivo es obligatoria.');
     rl.close();
     process.exit(1);
   }
@@ -633,7 +661,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    await importar(archivoExcel.trim(), idEquipo.trim(), claveOrganizacion.trim());
+    await importar(archivoExcel.trim());
   } finally {
     await mongoose.disconnect();
     log.info('Conexión cerrada.');
