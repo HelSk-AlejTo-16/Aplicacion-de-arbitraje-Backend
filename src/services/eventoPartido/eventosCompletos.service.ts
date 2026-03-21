@@ -867,4 +867,111 @@ export class EventosCompletosService {
       return { success: false, message: 'Error interno del servidor', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
     }
   }
+
+  // ACTUALIZAR MINUTO DE EVENTO
+  static async actualizarMinutoEvento(
+    id_partido: string,
+    id_arbitro: string,
+    index_evento: number,
+    nuevo_minuto: number
+  ): Promise<ServiceResponse> {
+    try {
+      if (!Types.ObjectId.isValid(id_partido)) {
+        return { success: false, message: 'ID de partido inválido', errors: ['ID no válido'] };
+      }
+
+      const partido = await Partido.findById(id_partido);
+      if (!partido) {
+        return { success: false, message: 'Partido no encontrado', errors: ['No existe el partido'] };
+      }
+
+      const estadosPermitidos = ['en_juego', 'finalizado'];
+      if (!estadosPermitidos.includes(partido.estado)) {
+        return { success: false, message: 'No se puede modificar eventos en este momento', errors: [`Estado: ${partido.estado}`] };
+      }
+
+      if (partido.acta_cerrada) {
+        return { success: false, message: 'El acta está cerrada', errors: ['No se pueden modificar eventos'] };
+      }
+
+      if (partido.arbitraje.id_arbitro_principal.toString() !== id_arbitro) {
+        return { success: false, message: 'No autorizado', errors: ['Solo el árbitro principal puede modificar eventos'] };
+      }
+
+      if (index_evento < 0 || index_evento >= partido.eventos.length) {
+        return { success: false, message: 'Índice de evento inválido', errors: ['El índice no existe'] };
+      }
+
+      if (nuevo_minuto < 0 || nuevo_minuto > 130) {
+        return { success: false, message: 'Minuto inválido', errors: ['El minuto debe estar entre 0 y 130'] };
+      }
+
+      partido.eventos[index_evento].minuto = nuevo_minuto;
+
+      if (partido.metadata) {
+        partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
+      }
+
+      await partido.save();
+
+      return {
+        success: true,
+        message: 'Minuto actualizado exitosamente',
+        partido
+      };
+    } catch (error) {
+      return { success: false, message: 'Error interno', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
+    }
+  }
+
+  // ELIMINAR EVENTO POR ÍNDICE
+  static async eliminarEvento(
+    id_partido: string,
+    id_arbitro: string,
+    index_evento: number
+  ): Promise<ServiceResponse> {
+    try {
+      if (!Types.ObjectId.isValid(id_partido)) {
+        return { success: false, message: 'ID de partido inválido', errors: ['ID no válido'] };
+      }
+
+      const partido = await Partido.findById(id_partido);
+      if (!partido) {
+        return { success: false, message: 'Partido no encontrado', errors: ['No existe el partido'] };
+      }
+
+      const estadosPermitidos = ['en_juego', 'finalizado'];
+      if (!estadosPermitidos.includes(partido.estado)) {
+        return { success: false, message: 'No se puede eliminar eventos en este momento', errors: [`Estado: ${partido.estado}`] };
+      }
+
+      if (partido.acta_cerrada) {
+        return { success: false, message: 'El acta está cerrada', errors: ['No se pueden eliminar eventos'] };
+      }
+
+      if (partido.arbitraje.id_arbitro_principal.toString() !== id_arbitro) {
+        return { success: false, message: 'No autorizado', errors: ['Solo el árbitro principal puede eliminar eventos'] };
+      }
+
+      if (index_evento < 0 || index_evento >= partido.eventos.length) {
+        return { success: false, message: 'Índice de evento inválido', errors: ['El índice no existe'] };
+      }
+
+      partido.eventos.splice(index_evento, 1);
+
+      if (partido.metadata) {
+        partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
+      }
+
+      await partido.save();
+
+      return {
+        success: true,
+        message: 'Evento eliminado exitosamente',
+        partido
+      };
+    } catch (error) {
+      return { success: false, message: 'Error interno', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
+    }
+  }
 }

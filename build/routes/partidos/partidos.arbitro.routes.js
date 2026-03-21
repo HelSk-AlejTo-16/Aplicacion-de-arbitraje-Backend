@@ -83,6 +83,11 @@ class PartidoRoutes {
         // RUTAS DE ESTADÍSTICAS
         // ============================================
         this.router.post('/:id/actualizar-estadisticas', eventoCompleto_controller_1.EventosCompletosController.actualizarEstadisticas);
+        // ============================================
+        // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS
+        // ============================================
+        this.router.patch('/:id/evento/:indexEvento/minuto', eventoCompleto_controller_1.EventosCompletosController.actualizarMinutoEvento);
+        this.router.delete('/:id/evento/:indexEvento/:idArbitro', eventoCompleto_controller_1.EventosCompletosController.eliminarEvento);
     }
 }
 const partidoRoutes = new PartidoRoutes();
