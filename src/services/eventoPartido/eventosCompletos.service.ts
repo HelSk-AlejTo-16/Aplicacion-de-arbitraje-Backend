@@ -2,6 +2,7 @@
 import Partido, { IPartido } from '../../models/BD/Partido';
 import Equipo from '../../models/BD/Equipo';
 import Liga from '../../models/BD/Liga';
+import EstadisticasLiga from '../../models/BD/relation/EstadisticasLiga';
 import { Types } from 'mongoose';
 
 // ============================================
@@ -787,6 +788,48 @@ export class EventosCompletosService {
         }
       });
 
+      // --- NUEVO: Actualizar EstadisticasLiga para el Equipo Local ---
+      const equipoLocalDoc = await Equipo.findById(partido.equipos.local.id_equipo).select('clave_organizacion');
+      if (equipoLocalDoc) {
+        await EstadisticasLiga.findOneAndUpdate(
+          { id_liga: partido.id_liga, id_equipo: partido.equipos.local.id_equipo },
+          {
+            $set: { clave_organizacion: equipoLocalDoc.clave_organizacion },
+            $inc: {
+              'estadisticas.partidos_jugados': 1,
+              [`estadisticas.partidos_${resultadoLocal}s`]: 1,
+              'estadisticas.goles_favor': golesLocal,
+              'estadisticas.goles_contra': golesVisitante,
+              'estadisticas.puntos': puntosLocal,
+              'estadisticas.disciplina.tarjetas_amarillas': tarjetasAmarillasLocal,
+              'estadisticas.disciplina.tarjetas_rojas': tarjetasRojasLocal
+            }
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      // --- NUEVO: Actualizar EstadisticasLiga para el Equipo Visitante ---
+      const equipoVisitanteDoc = await Equipo.findById(partido.equipos.visitante.id_equipo).select('clave_organizacion');
+      if (equipoVisitanteDoc) {
+        await EstadisticasLiga.findOneAndUpdate(
+          { id_liga: partido.id_liga, id_equipo: partido.equipos.visitante.id_equipo },
+          {
+            $set: { clave_organizacion: equipoVisitanteDoc.clave_organizacion },
+            $inc: {
+              'estadisticas.partidos_jugados': 1,
+              [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
+              'estadisticas.goles_favor': golesVisitante,
+              'estadisticas.goles_contra': golesLocal,
+              'estadisticas.puntos': puntosVisitante,
+              'estadisticas.disciplina.tarjetas_amarillas': tarjetasAmarillasVisitante,
+              'estadisticas.disciplina.tarjetas_rojas': tarjetasRojasVisitante
+            }
+          },
+          { upsert: true, new: true }
+        );
+      }
+
       return {
         success: true,
         message: 'Estadísticas de equipos actualizadas',
@@ -820,29 +863,33 @@ export class EventosCompletosService {
       }
 
       // equipos_inscritos es string[] (claves de organización), no ObjectIds
-      // Buscar por clave_organizacion
-      const equipos = await Equipo.find({
+      // Consultamos la tabla pivot EstadisticasLiga para obtener las estadísticas REALES de esta liga
+      const estadisticasLiga = await EstadisticasLiga.find({
+        id_liga: id_liga,
         clave_organizacion: { $in: liga.equipos_inscritos || [] }
-      }).select('nombre_equipo logo_equipo estadisticas clave_organizacion');
+      }).populate('id_equipo', 'nombre_equipo logo_equipo clave_organizacion');
 
       // Calcular diferencia de goles y ordenar
-      const tabla = equipos.map(equipo => ({
-        posicion: 0,
-        id_equipo: equipo._id,
-        clave: equipo.clave_organizacion,
-        nombre: equipo.nombre_equipo,
-        logo: equipo.logo_equipo,
-        pj: equipo.estadisticas.partidos_jugados,
-        pg: equipo.estadisticas.partidos_ganados,
-        pe: equipo.estadisticas.partidos_empatados,
-        pp: equipo.estadisticas.partidos_perdidos,
-        gf: equipo.estadisticas.goles_favor,
-        gc: equipo.estadisticas.goles_contra,
-        dg: equipo.estadisticas.goles_favor - equipo.estadisticas.goles_contra,
-        pts: equipo.estadisticas.puntos,
-        tarjetas_amarillas: equipo.estadisticas.disciplina.tarjetas_amarillas,
-        tarjetas_rojas: equipo.estadisticas.disciplina.tarjetas_rojas
-      }));
+      const tabla = estadisticasLiga.map((est: any) => {
+        const equipo = est.id_equipo;
+        return {
+          posicion: 0,
+          id_equipo: equipo._id,
+          clave: equipo.clave_organizacion,
+          nombre: equipo.nombre_equipo,
+          logo: equipo.logo_equipo,
+          pj: est.estadisticas.partidos_jugados,
+          pg: est.estadisticas.partidos_ganados,
+          pe: est.estadisticas.partidos_empatados,
+          pp: est.estadisticas.partidos_perdidos,
+          gf: est.estadisticas.goles_favor,
+          gc: est.estadisticas.goles_contra,
+          dg: est.estadisticas.goles_favor - est.estadisticas.goles_contra,
+          pts: est.estadisticas.puntos,
+          tarjetas_amarillas: est.estadisticas.disciplina.tarjetas_amarillas,
+          tarjetas_rojas: est.estadisticas.disciplina.tarjetas_rojas
+        };
+      });
 
       // Ordenar por: puntos, diferencia de goles, goles a favor
       tabla.sort((a, b) => {

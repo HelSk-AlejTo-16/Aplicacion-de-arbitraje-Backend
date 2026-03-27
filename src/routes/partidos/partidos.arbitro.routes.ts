@@ -31,6 +31,7 @@ class PartidoRoutes {
         this.router.get('/jornada/:idJornada/categoria/:idCategoria',
             GetPartidosController.getPartidosByIdJornadaYCategoria);
         this.router.get('/equipo/:idEquipo', GetPartidosController.getPartidosByEquipo);
+        this.router.get('/ligas/:id/tabla', EventosCompletosController.obtenerTablaPosiciones);
 
         // ============================================
         // RUTAS ESPECÍFICAS POR PARTIDO (:id)
