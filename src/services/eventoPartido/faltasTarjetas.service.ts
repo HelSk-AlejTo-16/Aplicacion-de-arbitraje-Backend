@@ -1,6 +1,7 @@
 import Partido, { IPartido } from '../../models/BD/Partido';
 import CatalogoFalta from '../../models/BD/catalogos/catalogoFalta';
 import { Types } from 'mongoose';
+import CatalogoTarjeta from '../../models/BD/catalogos/catalogoTarjeta';
 
 // ============================================
 // DTOs
@@ -335,10 +336,10 @@ export class FaltasTarjetasService {
           },
           jugador_afectado: falta.datos_adicionales?.jugador_afectado_id
             ? {
-                id: falta.datos_adicionales.jugador_afectado_id,
-                nombre: falta.datos_adicionales.jugador_afectado_nombre,
-                numero: falta.datos_adicionales.jugador_afectado_numero
-              }
+              id: falta.datos_adicionales.jugador_afectado_id,
+              nombre: falta.datos_adicionales.jugador_afectado_nombre,
+              numero: falta.datos_adicionales.jugador_afectado_numero
+            }
             : null,
           tipo_falta: {
             codigo: falta.datos_adicionales?.tipo_falta,
@@ -468,7 +469,7 @@ export class FaltasTarjetasService {
   ): { amarillas: number; rojas: number; expulsado: boolean } {
     const tarjetasJugador = partido.eventos.filter(
       e => (e.tipo === 'tarjeta_amarilla' || e.tipo === 'tarjeta_roja') &&
-           e.jugador.id_jugador.toString() === id_jugador
+        e.jugador.id_jugador.toString() === id_jugador
     );
 
     const amarillas = tarjetasJugador.filter(t => t.tipo === 'tarjeta_amarilla').length;
@@ -503,4 +504,42 @@ export class FaltasTarjetasService {
       }
     };
   }
+
+  static async obtenerCatalogoTarjetas(tipo?: 'amarilla' | 'roja'): Promise<{
+    success: boolean;
+    message: string;
+    data?: any[];
+    errors?: string[];
+  }> {
+    try {
+      const filtro: any = { activo: true };
+
+      if (tipo) {
+        filtro.$or = [
+          { tipo_tarjeta: tipo },
+          { tipo_tarjeta: 'ambas' }
+        ];
+      }
+
+      const tarjetas = await CatalogoTarjeta.find(filtro)
+        .select('codigo nombre descripcion tipo_tarjeta categoria aplica_a')
+        .sort({ orden: 1 })
+        .lean();
+
+      return {
+        success: true,
+        message: 'Catálogo de tarjetas obtenido exitosamente',
+        data: tarjetas
+      };
+
+    } catch (error) {
+      console.error('Error al obtener catálogo de tarjetas:', error);
+      return {
+        success: false,
+        message: 'Error interno del servidor',
+        errors: [error instanceof Error ? error.message : 'Error desconocido']
+      };
+    }
+  }
+
 }

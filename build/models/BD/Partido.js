@@ -316,7 +316,7 @@ const PartidoSchema = new mongoose_1.Schema({
             hora_termino: {
                 type: String,
                 required: true,
-                match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-00]$/
+                match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/
             }
         },
         real: {

@@ -7,6 +7,7 @@ exports.FaltasTarjetasService = void 0;
 const Partido_1 = __importDefault(require("../../models/BD/Partido"));
 const catalogoFalta_1 = __importDefault(require("../../models/BD/catalogos/catalogoFalta"));
 const mongoose_1 = require("mongoose");
+const catalogoTarjeta_1 = __importDefault(require("../../models/BD/catalogos/catalogoTarjeta"));
 // ============================================
 // Servicio de Faltas y Tarjetas
 // ============================================
@@ -353,6 +354,34 @@ class FaltasTarjetasService {
                 arbitro_id: new mongoose_1.Types.ObjectId(id_arbitro)
             }
         };
+    }
+    static async obtenerCatalogoTarjetas(tipo) {
+        try {
+            const filtro = { activo: true };
+            if (tipo) {
+                filtro.$or = [
+                    { tipo_tarjeta: tipo },
+                    { tipo_tarjeta: 'ambas' }
+                ];
+            }
+            const tarjetas = await catalogoTarjeta_1.default.find(filtro)
+                .select('codigo nombre descripcion tipo_tarjeta categoria aplica_a')
+                .sort({ orden: 1 })
+                .lean();
+            return {
+                success: true,
+                message: 'Catálogo de tarjetas obtenido exitosamente',
+                data: tarjetas
+            };
+        }
+        catch (error) {
+            console.error('Error al obtener catálogo de tarjetas:', error);
+            return {
+                success: false,
+                message: 'Error interno del servidor',
+                errors: [error instanceof Error ? error.message : 'Error desconocido']
+            };
+        }
     }
 }
 exports.FaltasTarjetasService = FaltasTarjetasService;

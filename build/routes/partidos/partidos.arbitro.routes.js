@@ -19,6 +19,7 @@ class PartidoRoutes {
         // ============================================
         this.router.get('/catalogo/faltas', faltatarjetas_controller_1.FaltasTarjetasController.obtenerCatalogoFaltas);
         this.router.get('/catalogo/incidentes', incidentes_controller_1.IncidentesController.obtenerCatalogoIncidentes);
+        this.router.get('/catalogo/tarjetas', faltatarjetas_controller_1.FaltasTarjetasController.obtenerCatalogoTarjetas);
         // ============================================
         // RUTAS DE CONSULTA GENERAL (ANTES DE :id)
         // ============================================
@@ -36,6 +37,7 @@ class PartidoRoutes {
         this.router.get('/:id/estado', partidos_controller_1.PartidoController.obtenerEstado);
         this.router.get('/:id/puede-iniciar', partidos_controller_1.PartidoController.puedeIniciar);
         this.router.get('/:id/puede-terminar', partidos_controller_1.PartidoController.puedeFinalizar);
+        // Gestión del partido
         this.router.post('/:id/iniciar', partidos_controller_1.PartidoController.iniciarPartido);
         this.router.post('/:id/finalizar', partidos_controller_1.PartidoController.finalizarPartido);
         // ============================================
@@ -92,6 +94,7 @@ class PartidoRoutes {
         // RUTAS DE EVENTOS - LESIONES
         // ============================================
         this.router.post(':id/eventos/lesion', eventoPartido_controller_1.EventosPartidoController.registrarLesion);
+        // ============================================
         // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS
         // ============================================
         this.router.patch('/:id/evento/:indexEvento/minuto', eventoCompleto_controller_1.EventosCompletosController.actualizarMinutoEvento);

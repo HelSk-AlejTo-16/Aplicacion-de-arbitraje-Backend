@@ -138,5 +138,24 @@ class FaltasTarjetasController {
             return res.status(500).json({ success: false, message: 'Error interno del servidor', errors: [error.message] });
         }
     }
+    static async obtenerCatalogoTarjetas(req, res) {
+        try {
+            const { tipo } = req.query;
+            let tipoTarjeta;
+            if (tipo === 'amarilla' || tipo === 'roja') {
+                tipoTarjeta = tipo;
+            }
+            const resultado = await faltasTarjetas_service_1.FaltasTarjetasService.obtenerCatalogoTarjetas(tipoTarjeta);
+            return res.status(resultado.success ? 200 : 400).json(resultado);
+        }
+        catch (error) {
+            console.error('Error en obtenerCatalogoTarjetas:', error);
+            return res.status(500).json({
+                success: false,
+                message: 'Error interno del servidor',
+                errors: [error.message]
+            });
+        }
+    }
 }
 exports.FaltasTarjetasController = FaltasTarjetasController;
