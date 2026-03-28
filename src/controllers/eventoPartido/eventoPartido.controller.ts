@@ -175,4 +175,29 @@ export class EventosPartidoController {
       });
     }
   }
+  
+   static async registrarLesion(req: Request, res: Response): Promise<void> {
+  try {
+    const { id_partido } = req.params;
+    const {
+      id_arbitro, minuto, equipo, jugador,
+      gravedad_lesion, zonas_lesion, descripcion,
+    } = req.body;
+
+    const result = await EventosPartidoService.registrarLesion({
+      id_partido,
+      id_arbitro,
+      minuto,
+      equipo,
+      jugador,
+      gravedad_lesion,
+      zonas_lesion,
+      descripcion,
+    });
+
+    res.status(result.success ? 201 : 400).json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error interno', errors: [String(error)] });
+  }
+}
 }
