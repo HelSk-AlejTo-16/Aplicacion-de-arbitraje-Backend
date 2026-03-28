@@ -1,5 +1,6 @@
 import Equipo from '../../../models/BD/Equipo';
 import Usuario from '../../../models/BD/Usuario.model';
+import EstadisticasLiga from '../../../models/BD/relation/EstadisticasLiga';
 
 export class GetEquipoService {
 
@@ -113,5 +114,12 @@ export class GetEquipoService {
   static async obtenerTodosLosEquipos(): Promise<any> {
     const equipos = await Equipo.find().lean();
     return await this.enriquecerEquiposConCategorias(equipos);
+  }
+
+  static async obtenerEstadisticasAgrupadas(id_equipo: string): Promise<any> {
+    const estadisticasLiga = await EstadisticasLiga.find({ id_equipo })
+      .populate('id_liga', 'nombre_liga temporada')
+      .lean();
+    return estadisticasLiga;
   }
 }

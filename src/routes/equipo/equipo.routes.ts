@@ -6,7 +6,8 @@ import {
     obtenerPorId,
     obtenerPorIdEntrenador,
     obtenerPorNombre,
-    obtenerTodosLosEquipos
+    obtenerTodosLosEquipos,
+    obtenerEstadisticasLiga
 } from '../../controllers/equipo/get/getEquipo.controller';
 import { actualizarDatosEquipo } from '../../controllers/equipo/update/putEquipo.controller';
 import {
@@ -42,6 +43,8 @@ class EquipoRoutes {
         this.router.get('/equipo/organizador/:id',  obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id',  obtenerPorIdEntrenador);
+        //Ver estadisticas de equipo agrupadas por liga
+        this.router.get('/equipo/id/:id/estadisticas-ligas', obtenerEstadisticasLiga);
 
 
         ///Update.
