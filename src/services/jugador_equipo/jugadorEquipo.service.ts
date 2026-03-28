@@ -407,10 +407,12 @@ export class JugadorEquipoService {
                 throw new Error(`El número ${nuevoNumero} no está disponible`);
             }
 
+            console.log(idJugador);
+
             const jugadorEquipo = await JugadorEquipo.findOne({
                 id_equipo: idEquipo,
                 id_jugador: idJugador,
-                estado: 'activo'
+                // estado: 'activo'
             });
 
             if (!jugadorEquipo) {

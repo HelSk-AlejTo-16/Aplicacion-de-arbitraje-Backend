@@ -244,3 +244,39 @@ export const obtenerPorIdEntrenador = async (
         });
     }
 };
+
+/**
+ * Obtiene las estadísticas de un equipo agrupadas por liga
+ */
+export const obtenerEstadisticasLiga = async (
+    req: Request<{ id: string }>,
+    res: Response
+): Promise<void> => {
+    try {
+        const { id } = req.params;
+
+        const estadisticas = await GetEquipoService.obtenerEstadisticasAgrupadas(id);
+
+        res.status(200).json({
+            success: true,
+            message: 'Estadísticas por liga obtenidas exitosamente',
+            data: estadisticas
+        });
+    } catch (error: any) {
+        console.error('Error al obtener estadísticas por liga:', error);
+        
+        if (error.name === 'CastError') {
+            res.status(400).json({
+                success: false,
+                message: 'ID inválido'
+            });
+            return;
+        }
+
+        res.status(500).json({
+            success: false,
+            message: 'Error interno del servidor',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};

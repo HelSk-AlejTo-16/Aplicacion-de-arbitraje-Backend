@@ -290,10 +290,11 @@ class JugadorEquipoService {
             if (!numeroDisponible || numeroOcupado || numeroRetirado) {
                 throw new Error(`El número ${nuevoNumero} no está disponible`);
             }
+            console.log(idJugador);
             const jugadorEquipo = await JugadorEquipo_model_1.default.findOne({
                 id_equipo: idEquipo,
                 id_jugador: idJugador,
-                estado: 'activo'
+                // estado: 'activo'
             });
             if (!jugadorEquipo) {
                 throw new Error('Jugador no encontrado en el equipo');

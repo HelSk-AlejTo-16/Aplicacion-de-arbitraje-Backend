@@ -20,7 +20,7 @@ export class CategoriaAutoService {
         } else if (sexo === 'M' || sexo === 'F') {
             generoParaBusqueda = 'femenino';
         } else {
-            // Fallback por si acaso
+            // Fallback por si acasoa
             generoParaBusqueda = 'masculino';
         }
         

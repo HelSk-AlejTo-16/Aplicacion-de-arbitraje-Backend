@@ -10,6 +10,7 @@ const Partido_1 = __importDefault(require("../../../../models/BD/Partido"));
 const Liga_1 = __importDefault(require("../../../../models/BD/Liga"));
 const Equipo_1 = __importDefault(require("../../../../models/BD/Equipo"));
 const JugadorEquipo_model_1 = __importDefault(require("../../../../models/BD/relation/JugadorEquipo.model"));
+const EstadisticasLiga_1 = __importDefault(require("../../../../models/BD/relation/EstadisticasLiga"));
 // ============================================
 // SERVICIO DE ACTUALIZACIÓN DE ESTADÍSTICAS
 // ============================================
@@ -210,7 +211,7 @@ class ActualizarEstadisticasService {
                 resultadoVisitante = 'empatado';
             }
             // Actualizar equipo local
-            await Equipo_1.default.findByIdAndUpdate(partido.equipos.local.id_equipo, {
+            const equipoLocal = await Equipo_1.default.findByIdAndUpdate(partido.equipos.local.id_equipo, {
                 $inc: {
                     'estadisticas.partidos_jugados': 1,
                     [`estadisticas.partidos_${resultadoLocal}s`]: 1,
@@ -220,10 +221,24 @@ class ActualizarEstadisticasService {
                     'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_local,
                     'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_local
                 }
-            });
+            }, { new: true });
+            if (equipoLocal) {
+                await EstadisticasLiga_1.default.findOneAndUpdate({ id_liga: partido.id_liga, id_equipo: equipoLocal._id }, {
+                    $setOnInsert: { clave_organizacion: equipoLocal.clave_organizacion },
+                    $inc: {
+                        'estadisticas.partidos_jugados': 1,
+                        [`estadisticas.partidos_${resultadoLocal}s`]: 1,
+                        'estadisticas.goles_favor': golesLocal,
+                        'estadisticas.goles_contra': golesVisitante,
+                        'estadisticas.puntos': puntosLocal,
+                        'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_local,
+                        'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_local
+                    }
+                }, { upsert: true, new: true });
+            }
             console.log(`✅ Estadísticas de equipo local actualizadas: ${partido.equipos.local.nombre}`);
             // Actualizar equipo visitante
-            await Equipo_1.default.findByIdAndUpdate(partido.equipos.visitante.id_equipo, {
+            const equipoVisitante = await Equipo_1.default.findByIdAndUpdate(partido.equipos.visitante.id_equipo, {
                 $inc: {
                     'estadisticas.partidos_jugados': 1,
                     [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
@@ -233,7 +248,21 @@ class ActualizarEstadisticasService {
                     'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_visitante,
                     'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_visitante
                 }
-            });
+            }, { new: true });
+            if (equipoVisitante) {
+                await EstadisticasLiga_1.default.findOneAndUpdate({ id_liga: partido.id_liga, id_equipo: equipoVisitante._id }, {
+                    $setOnInsert: { clave_organizacion: equipoVisitante.clave_organizacion },
+                    $inc: {
+                        'estadisticas.partidos_jugados': 1,
+                        [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
+                        'estadisticas.goles_favor': golesVisitante,
+                        'estadisticas.goles_contra': golesLocal,
+                        'estadisticas.puntos': puntosVisitante,
+                        'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_visitante,
+                        'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_visitante
+                    }
+                }, { upsert: true, new: true });
+            }
             console.log(`✅ Estadísticas de equipo visitante actualizadas: ${partido.equipos.visitante.nombre}`);
             return {
                 success: true,

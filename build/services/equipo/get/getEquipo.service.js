@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.GetEquipoService = void 0;
 const Equipo_1 = __importDefault(require("../../../models/BD/Equipo"));
 const Usuario_model_1 = __importDefault(require("../../../models/BD/Usuario.model"));
+const EstadisticasLiga_1 = __importDefault(require("../../../models/BD/relation/EstadisticasLiga"));
 class GetEquipoService {
     // Función auxiliar para obtener categorías desde los jugadores
     static async obtenerCategorias(jugadores) {
@@ -90,6 +91,12 @@ class GetEquipoService {
     static async obtenerTodosLosEquipos() {
         const equipos = await Equipo_1.default.find().lean();
         return await this.enriquecerEquiposConCategorias(equipos);
+    }
+    static async obtenerEstadisticasAgrupadas(id_equipo) {
+        const estadisticasLiga = await EstadisticasLiga_1.default.find({ id_equipo })
+            .populate('id_liga', 'nombre_liga temporada')
+            .lean();
+        return estadisticasLiga;
     }
 }
 exports.GetEquipoService = GetEquipoService;

@@ -27,6 +27,8 @@ class EquipoRoutes {
         this.router.get('/equipo/organizador/:id', getEquipo_controller_1.obtenerPorClaveOrganizacions);
         //Ver equipos por claves de los entrenadores.
         this.router.get('/equipo/entrenador/:id', getEquipo_controller_1.obtenerPorIdEntrenador);
+        //Ver estadisticas de equipo agrupadas por liga
+        this.router.get('/equipo/id/:id/estadisticas-ligas', getEquipo_controller_1.obtenerEstadisticasLiga);
         ///Update.
         this.router.put('/equipo/:identificador', upload_middleware_1.uploadDocumentosEquipo, putEquipo_controller_1.actualizarDatosEquipo);
         // Gestión de jugadores

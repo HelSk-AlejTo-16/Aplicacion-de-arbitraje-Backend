@@ -8,6 +8,7 @@ exports.EventosCompletosService = void 0;
 const Partido_1 = __importDefault(require("../../models/BD/Partido"));
 const Equipo_1 = __importDefault(require("../../models/BD/Equipo"));
 const Liga_1 = __importDefault(require("../../models/BD/Liga"));
+const EstadisticasLiga_1 = __importDefault(require("../../models/BD/relation/EstadisticasLiga"));
 const mongoose_1 = require("mongoose");
 // ============================================
 // SERVICIO DE EVENTOS COMPLETOS
@@ -583,6 +584,38 @@ class EventosCompletosService {
                     'estadisticas.disciplina.tarjetas_rojas': tarjetasRojasVisitante
                 }
             });
+            // --- NUEVO: Actualizar EstadisticasLiga para el Equipo Local ---
+            const equipoLocalDoc = await Equipo_1.default.findById(partido.equipos.local.id_equipo).select('clave_organizacion');
+            if (equipoLocalDoc) {
+                await EstadisticasLiga_1.default.findOneAndUpdate({ id_liga: partido.id_liga, id_equipo: partido.equipos.local.id_equipo }, {
+                    $set: { clave_organizacion: equipoLocalDoc.clave_organizacion },
+                    $inc: {
+                        'estadisticas.partidos_jugados': 1,
+                        [`estadisticas.partidos_${resultadoLocal}s`]: 1,
+                        'estadisticas.goles_favor': golesLocal,
+                        'estadisticas.goles_contra': golesVisitante,
+                        'estadisticas.puntos': puntosLocal,
+                        'estadisticas.disciplina.tarjetas_amarillas': tarjetasAmarillasLocal,
+                        'estadisticas.disciplina.tarjetas_rojas': tarjetasRojasLocal
+                    }
+                }, { upsert: true, new: true });
+            }
+            // --- NUEVO: Actualizar EstadisticasLiga para el Equipo Visitante ---
+            const equipoVisitanteDoc = await Equipo_1.default.findById(partido.equipos.visitante.id_equipo).select('clave_organizacion');
+            if (equipoVisitanteDoc) {
+                await EstadisticasLiga_1.default.findOneAndUpdate({ id_liga: partido.id_liga, id_equipo: partido.equipos.visitante.id_equipo }, {
+                    $set: { clave_organizacion: equipoVisitanteDoc.clave_organizacion },
+                    $inc: {
+                        'estadisticas.partidos_jugados': 1,
+                        [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
+                        'estadisticas.goles_favor': golesVisitante,
+                        'estadisticas.goles_contra': golesLocal,
+                        'estadisticas.puntos': puntosVisitante,
+                        'estadisticas.disciplina.tarjetas_amarillas': tarjetasAmarillasVisitante,
+                        'estadisticas.disciplina.tarjetas_rojas': tarjetasRojasVisitante
+                    }
+                }, { upsert: true, new: true });
+            }
             return {
                 success: true,
                 message: 'Estadísticas de equipos actualizadas',
@@ -607,28 +640,32 @@ class EventosCompletosService {
                 return { success: false, message: 'Liga no encontrada', errors: ['No existe la liga'] };
             }
             // equipos_inscritos es string[] (claves de organización), no ObjectIds
-            // Buscar por clave_organizacion
-            const equipos = await Equipo_1.default.find({
+            // Consultamos la tabla pivot EstadisticasLiga para obtener las estadísticas REALES de esta liga
+            const estadisticasLiga = await EstadisticasLiga_1.default.find({
+                id_liga: id_liga,
                 clave_organizacion: { $in: liga.equipos_inscritos || [] }
-            }).select('nombre_equipo logo_equipo estadisticas clave_organizacion');
+            }).populate('id_equipo', 'nombre_equipo logo_equipo clave_organizacion');
             // Calcular diferencia de goles y ordenar
-            const tabla = equipos.map(equipo => ({
-                posicion: 0,
-                id_equipo: equipo._id,
-                clave: equipo.clave_organizacion,
-                nombre: equipo.nombre_equipo,
-                logo: equipo.logo_equipo,
-                pj: equipo.estadisticas.partidos_jugados,
-                pg: equipo.estadisticas.partidos_ganados,
-                pe: equipo.estadisticas.partidos_empatados,
-                pp: equipo.estadisticas.partidos_perdidos,
-                gf: equipo.estadisticas.goles_favor,
-                gc: equipo.estadisticas.goles_contra,
-                dg: equipo.estadisticas.goles_favor - equipo.estadisticas.goles_contra,
-                pts: equipo.estadisticas.puntos,
-                tarjetas_amarillas: equipo.estadisticas.disciplina.tarjetas_amarillas,
-                tarjetas_rojas: equipo.estadisticas.disciplina.tarjetas_rojas
-            }));
+            const tabla = estadisticasLiga.map((est) => {
+                const equipo = est.id_equipo;
+                return {
+                    posicion: 0,
+                    id_equipo: equipo._id,
+                    clave: equipo.clave_organizacion,
+                    nombre: equipo.nombre_equipo,
+                    logo: equipo.logo_equipo,
+                    pj: est.estadisticas.partidos_jugados,
+                    pg: est.estadisticas.partidos_ganados,
+                    pe: est.estadisticas.partidos_empatados,
+                    pp: est.estadisticas.partidos_perdidos,
+                    gf: est.estadisticas.goles_favor,
+                    gc: est.estadisticas.goles_contra,
+                    dg: est.estadisticas.goles_favor - est.estadisticas.goles_contra,
+                    pts: est.estadisticas.puntos,
+                    tarjetas_amarillas: est.estadisticas.disciplina.tarjetas_amarillas,
+                    tarjetas_rojas: est.estadisticas.disciplina.tarjetas_rojas
+                };
+            });
             // Ordenar por: puntos, diferencia de goles, goles a favor
             tabla.sort((a, b) => {
                 if (b.pts !== a.pts)
@@ -650,6 +687,85 @@ class EventosCompletosService {
         catch (error) {
             console.error('Error al obtener tabla:', error);
             return { success: false, message: 'Error interno del servidor', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
+        }
+    }
+    // ACTUALIZAR MINUTO DE EVENTO
+    static async actualizarMinutoEvento(id_partido, id_arbitro, index_evento, nuevo_minuto) {
+        try {
+            if (!mongoose_1.Types.ObjectId.isValid(id_partido)) {
+                return { success: false, message: 'ID de partido inválido', errors: ['ID no válido'] };
+            }
+            const partido = await Partido_1.default.findById(id_partido);
+            if (!partido) {
+                return { success: false, message: 'Partido no encontrado', errors: ['No existe el partido'] };
+            }
+            const estadosPermitidos = ['en_juego', 'finalizado'];
+            if (!estadosPermitidos.includes(partido.estado)) {
+                return { success: false, message: 'No se puede modificar eventos en este momento', errors: [`Estado: ${partido.estado}`] };
+            }
+            if (partido.acta_cerrada) {
+                return { success: false, message: 'El acta está cerrada', errors: ['No se pueden modificar eventos'] };
+            }
+            if (partido.arbitraje.id_arbitro_principal.toString() !== id_arbitro) {
+                return { success: false, message: 'No autorizado', errors: ['Solo el árbitro principal puede modificar eventos'] };
+            }
+            if (index_evento < 0 || index_evento >= partido.eventos.length) {
+                return { success: false, message: 'Índice de evento inválido', errors: ['El índice no existe'] };
+            }
+            if (nuevo_minuto < 0 || nuevo_minuto > 130) {
+                return { success: false, message: 'Minuto inválido', errors: ['El minuto debe estar entre 0 y 130'] };
+            }
+            partido.eventos[index_evento].minuto = nuevo_minuto;
+            if (partido.metadata) {
+                partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
+            }
+            await partido.save();
+            return {
+                success: true,
+                message: 'Minuto actualizado exitosamente',
+                partido
+            };
+        }
+        catch (error) {
+            return { success: false, message: 'Error interno', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
+        }
+    }
+    // ELIMINAR EVENTO POR ÍNDICE
+    static async eliminarEvento(id_partido, id_arbitro, index_evento) {
+        try {
+            if (!mongoose_1.Types.ObjectId.isValid(id_partido)) {
+                return { success: false, message: 'ID de partido inválido', errors: ['ID no válido'] };
+            }
+            const partido = await Partido_1.default.findById(id_partido);
+            if (!partido) {
+                return { success: false, message: 'Partido no encontrado', errors: ['No existe el partido'] };
+            }
+            const estadosPermitidos = ['en_juego', 'finalizado'];
+            if (!estadosPermitidos.includes(partido.estado)) {
+                return { success: false, message: 'No se puede eliminar eventos en este momento', errors: [`Estado: ${partido.estado}`] };
+            }
+            if (partido.acta_cerrada) {
+                return { success: false, message: 'El acta está cerrada', errors: ['No se pueden eliminar eventos'] };
+            }
+            if (partido.arbitraje.id_arbitro_principal.toString() !== id_arbitro) {
+                return { success: false, message: 'No autorizado', errors: ['Solo el árbitro principal puede eliminar eventos'] };
+            }
+            if (index_evento < 0 || index_evento >= partido.eventos.length) {
+                return { success: false, message: 'Índice de evento inválido', errors: ['El índice no existe'] };
+            }
+            partido.eventos.splice(index_evento, 1);
+            if (partido.metadata) {
+                partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
+            }
+            await partido.save();
+            return {
+                success: true,
+                message: 'Evento eliminado exitosamente',
+                partido
+            };
+        }
+        catch (error) {
+            return { success: false, message: 'Error interno', errors: [error instanceof Error ? error.message : 'Error desconocido'] };
         }
     }
 }

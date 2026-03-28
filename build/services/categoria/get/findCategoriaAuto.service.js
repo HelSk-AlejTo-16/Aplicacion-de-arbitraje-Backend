@@ -23,7 +23,7 @@ class CategoriaAutoService {
                 generoParaBusqueda = 'femenino';
             }
             else {
-                // Fallback por si acaso
+                // Fallback por si acasoa
                 generoParaBusqueda = 'masculino';
             }
             console.log('🔍 Buscando categoría automática con:', { edad, sexo, generoParaBusqueda });

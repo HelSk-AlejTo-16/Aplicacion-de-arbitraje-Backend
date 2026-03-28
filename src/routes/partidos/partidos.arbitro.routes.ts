@@ -22,6 +22,7 @@ class PartidoRoutes {
         // ============================================
         this.router.get('/catalogo/faltas', FaltasTarjetasController.obtenerCatalogoFaltas);
         this.router.get('/catalogo/incidentes', IncidentesController.obtenerCatalogoIncidentes);
+        this.router.get('/catalogo/tarjetas', FaltasTarjetasController.obtenerCatalogoTarjetas);
 
         // ============================================
         // RUTAS DE CONSULTA GENERAL (ANTES DE :id)
@@ -33,6 +34,7 @@ class PartidoRoutes {
         this.router.get('/jornada/:idJornada/categoria/:idCategoria',
             GetPartidosController.getPartidosByIdJornadaYCategoria);
         this.router.get('/equipo/:idEquipo', GetPartidosController.getPartidosByEquipo);
+        this.router.get('/ligas/:id/tabla', EventosCompletosController.obtenerTablaPosiciones);
 
         // ============================================
         // RUTAS ESPECÍFICAS POR PARTIDO (:id)
@@ -42,6 +44,7 @@ class PartidoRoutes {
         this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
         this.router.get('/:id/puede-terminar', PartidoController.puedeFinalizar);
 
+        // Gestión del partido
         this.router.post('/:id/iniciar', PartidoController.iniciarPartido);
         this.router.post('/:id/finalizar', PartidoController.finalizarPartido);
 
@@ -111,6 +114,12 @@ class PartidoRoutes {
         // ============================================
 
         this.router.post(':id/eventos/lesion',EventosPartidoController.registrarLesion);
+
+        // ============================================
+        // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS
+        // ============================================
+        this.router.patch('/:id/evento/:indexEvento/minuto', EventosCompletosController.actualizarMinutoEvento);
+        this.router.delete('/:id/evento/:indexEvento/:idArbitro', EventosCompletosController.eliminarEvento);
 
     }
 }

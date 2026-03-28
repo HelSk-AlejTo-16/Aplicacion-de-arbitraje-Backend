@@ -28,6 +28,7 @@ class PartidoRoutes {
         this.router.get('/jornada/:idJornada', partidoController_1.GetPartidosController.getPartidosByIdJornada);
         this.router.get('/jornada/:idJornada/categoria/:idCategoria', partidoController_1.GetPartidosController.getPartidosByIdJornadaYCategoria);
         this.router.get('/equipo/:idEquipo', partidoController_1.GetPartidosController.getPartidosByEquipo);
+        this.router.get('/ligas/:id/tabla', eventoCompleto_controller_1.EventosCompletosController.obtenerTablaPosiciones);
         // ============================================
         // RUTAS ESPECÍFICAS POR PARTIDO (:id)
         // ============================================
@@ -91,6 +92,10 @@ class PartidoRoutes {
         // RUTAS DE EVENTOS - LESIONES
         // ============================================
         this.router.post(':id/eventos/lesion', eventoPartido_controller_1.EventosPartidoController.registrarLesion);
+        // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS
+        // ============================================
+        this.router.patch('/:id/evento/:indexEvento/minuto', eventoCompleto_controller_1.EventosCompletosController.actualizarMinutoEvento);
+        this.router.delete('/:id/evento/:indexEvento/:idArbitro', eventoCompleto_controller_1.EventosCompletosController.eliminarEvento);
     }
 }
 const partidoRoutes = new PartidoRoutes();
