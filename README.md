@@ -77,18 +77,22 @@ El backend sigue una arquitectura en capas. Cada petición pasa por middlewares 
 
 ```mermaid
 flowchart TD
-    Client["Cliente web o móvil"] -->|HTTP JSON o multipart| Express
+    Client["Cliente web o móvil"] -->|"HTTP JSON o multipart"| MW
 
-    subgraph Express["Servidor Express"]
+    subgraph ServidorExpress["Servidor Express"]
         direction TB
-        MW["Middlewares globales: morgan, cors, json, urlencoded, fileCleanup"]
+        MW["Middlewares globales: morgan, cors, json, fileCleanup"]
         R["Routers por módulo"]
         RMW["Middlewares de ruta: auth, upload, formDataParser"]
         C["Controladores"]
         S["Servicios de negocio"]
         F["Factories, generadores y validadores"]
         M["Modelos Mongoose"]
-        MW --> R --> RMW --> C --> S
+
+        MW --> R
+        R --> RMW
+        RMW --> C
+        C --> S
         S --> F
         S --> M
     end
@@ -173,42 +177,38 @@ Todos los tipos de usuario se almacenan en la colección `usuarios`, diferenciad
 
 ```mermaid
 erDiagram
-    USUARIO ||--o{ EQUIPO : "entrena"
-    USUARIO ||--o{ LIGA : "organiza"
-    USUARIO ||--o{ COMPLEJO : "administra"
-    USUARIO ||--o{ JUGADOR_EQUIPO : "juega en"
-    EQUIPO ||--o{ JUGADOR_EQUIPO : "tiene"
-    COMPLEJO ||--|{ CANCHA : "contiene"
-    LIGA }o--o{ CATEGORIA : "permite"
-    LIGA }o--o{ EQUIPO : "inscribe"
-    LIGA }o--o{ CANCHA : "utiliza"
-    LIGA ||--o{ JORNADA : "se divide en"
-    LIGA ||--o{ BRACKET_TORNEO : "genera"
-    JORNADA ||--o{ PARTIDO : "agrupa"
-    BRACKET_TORNEO ||--o{ PARTIDO : "agrupa"
-    PARTIDO }o--|| CANCHA : "se juega en"
-    PARTIDO }o--|| USUARIO : "arbitra"
-    PARTIDO ||--o{ SANCION : "origina"
-    PARTIDO ||--o{ OBSERVACION : "es evaluado en"
-    PARTIDO ||--o{ FORMULARIO_SATISFACCION : "genera"
-    PREGUNTA_SATISFACCION ||--o{ FORMULARIO_SATISFACCION : "alimenta"
-    USUARIO ||--o{ REFRESH_TOKEN : "posee"
-    USUARIO ||--o{ PASSWORD_RESET_TOKEN : "solicita"
+    USUARIO ||--o{ EQUIPO : entrena
+    USUARIO ||--o{ LIGA : organiza
+    USUARIO ||--o{ COMPLEJO : administra
+    USUARIO ||--o{ JUGADOR_EQUIPO : pertenece_a
+    EQUIPO ||--o{ JUGADOR_EQUIPO : tiene
+    COMPLEJO ||--|{ CANCHA : contiene
+    LIGA ||--o{ CATEGORIA : permite
+    LIGA ||--o{ EQUIPO : inscribe
+    LIGA ||--o{ CANCHA : utiliza
+    LIGA ||--o{ JORNADA : divide_en
+    LIGA ||--o{ BRACKET_TORNEO : genera
+    JORNADA ||--o{ PARTIDO : agrupa
+    BRACKET_TORNEO ||--o{ PARTIDO : agrupa
+    CANCHA ||--o{ PARTIDO : alberga
+    USUARIO ||--o{ PARTIDO : arbitra
+    PARTIDO ||--o{ SANCION : origina
+    PARTIDO ||--o{ OBSERVACION : evaluado_en
+    PARTIDO ||--o{ FORMULARIO_SATISFACCION : genera
+    PREGUNTA_SATISFACCION ||--o{ FORMULARIO_SATISFACCION : alimenta
+    USUARIO ||--o{ REFRESH_TOKEN : posee
+    USUARIO ||--o{ PASSWORD_RESET_TOKEN : solicita
 
     USUARIO {
         string tipo
         string clave_organizacion
         string id_usuario
-        object datos_personales
-        mixed datos_especificos
         string estado
     }
     EQUIPO {
         string nombre_equipo
         string clave_organizacion
         string clave_entrenador
-        object numeros_camiseta
-        object estadisticas
         string estado
     }
     LIGA {
@@ -216,21 +216,16 @@ erDiagram
         string temporada
         string tipo_competencia
         string tipo_calendario
-        object configuracion
         string estado
     }
     PARTIDO {
         string codigo_unico
         string id_categoria
-        object equipos
-        array eventos
-        object resultado
         string estado
         boolean acta_cerrada
     }
     CATEGORIA {
         string codigo_categoria
-        object configuracion_edad
         string genero
         boolean activa
     }
@@ -273,11 +268,11 @@ Al iniciar sesión se revocan los refresh tokens anteriores del usuario. Una tar
 ```mermaid
 sequenceDiagram
     participant C as Cliente
-    participant API as /api/auth
+    participant API as "/api/auth"
     participant LS as LoginService
     participant DB as MongoDB
 
-    C->>API: POST /login (correo, contraseña)
+    C->>API: POST /login (correo, contrasena)
     API->>LS: loginUsuario
     LS->>DB: Busca usuario activo por correo
     LS->>LS: Compara hash con bcrypt
@@ -289,7 +284,7 @@ sequenceDiagram
     API->>LS: Verifica JWT y estado del usuario
     API-->>C: Perfil
 
-    Note over C,API: Expiración del access token
+    Note over C,API: Expiracion del access token
     C->>API: POST /refresh-token
     API->>LS: Valida token en base de datos
     LS->>DB: Rota el refresh token
@@ -333,12 +328,12 @@ Los usuarios autenticados también pueden cambiar su contraseña desde `POST /ap
 
 ```mermaid
 stateDiagram-v2
-    [*] --> activo: Registro
-    activo --> inactivo: Desactivar
-    inactivo --> activo: Reactivar dentro de 30 días
-    inactivo --> eliminado: Eliminación permanente después de 30 días
-    activo --> suspendido: Sanción administrativa
-    suspendido --> activo: Levantamiento
+    [*] --> activo : Registro
+    activo --> inactivo : Desactivar
+    inactivo --> activo : Reactivar dentro de 30 dias
+    inactivo --> eliminado : Eliminacion permanente tras periodo de gracia
+    activo --> suspendido : Sancion administrativa
+    suspendido --> activo : Levantamiento
     eliminado --> [*]
 ```
 
@@ -392,8 +387,8 @@ El generador construye las jornadas y asigna a cada partido fecha, horario, canc
 ```mermaid
 flowchart TD
     A["Configuración del calendario"] --> B{"Validación de la configuración"}
-    B -->|Inválida| X["Devuelve errores"]
-    B -->|Válida| C["Obtiene equipos inscritos por categoría"]
+    B -->|"Inválida"| X["Devuelve errores"]
+    B -->|"Válida"| C["Obtiene equipos inscritos por categoría"]
     C --> D["Calcula número de jornadas según formato: ida o ida y vuelta"]
     D --> E["Divide el periodo en bloques de jornada según días permitidos y festivos"]
     E --> F["Construye horarios a partir de los turnos de cada cancha"]
@@ -403,10 +398,13 @@ flowchart TD
     H --> H2["Descanso mínimo entre partidos"]
     H --> H3["Máximo de partidos diarios y descanso por árbitro"]
     H --> H4["Disponibilidad de cancha y horario"]
-    H1 & H2 & H3 & H4 --> I["Vista previa de jornadas"]
+    H1 --> I["Vista previa de jornadas"]
+    H2 --> I
+    H3 --> I
+    H4 --> I
     I --> J{"Confirmación del organizador"}
-    J -->|Guardar| K["Persiste jornadas y partidos"]
-    J -->|Cancelar| L["Descarta la generación"]
+    J -->|"Guardar"| K["Persiste jornadas y partidos"]
+    J -->|"Cancelar"| L["Descarta la generación"]
 ```
 
 El módulo ofrece validación previa, vista previa sin guardar, guardado, generación y guardado en un solo paso, configuración por defecto a partir de la liga y cancelación de jornadas. El módulo de jornadas permite además consultar las jornadas de forma unificada y aplicar operaciones de edición por lote.
@@ -421,11 +419,11 @@ flowchart LR
     B --> C["Asignar cancha, horario y árbitro"]
     C --> D["Partido finalizado con acta cerrada"]
     D --> E{"Ronda completa"}
-    E -->|No| D
-    E -->|Sí| F["Propagar ganadores a la siguiente ronda"]
+    E -->|"No"| D
+    E -->|"Sí"| F["Propagar ganadores a la siguiente ronda"]
     F --> G{"Final jugada"}
-    G -->|No| C
-    G -->|Sí| H["Campeón registrado"]
+    G -->|"No"| C
+    G -->|"Sí"| H["Campeón registrado"]
 ```
 
 ### 10. Arbitraje en tiempo real
@@ -435,19 +433,15 @@ Es el núcleo operativo de la plataforma. Solo el árbitro principal asignado pu
 ```mermaid
 stateDiagram-v2
     [*] --> programado
-    programado --> en_juego: Iniciar con alineaciones completas
+    programado --> en_juego : Iniciar con alineaciones completas
     programado --> cancelado
     programado --> suspendido
     en_juego --> suspendido
-    en_juego --> finalizado: Finalizar
-    finalizado --> acta_cerrada: Cerrar acta
+    en_juego --> finalizado : Finalizar
+    finalizado --> acta_cerrada : Cerrar acta
     acta_cerrada --> [*]
 
-    note right of en_juego
-        Registro de goles, faltas, tarjetas,
-        cambios, lesiones, incidencias,
-        conducta del cuerpo técnico y tiempo extra
-    end note
+    note right of en_juego : Registro de eventos en vivo como goles, faltas, tarjetas, cambios y lesiones
 ```
 
 **Inicio del partido.** Se valida que ambas alineaciones estén completas: un solo capitán por equipo, números únicos dentro del rango 1 a 99 y posición asignada a cada jugador. Se registran los horarios reales, las condiciones climáticas y las observaciones iniciales.
@@ -472,7 +466,7 @@ Los eventos pueden corregirse durante el partido: es posible modificar el minuto
 ```mermaid
 sequenceDiagram
     participant Arb as Árbitro
-    participant API as /api/partidos
+    participant API as "/api/partidos"
     participant FP as FinalizarPartidoService
     participant ST as ActualizarEstadisticasService
     participant TS as TorneoService
@@ -484,7 +478,7 @@ sequenceDiagram
     FP->>FP: Calcula duración real y resultado final
     FP->>DB: Guarda partido y evento de finalización
     alt Torneo con acta cerrada
-        FP-)TS: verificarYAvanzarSiCompleta (asíncrono)
+        FP-->>TS: verificarYAvanzarSiCompleta (asincrono)
     end
     FP->>ST: actualizarEstadisticasCompletas
     ST->>DB: Actualiza estadísticas de equipos y jugadores
@@ -507,12 +501,12 @@ Al terminar un partido se crean formularios de satisfacción para los árbitros 
 flowchart TD
     A["Partido finalizado"] --> B["Se crean formularios por árbitro, vigencia de 48 horas"]
     B --> C{"El árbitro responde a tiempo"}
-    C -->|No| D["Estado: expirado"]
-    C -->|Sí| E["Se guardan las respuestas"]
+    C -->|"No"| D["Estado: expirado"]
+    C -->|"Sí"| E["Se guardan las respuestas"]
     E --> F["Cálculo de métricas por categoría"]
     F --> G{"Respuesta menor o igual al umbral de alerta"}
-    G -->|Sí| H["Genera alerta y marca seguimiento requerido"]
-    G -->|No| I["Formulario completado"]
+    G -->|"Sí"| H["Genera alerta y marca seguimiento requerido"]
+    G -->|"No"| I["Formulario completado"]
     H --> J["El organizador registra el seguimiento"]
 ```
 
@@ -931,8 +925,8 @@ flowchart LR
     A["Archivo Excel"] --> B["Lectura de la primera hoja"]
     B --> C["Detección de columnas"]
     C --> D{"Columnas obligatorias presentes"}
-    D -->|No| E["Aborta con error"]
-    D -->|Sí| F["Por cada fila"]
+    D -->|"No"| E["Aborta con error"]
+    D -->|"Sí"| F["Por cada fila"]
     F --> G["Valida equipo y organización"]
     G --> H["Calcula categoría"]
     H --> I["Crea participante"]
