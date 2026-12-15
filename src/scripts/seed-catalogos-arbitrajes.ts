@@ -1,7 +1,10 @@
 // scripts/seed-catalogos-arbitraje.ts
+import dotenv from 'dotenv';
+dotenv.config();
+
 import mongoose from 'mongoose';
-import CatalogoFalta from '../models/BD/catalogos/CatalogoFalta';
-import CatalogoTarjeta from '../models/BD/catalogos/CatalogoTarjeta';
+import CatalogoFalta from '../models/BD/catalogos/catalogoFalta';
+import CatalogoTarjeta from '../models/BD/catalogos/catalogoTarjeta';
 
 // ============================================
 // CATÁLOGO DE TIPOS DE FALTA
@@ -792,7 +795,10 @@ export async function seedCatalogosArbitraje() {
 
 // Si se ejecuta directamente: npx ts-node scripts/seed-catalogos-arbitraje.ts
 if (require.main === module) {
-  const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/APABioprode';
+  const MONGO_URI =
+    process.env.MONGODB_URI ||
+    process.env.MONGO_URI ||
+    'mongodb://localhost:27017/APABioprode';
   
   mongoose.connect(MONGO_URI)
     .then(() => {

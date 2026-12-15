@@ -1,0 +1,13 @@
+node_modules
+build
+dist
+.git
+.env
+.env.*
+*.log
+*.zip
+*.rar
+aaa
+BD
+uploads
+firebase-credentials.json

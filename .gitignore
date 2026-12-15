@@ -39,6 +39,7 @@ coverage/
 *.cert
 *.crt
 
-# ─── Archivos temporales ────────────────────────────────────────
+# ─── Archivos temporales y uploads ──────────────────────────────
 *.tmp
 *.temp
+uploads/

@@ -1,11 +1,17 @@
 {
   "name": "apabioprode-back",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "build/index.js",
   "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
-    "build": "tsc -w",
-    "dev": "nodemon build/index.js",
+    "build": "tsc",
+    "build:watch": "tsc -w",
+    "typecheck": "tsc --noEmit",
+    "dev": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
+    "dev:build": "nodemon build/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node build/index.js",
     "seed:categorias": "ts-node src/scripts/seed-categorias.ts",
