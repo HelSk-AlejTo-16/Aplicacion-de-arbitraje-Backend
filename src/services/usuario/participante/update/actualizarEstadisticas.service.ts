@@ -4,7 +4,7 @@ import Partido, { IPartido } from '../../../../models/BD/Partido';
 import Liga from '../../../../models/BD/Liga';
 import Equipo from '../../../../models/BD/Equipo';
 import JugadorEquipoModel from '../../../../models/BD/relation/JugadorEquipo.model';
-
+import EstadisticasLiga from '../../../../models/BD/relation/EstadisticasLiga';
 // ============================================
 // INTERFACES
 // ============================================
@@ -286,7 +286,7 @@ export class ActualizarEstadisticasService {
       }
 
       // Actualizar equipo local
-      await Equipo.findByIdAndUpdate(partido.equipos.local.id_equipo, {
+      const equipoLocal = await Equipo.findByIdAndUpdate(partido.equipos.local.id_equipo, {
         $inc: {
           'estadisticas.partidos_jugados': 1,
           [`estadisticas.partidos_${resultadoLocal}s`]: 1,
@@ -296,12 +296,31 @@ export class ActualizarEstadisticasService {
           'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_local,
           'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_local
         }
-      });
+      }, { new: true });
+
+      if (equipoLocal) {
+        await EstadisticasLiga.findOneAndUpdate(
+          { id_liga: partido.id_liga, id_equipo: equipoLocal._id },
+          {
+            $setOnInsert: { clave_organizacion: equipoLocal.clave_organizacion },
+            $inc: {
+              'estadisticas.partidos_jugados': 1,
+              [`estadisticas.partidos_${resultadoLocal}s`]: 1,
+              'estadisticas.goles_favor': golesLocal,
+              'estadisticas.goles_contra': golesVisitante,
+              'estadisticas.puntos': puntosLocal,
+              'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_local,
+              'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_local
+            }
+          },
+          { upsert: true, new: true }
+        );
+      }
 
       console.log(`✅ Estadísticas de equipo local actualizadas: ${partido.equipos.local.nombre}`);
 
       // Actualizar equipo visitante
-      await Equipo.findByIdAndUpdate(partido.equipos.visitante.id_equipo, {
+      const equipoVisitante = await Equipo.findByIdAndUpdate(partido.equipos.visitante.id_equipo, {
         $inc: {
           'estadisticas.partidos_jugados': 1,
           [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
@@ -311,7 +330,26 @@ export class ActualizarEstadisticasService {
           'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_visitante,
           'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_visitante
         }
-      });
+      }, { new: true });
+
+      if (equipoVisitante) {
+        await EstadisticasLiga.findOneAndUpdate(
+          { id_liga: partido.id_liga, id_equipo: equipoVisitante._id },
+          {
+            $setOnInsert: { clave_organizacion: equipoVisitante.clave_organizacion },
+            $inc: {
+              'estadisticas.partidos_jugados': 1,
+              [`estadisticas.partidos_${resultadoVisitante}s`]: 1,
+              'estadisticas.goles_favor': golesVisitante,
+              'estadisticas.goles_contra': golesLocal,
+              'estadisticas.puntos': puntosVisitante,
+              'estadisticas.disciplina.tarjetas_amarillas': estadisticas.tarjetas_amarillas_visitante,
+              'estadisticas.disciplina.tarjetas_rojas': estadisticas.tarjetas_rojas_visitante
+            }
+          },
+          { upsert: true, new: true }
+        );
+      }
 
       console.log(`✅ Estadísticas de equipo visitante actualizadas: ${partido.equipos.visitante.nombre}`);
 

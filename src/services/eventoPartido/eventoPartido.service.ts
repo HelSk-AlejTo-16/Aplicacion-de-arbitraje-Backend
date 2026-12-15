@@ -1,11 +1,25 @@
 import Partido, { IPartido } from '../../models/BD/Partido';
 import Usuario from '../../models/BD/Usuario.model'; // Importar el modelo de Usuario
 import { Types } from 'mongoose';
-
 // ============================================
-// DTOs - Data Transfer Objects
+// REGISTRAR LESIÓN
 // ============================================
 
+interface RegistrarLesionDTO {
+  id_partido: string;
+  id_arbitro: string;
+  minuto: number;
+  equipo: 'local' | 'visitante';
+  jugador: {
+    id_jugador: string;
+    nombre: string;
+    numero: number;
+    foto?: string;
+  };
+  gravedad_lesion: 'leve' | 'moderada' | 'grave';
+  zonas_lesion: string[];
+  descripcion?: string;
+}
 interface RegistrarGolDTO {
   id_partido: string;
   id_arbitro: string;
@@ -506,6 +520,7 @@ export class EventosPartidoService {
       };
     }
   }
+  
 
   // ============================================
   // OBTENER INTEGRANTES DE AMBOS EQUIPOS CON FOTOS
@@ -709,4 +724,82 @@ static async obtenerIntegrantesEquipos(id_partido: string): Promise<{
       };
     }
   }
+  // ============================================
+// REGISTRAR LESIÓN
+// ============================================
+
+static async registrarLesion(dto: RegistrarLesionDTO): Promise<ServiceResponse> {
+  try {
+    if (!Types.ObjectId.isValid(dto.id_partido)) {
+      return { success: false, message: 'ID de partido inválido', errors: ['El ID proporcionado no es válido'] };
+    }
+    const partido = await Partido.findById(dto.id_partido);
+    if (!partido) {
+      return { success: false, message: 'Partido no encontrado', errors: ['No existe un partido con ese ID'] };
+    }
+    if (!['en_juego', 'finalizado'].includes(partido.estado)) {
+      return { success: false, message: 'No se pueden registrar eventos en este partido', errors: [`Estado actual: ${partido.estado}`] };
+    }
+    if (partido.acta_cerrada) {
+      return { success: false, message: 'El acta está cerrada', errors: ['No se pueden registrar eventos en un acta cerrada'] };
+    }
+    if (partido.arbitraje.id_arbitro_principal.toString() !== dto.id_arbitro) {
+      return { success: false, message: 'No autorizado', errors: ['Solo el árbitro principal puede registrar lesiones'] };
+    }
+    if (dto.minuto < 0 || dto.minuto > 130) {
+      return { success: false, message: 'Minuto inválido', errors: ['El minuto debe estar entre 0 y 130'] };
+    }
+    if (!dto.gravedad_lesion) {
+      return { success: false, message: 'Gravedad requerida', errors: ['Debes indicar la gravedad de la lesión'] };
+    }
+    if (!dto.zonas_lesion || dto.zonas_lesion.length === 0) {
+      return { success: false, message: 'Zonas requeridas', errors: ['Debes marcar al menos una zona lesionada'] };
+    }
+
+    const fotoJugador = await this.obtenerFotoUsuario(dto.jugador.id_jugador);
+    const ahora = new Date();
+    const horaEvento = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+
+    const nuevoEvento: any = {
+      tipo: 'lesion',
+      minuto: dto.minuto,
+      hora: horaEvento,
+      equipo: dto.equipo,
+      jugador: {
+        id_jugador: new Types.ObjectId(dto.jugador.id_jugador),
+        nombre: dto.jugador.nombre,
+        numero: dto.jugador.numero,
+        foto: fotoJugador,
+      },
+      datos_adicionales: {
+        gravedad_lesion: dto.gravedad_lesion,
+        zonas_lesion: dto.zonas_lesion,
+        descripcion: dto.descripcion ?? '',
+      },
+    };
+
+    partido.eventos.push(nuevoEvento);
+    if (partido.metadata) {
+      partido.metadata.version_acta = (partido.metadata.version_acta || 1) + 1;
+    }
+    await partido.save();
+
+    return {
+      success: true,
+      message: `Lesión ${dto.gravedad_lesion} registrada para ${dto.jugador.nombre}`,
+      partido,
+      evento: nuevoEvento,
+    };
+  } catch (error) {
+    console.error('Error al registrar lesión:', error);
+    return {
+      success: false,
+      message: 'Error interno del servidor',
+      errors: [error instanceof Error ? error.message : 'Error desconocido'],
+    };
+  }
 }
+
+  
+}
+

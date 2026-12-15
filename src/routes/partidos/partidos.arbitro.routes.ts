@@ -6,6 +6,8 @@ import { GetPartidosController } from "../../controllers/ligas/partidoController
 import { EventosPartidoController } from "../../controllers/eventoPartido/eventoPartido.controller";
 import { FaltasTarjetasController } from "../../controllers/faltatarjetas/faltatarjetas.controller";
 import { EventosCompletosController } from "../../controllers/eventoPartido/eventoCompleto.controller";
+import { IncidentesController } from "../../controllers/incidentes/incidentes.controller";
+import { EventosPartidoService } from "../../services/eventoPartido/eventoPartido.service";
 
 class PartidoRoutes {
     public router: Router = Router();
@@ -19,6 +21,7 @@ class PartidoRoutes {
         // RUTAS DE CATÁLOGOS (DEBEN IR PRIMERO)
         // ============================================
         this.router.get('/catalogo/faltas', FaltasTarjetasController.obtenerCatalogoFaltas);
+        this.router.get('/catalogo/incidentes', IncidentesController.obtenerCatalogoIncidentes);
         this.router.get('/catalogo/tarjetas', FaltasTarjetasController.obtenerCatalogoTarjetas);
 
         // ============================================
@@ -31,11 +34,11 @@ class PartidoRoutes {
         this.router.get('/jornada/:idJornada/categoria/:idCategoria',
             GetPartidosController.getPartidosByIdJornadaYCategoria);
         this.router.get('/equipo/:idEquipo', GetPartidosController.getPartidosByEquipo);
+        this.router.get('/ligas/:id/tabla', EventosCompletosController.obtenerTablaPosiciones);
 
         // ============================================
         // RUTAS ESPECÍFICAS POR PARTIDO (:id)
         // ============================================
-        // Información básica del partido
         this.router.get('/:id', PartidoController.obtenerPartido);
         this.router.get('/:id/estado', PartidoController.obtenerEstado);
         this.router.get('/:id/puede-iniciar', PartidoController.puedeIniciar);
@@ -63,7 +66,13 @@ class PartidoRoutes {
         this.router.get('/:id/faltas', FaltasTarjetasController.obtenerFaltas);
         this.router.post('/:id/falta', FaltasTarjetasController.registrarFalta);
         this.router.get('/:id/tarjetas', FaltasTarjetasController.obtenerTarjetas);
-        this.router.post('/:id/tarjeta', FaltasTarjetasController.registrarTarjeta);
+        this.router.post('/:id/tarjeta', FaltasTarjetasController.registrarTarjetaDirecta);
+
+        // ============================================
+        // RUTAS DE INCIDENTES DISCIPLINARIOS
+        // ============================================
+        this.router.get('/:id/incidentes', IncidentesController.obtenerIncidentes);
+        this.router.post('/:id/incidente', IncidentesController.registrarIncidente);
 
         // ============================================
         // RUTAS DE EVENTOS COMPLETOS - CAMBIOS
@@ -100,6 +109,11 @@ class PartidoRoutes {
         // ============================================
         this.router.post('/:id/actualizar-estadisticas', EventosCompletosController.actualizarEstadisticas);
 
+        // ============================================
+        // RUTAS DE EVENTOS - LESIONES
+        // ============================================
+
+        this.router.post(':id/eventos/lesion',EventosPartidoController.registrarLesion);
 
         // ============================================
         // RUTAS DE EDICIÓN Y ELIMINACIÓN DE EVENTOS

@@ -1,17 +1,35 @@
 import mongoose from 'mongoose';
 import { iniciarLimpiezaTokens } from '../jobs/cleanupTokens.job';
 
-// Configuración de la base de datos
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/liga';
+const getMongoUri = (): string => {
+  return (
+    process.env.MONGODB_URI ||
+    process.env.MONGO_URI ||
+    'mongodb://localhost:27017/liga'
+  ).trim();
+};
 
 export const connectDB = async (): Promise<void> => {
+  const mongoUri = getMongoUri();
+  const isLocal =
+    mongoUri.includes('localhost') || mongoUri.includes('127.0.0.1');
+
   try {
-    await mongoose.connect(MONGODB_URI);
+    await mongoose.connect(mongoUri);
     iniciarLimpiezaTokens();
-    console.log('✅ Conectado a MongoDB exitosamente');
+    console.log(
+      `✅ Conectado a MongoDB exitosamente (${isLocal ? 'local' : 'remoto/cloud'})`
+    );
   } catch (error) {
     console.error('❌ Error al conectar a MongoDB:', error);
     process.exit(1);
+  }
+};
+
+export const disconnectDB = async (): Promise<void> => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.connection.close();
+    console.log('🔌 Conexión de MongoDB cerrada limpiamente');
   }
 };
 
@@ -26,11 +44,4 @@ mongoose.connection.on('error', (err) => {
 
 mongoose.connection.on('disconnected', () => {
   console.log('Mongoose desconectado');
-});
-
-// Cerrar conexión cuando la app se cierra
-process.on('SIGINT', async () => {
-  await mongoose.connection.close();
-  console.log('Conexión de MongoDB cerrada por terminación de la aplicación');
-  process.exit(0);
 });

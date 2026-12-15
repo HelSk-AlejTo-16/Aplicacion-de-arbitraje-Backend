@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.obtenerPorIdEntrenador = exports.obtenerPorClaveOrganizacions = exports.obtenerPorNombre = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosEquipos = void 0;
+exports.obtenerEstadisticasLiga = exports.obtenerPorIdEntrenador = exports.obtenerPorClaveOrganizacions = exports.obtenerPorNombre = exports.obtenerPorClaveOrganizacion = exports.obtenerPorId = exports.obtenerTodosLosEquipos = void 0;
 const getEquipo_service_1 = require("../../../services/equipo/get/getEquipo.service");
 /**
  * Obtiene todos los equipos
@@ -208,3 +208,33 @@ const obtenerPorIdEntrenador = async (req, res) => {
     }
 };
 exports.obtenerPorIdEntrenador = obtenerPorIdEntrenador;
+/**
+ * Obtiene las estadísticas de un equipo agrupadas por liga
+ */
+const obtenerEstadisticasLiga = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const estadisticas = await getEquipo_service_1.GetEquipoService.obtenerEstadisticasAgrupadas(id);
+        res.status(200).json({
+            success: true,
+            message: 'Estadísticas por liga obtenidas exitosamente',
+            data: estadisticas
+        });
+    }
+    catch (error) {
+        console.error('Error al obtener estadísticas por liga:', error);
+        if (error.name === 'CastError') {
+            res.status(400).json({
+                success: false,
+                message: 'ID inválido'
+            });
+            return;
+        }
+        res.status(500).json({
+            success: false,
+            message: 'Error interno del servidor',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+exports.obtenerEstadisticasLiga = obtenerEstadisticasLiga;
